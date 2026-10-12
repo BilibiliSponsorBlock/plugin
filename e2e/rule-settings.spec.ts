@@ -1,7 +1,7 @@
 import { toggleRuleEngine } from './support/ruleEngine';
 import { categoryList } from '../config.json';
 import { test, expect } from './fixtures/extension';
-import { readSyncStorage, writeSyncStorage } from './support/extensionStorage';
+import { readShardedSyncStorage, readSyncStorage, writeSyncStorage } from './support/extensionStorage';
 import { ruleDefinitions } from '../src/content/skipRules/rules';
 
 const rules = '#skip-rules';
@@ -249,7 +249,7 @@ test('settings tabs cover every classic behavior setting and keep native control
     // The single regex text box became a rule list; toggling one entry proves the moved controls still work.
     await community.locator("[data-rule-id='delivery'] input[type='checkbox']").uncheck();
     await expect.poll(async () => {
-        const userRules = (await readSyncStorage<Array<{ id: string; enabled: boolean }>>(extensionServiceWorker, 'dynamicAndCommentSponsorRegexUserRules')) ?? [];
+        const userRules = (await readShardedSyncStorage<{ id: string; enabled: boolean }>(extensionServiceWorker, 'dynamicAndCommentSponsorRegexUserRules')) ?? [];
         return userRules.find(rule => rule.id === 'delivery')?.enabled;
     }).toBe(false);
     await toggleRuleEngine(page);

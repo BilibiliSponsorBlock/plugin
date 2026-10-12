@@ -2,9 +2,21 @@ import { readFileSync } from "node:fs";
 import type { Page, Worker } from "@playwright/test";
 import type { RulesConfig } from "../src/config/sponsorRegexConfig";
 import { expect, test } from "./fixtures/extension";
-import { readLocalStorage, readSyncStorage, writeLocalStorage, writeSyncStorage } from "./support/extensionStorage";
+import {
+    listShardKeys,
+    readLocalStorage,
+    readShardedSyncStorage,
+    readSyncItemSizes,
+    readSyncStorage,
+    writeLocalStorage,
+    writeSyncStorage,
+} from "./support/extensionStorage";
 
 type RegexRule = { id: string; pattern: string; enabled: boolean; name?: string };
+
+const userRulesKey = "dynamicAndCommentSponsorRegexUserRules";
+/** 与浏览器实测一致的同步存储单项上限 */
+const syncItemLimit = 8192;
 
 /** 从随包配置生成默认规则的预期值，避免另存一份测试规则。 */
 const shippedRegexRules = (
@@ -40,10 +52,7 @@ test("persists per-entry enabled state and the keyword threshold", async ({
 
     await expect
         .poll(async () => {
-            const userRules = await readSyncStorage<RegexRule[]>(
-                extensionServiceWorker,
-                "dynamicAndCommentSponsorRegexUserRules"
-            );
+            const userRules = await readShardedSyncStorage<RegexRule>(extensionServiceWorker, userRulesKey);
             return userRules.find((rule) => rule.id === "delivery")?.enabled;
         })
         .toBe(false);
@@ -100,10 +109,7 @@ test("adds and removes a custom entry", async ({ extensionId, extensionPage, ext
 
     await expect
         .poll(async () => {
-            const userRules = await readSyncStorage<RegexRule[]>(
-                extensionServiceWorker,
-                "dynamicAndCommentSponsorRegexUserRules"
-            );
+            const userRules = await readShardedSyncStorage<RegexRule>(extensionServiceWorker, userRulesKey);
             const custom = userRules.find((rule) => rule.id.startsWith("custom_"));
             return custom && { name: custom.name, pattern: custom.pattern };
         })
@@ -124,7 +130,7 @@ test("edits a built-in entry, then resets it back to the default", async ({
     const builtinRow = extensionPage.locator("[data-rule-id='shoppingSite']");
     const patternInput = builtinRow.locator("[data-rule-pattern]");
     const readUserRule = async () =>
-        (await readSyncStorage<RegexRule[]>(extensionServiceWorker, "dynamicAndCommentSponsorRegexUserRules"))?.find(
+        (await readShardedSyncStorage<RegexRule>(extensionServiceWorker, userRulesKey))?.find(
             (rule) => rule.id === "shoppingSite"
         );
 
@@ -154,10 +160,7 @@ test("migrates a customized legacy regex into one custom entry and moves its fla
     await extensionPage.goto(`chrome-extension://${extensionId}/options/options.html#behavior`);
     await expect(extensionPage.locator("#DynamicSponsorRegex tbody tr").first()).toBeVisible();
 
-    const userRules = await readSyncStorage<RegexRule[]>(
-        extensionServiceWorker,
-        "dynamicAndCommentSponsorRegexUserRules"
-    );
+    const userRules = await readShardedSyncStorage<RegexRule>(extensionServiceWorker, userRulesKey);
     expect(userRules).toHaveLength(1);
     expect(userRules[0]).toMatchObject({ id: "legacyCustom", pattern: "我的广告词", enabled: true });
     expect(
@@ -190,7 +193,7 @@ test("migrates an unmodified legacy regex onto the built-in entries without writ
         .poll(() => readSyncStorage(extensionServiceWorker, "dynamicAndCommentSponsorRegexPattern"))
         .toBeUndefined();
     expect(
-        await readSyncStorage<RegexRule[]>(extensionServiceWorker, "dynamicAndCommentSponsorRegexUserRules")
+        await readShardedSyncStorage<RegexRule>(extensionServiceWorker, userRulesKey)
     ).toBeUndefined();
     await expect(extensionPage.locator("#DynamicSponsorRegex tbody tr")).toHaveCount(shippedRuleCount);
     await expect(extensionPage.locator("[data-rule-id='shoppingSite'] input[type='checkbox']")).toBeChecked();
@@ -210,7 +213,7 @@ test("drops a default regex shipped by an older release instead of keeping it as
     await expect(extensionPage.locator("#DynamicSponsorRegex tbody tr").first()).toBeVisible();
 
     expect(
-        await readSyncStorage<RegexRule[]>(extensionServiceWorker, "dynamicAndCommentSponsorRegexUserRules")
+        await readShardedSyncStorage<RegexRule>(extensionServiceWorker, userRulesKey)
     ).toBeUndefined();
     await expect(extensionPage.locator("#DynamicSponsorRegex tbody tr")).toHaveCount(shippedRuleCount);
     await expect(extensionPage.locator("[data-rule-name]")).toHaveCount(0);
@@ -257,10 +260,7 @@ test("keeps only the user's own terms when a shipped default is extended", async
     await extensionPage.goto(`chrome-extension://${extensionId}/options/options.html#behavior`);
     await expect(extensionPage.locator("#DynamicSponsorRegex tbody tr").first()).toBeVisible();
 
-    const userRules = await readSyncStorage<RegexRule[]>(
-        extensionServiceWorker,
-        "dynamicAndCommentSponsorRegexUserRules"
-    );
+    const userRules = await readShardedSyncStorage<RegexRule>(extensionServiceWorker, userRulesKey);
     expect(userRules).toHaveLength(1);
     expect(userRules[0]).toMatchObject({ id: "legacyCustom", pattern: "我的专属推广词", enabled: true });
     await expect(extensionPage.locator("#DynamicSponsorRegex tbody tr")).toHaveCount(shippedRuleCount + 1);
@@ -282,10 +282,7 @@ test("migrates a legacy regex with extra terms into one custom entry", async ({
     await extensionPage.goto(`chrome-extension://${extensionId}/options/options.html#behavior`);
     await expect(extensionPage.locator("#DynamicSponsorRegex tbody tr").first()).toBeVisible();
 
-    const userRules = await readSyncStorage<RegexRule[]>(
-        extensionServiceWorker,
-        "dynamicAndCommentSponsorRegexUserRules"
-    );
+    const userRules = await readShardedSyncStorage<RegexRule>(extensionServiceWorker, userRulesKey);
     expect(userRules).toHaveLength(1);
     expect(userRules[0]).toMatchObject({ id: "legacyCustom", pattern: "我的广告词", enabled: true });
 });
@@ -364,11 +361,8 @@ test("applies OTA regex config updates without shipping a new version", async ({
     await patternInput.fill("用户自定义搜索");
     await expect
         .poll(async () => {
-            const userRules = await readSyncStorage<RegexRule[]>(
-                extensionServiceWorker,
-                "dynamicAndCommentSponsorRegexUserRules"
-            );
-            return userRules.find((rule) => rule.id === "shoppingSite")?.pattern;
+            const userRules = await readShardedSyncStorage<RegexRule>(extensionServiceWorker, userRulesKey);
+            return userRules?.find((rule) => rule.id === "shoppingSite")?.pattern;
         })
         .toBe("用户自定义搜索");
     remoteConfig = {
@@ -404,4 +398,108 @@ test("applies OTA regex config updates without shipping a new version", async ({
 
     await builtinRow.locator(".option-button").click();
     await expect(patternInput).toHaveValue("在线新模式");
+});
+
+test("keeps a rule set that no longer fits in a single sync item", async ({
+    extensionId,
+    extensionPage,
+    extensionServiceWorker,
+}) => {
+    await writeSyncStorage(extensionServiceWorker, { dynamicAndCommentSponsorBlocker: true });
+
+    const consoleErrors: string[] = [];
+    extensionPage.on("console", (message) => {
+        if (message.type() === "error") consoleErrors.push(message.text());
+    });
+
+    await extensionPage.goto(`chrome-extension://${extensionId}/options/options.html#behavior`);
+    await expect(extensionPage.locator("#DynamicSponsorRegex tbody tr").first()).toBeVisible();
+
+    // 8 条 × 500 汉字 ≈ 12KB：整组放进一个同步键会越过 8KB 单项上限，
+    // 而 chrome 会拒绝整批 set，于是界面看着保存成功、重载后只剩前几条
+    const customCount = 8;
+    for (let index = 0; index < customCount; index++) {
+        await extensionPage.locator("#addSponsorRegexRule").click();
+        const row = extensionPage.locator("#DynamicSponsorRegex tbody tr").last();
+        await row.locator("[data-rule-name]").fill(`规则${index}`);
+        await row.locator("[data-rule-pattern]").fill("广".repeat(500));
+    }
+
+    await expect
+        .poll(async () => (await readShardedSyncStorage<RegexRule>(extensionServiceWorker, userRulesKey))?.length)
+        .toBe(customCount);
+
+    // 逻辑键本身不再写进存储，改由多个分片承载，且每一片都留在单项上限内
+    expect(await readSyncStorage(extensionServiceWorker, userRulesKey)).toBeUndefined();
+    const shardKeys = await listShardKeys(extensionServiceWorker, userRulesKey);
+    expect(shardKeys.length).toBeGreaterThan(1);
+    expect(shardKeys[0]).toBe(`${userRulesKey}__0`);
+
+    const itemSizes = await readSyncItemSizes(extensionServiceWorker);
+    for (const key of shardKeys) expect(itemSizes[key]).toBeLessThanOrEqual(syncItemLimit);
+
+    // 重载后一条不少，内容也完整
+    await extensionPage.reload();
+    await expect(extensionPage.locator("#DynamicSponsorRegex tbody tr")).toHaveCount(shippedRuleCount + customCount);
+    const lastRow = extensionPage.locator("#DynamicSponsorRegex tbody tr").last();
+    await expect(lastRow.locator("[data-rule-name]")).toHaveValue(`规则${customCount - 1}`);
+    await expect(lastRow.locator("[data-rule-pattern]")).toHaveValue("广".repeat(500));
+    expect(consoleErrors).toEqual([]);
+});
+
+test("keeps the legacy regex when the migrated rule cannot be stored", async ({
+    extensionId,
+    extensionPage,
+    extensionServiceWorker,
+}) => {
+    // 8100 字节的旧值刚好能作为单个字符串存下；迁移后的规则多出 id/name/updateAt 与分片包装，
+    // 任何一项都装不下。旧代码会先删掉旧键再写新值，用户的正则就此永久丢失。
+    const oversizedLegacy = "a".repeat(8100);
+    await writeSyncStorage(extensionServiceWorker, {
+        dynamicAndCommentSponsorBlocker: true,
+        dynamicAndCommentSponsorRegexPattern: oversizedLegacy,
+    });
+
+    const consoleErrors: string[] = [];
+    extensionPage.on("console", (message) => {
+        if (message.type() === "error") consoleErrors.push(message.text());
+    });
+
+    await extensionPage.goto(`chrome-extension://${extensionId}/options/options.html#behavior`);
+    await expect(extensionPage.locator("#DynamicSponsorRegex tbody tr").first()).toBeVisible();
+
+    // 写入被拒绝：旧键必须原样留着，下次启动还能再迁移一次
+    expect(await readShardedSyncStorage<RegexRule>(extensionServiceWorker, userRulesKey)).toBeUndefined();
+    expect(await readSyncStorage(extensionServiceWorker, "dynamicAndCommentSponsorRegexPattern")).toBe(oversizedLegacy);
+    expect(consoleErrors.some((text) => text.includes("does not fit in a storage item"))).toBe(true);
+});
+
+test("resetToDefault writes the sharded key back as shards", async ({
+    extensionId,
+    extensionPage,
+    extensionServiceWorker,
+}) => {
+    await writeSyncStorage(extensionServiceWorker, { dynamicAndCommentSponsorBlocker: true });
+    await extensionPage.goto(`chrome-extension://${extensionId}/options/options.html#behavior`);
+    await expect(extensionPage.locator("#DynamicSponsorRegex tbody tr").first()).toBeVisible();
+
+    for (let index = 0; index < 8; index++) {
+        await extensionPage.locator("#addSponsorRegexRule").click();
+        const row = extensionPage.locator("#DynamicSponsorRegex tbody tr").last();
+        await row.locator("[data-rule-name]").fill(`规则${index}`);
+        await row.locator("[data-rule-pattern]").fill("广".repeat(500));
+    }
+    expect((await listShardKeys(extensionServiceWorker, userRulesKey)).length).toBeGreaterThan(1);
+
+    extensionPage.on("dialog", (dialog) => dialog.accept());
+    await extensionPage.locator("[data-for='import']").click();
+    await expect(extensionPage.locator("#import [data-sync='resetToDefault'] .option-button")).toBeVisible();
+    await extensionPage.locator("#import [data-sync='resetToDefault'] .option-button").click();
+
+    // 重置不能写出一条未切片的裸键，也不能留下缩容前的旧分片
+    await expect
+        .poll(async () => (await readShardedSyncStorage<RegexRule>(extensionServiceWorker, userRulesKey))?.length ?? -1)
+        .toBe(0);
+    expect(await readSyncStorage(extensionServiceWorker, userRulesKey)).toBeUndefined();
+    expect(await listShardKeys(extensionServiceWorker, userRulesKey)).toEqual([`${userRulesKey}__0`]);
 });
