@@ -132,6 +132,8 @@ export function createArrayShardCodec<T>(logicalKey: string): ShardedCodec<T[]> 
             }
 
             if (chunks.length === 0) chunks.push([]);
+            // 解码端只接受不超过 MAX_SHARD_COUNT 片；多出来的片写进去也读不回来，宁可当场失败
+            if (chunks.length > MAX_SHARD_COUNT) return null;
 
             const payloads = chunks.map((chunk, index) => ({
                 v: version,
@@ -224,6 +226,8 @@ export function createStringShardCodec(logicalKey: string): ShardedCodec<string>
 
             // 空字符串也要留一片，读回来才知道「这个键存在且为空」
             if (chunks.length === 0) chunks.push("");
+            // 解码端只接受不超过 MAX_SHARD_COUNT 片；多出来的片写进去也读不回来，宁可当场失败
+            if (chunks.length > MAX_SHARD_COUNT) return null;
 
             const payloads = chunks.map((chunk, index) => ({
                 v: version,

@@ -195,6 +195,9 @@ test("a multi-shard write is merged as one batch, without incomplete-shard noise
 test("shards delivered one event at a time merge once the set is complete", async () => {
     const { config, external } = await setup();
     const log = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    const debug = jest.spyOn(console, "debug").mockImplementation(() => undefined);
+    const observed = jest.fn();
+    config.configSyncListeners.push(observed);
     const codec = shardedCodecs.get(logicalKey)!;
     const remote = rules(12);
     const payloads = codec.encode(remote)!;
@@ -206,7 +209,12 @@ test("shards delivered one event at a time merge once the set is complete", asyn
     }
 
     expect(config.config.dynamicAndCommentSponsorRegexUserRules).toEqual(remote);
+    // 中间状态是正常现象，不该当成错误刷控制台；也只通知一次最终值
+    expect(log).not.toHaveBeenCalled();
+    expect(debug).toHaveBeenCalled();
+    expect(observed).toHaveBeenCalledTimes(1);
     log.mockRestore();
+    debug.mockRestore();
 });
 
 test("a remote shard change notifies listeners with the merged value", async () => {

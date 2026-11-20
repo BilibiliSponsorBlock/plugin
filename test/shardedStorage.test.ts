@@ -1,4 +1,5 @@
 import {
+    MAX_SHARD_COUNT,
     SYNC_ITEM_BUDGET,
     SYNC_ITEM_LIMIT,
     ShardPayload,
@@ -73,6 +74,12 @@ describe("createArrayShardCodec", () => {
     test("refuses to encode when a single item cannot fit in one storage item", () => {
         // 单条 4000 汉字 ≈ 12KB，已经超过 8KB 单项上限，任何切片都装不下
         expect(codec.encode([{ id: "huge", pattern: "广".repeat(4000) }])).toBeNull();
+    });
+
+    test("refuses to encode more shards than the decoder accepts", () => {
+        // 解码只认 MAX_SHARD_COUNT 片，超出后写进去也读不回来
+        const tooMany = items(MAX_SHARD_COUNT + 1, 2400);
+        expect(codec.encode(tooMany)).toBeNull();
     });
 
     test("rejects an incomplete shard set instead of returning partial data", () => {
@@ -165,6 +172,11 @@ describe("createStringShardCodec", () => {
         const corrupted = [{ ...payloads[0], items: [{ not: "text" }] }];
 
         expect(textCodec.decode(corrupted)).toBeUndefined();
+    });
+
+    test("refuses text that would need more shards than the decoder accepts", () => {
+        // 约 445KB：按 7KB 一片算会超过 MAX_SHARD_COUNT，写进去也读不回来
+        expect(textCodec.encode("广".repeat(MAX_SHARD_COUNT * 2400))).toBeNull();
     });
 });
 
