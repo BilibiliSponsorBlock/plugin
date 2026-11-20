@@ -3,6 +3,7 @@ import {
     SYNC_ITEM_LIMIT,
     ShardPayload,
     createArrayShardCodec,
+    createStringShardCodec,
     storageValueEquals,
     syncItemBytes,
 } from "../src/config/shardedStorage";
@@ -101,8 +102,73 @@ describe("createArrayShardCodec", () => {
     });
 });
 
-describe("storageValueEquals", () => {
-    test("treats values as equal even though storage reorders object keys", () => {
+describe("createStringShardCodec", () => {
+    const textKey = "commentAicgCustomRules";
+    const textCodec = createStringShardCodec(textKey);
+
+    function textSizes(payloads: ShardPayload<unknown>[]): number[] {
+        return payloads.map((payload, index) => syncItemBytes(textCodec.shardKey(index), payload));
+    }
+
+    test("round-trips a short text through a single shard", () => {
+        const value = "彻底隔离|写操作全原子锁\n同款链接";
+        const payloads = textCodec.encode(value)!;
+
+        expect(payloads).toHaveLength(1);
+        expect(payloads[0]).toMatchObject({ n: 1, i: 0 });
+        expect(textCodec.decode(payloads)).toBe(value);
+    });
+
+    test("round-trips an empty text, so the key still exists but is empty", () => {
+        const payloads = textCodec.encode("")!;
+
+        expect(payloads).toHaveLength(1);
+        expect(textCodec.decode(payloads)).toBe("");
+    });
+
+    test("keeps every shard inside the per-item limit for a text at the character cap", () => {
+        // 设置里的上限是 4000 个字符；写满汉字时是 12KB，正是会静默丢数据的场景
+        const value = "广".repeat(4000);
+        expect(syncItemBytes(textKey, value)).toBeGreaterThan(SYNC_ITEM_LIMIT);
+
+        const payloads = textCodec.encode(value)!;
+
+        expect(payloads.length).toBeGreaterThan(1);
+        expect(textCodec.decode(payloads)).toBe(value);
+        for (const size of textSizes(payloads)) {
+            expect(size).toBeLessThanOrEqual(SYNC_ITEM_BUDGET);
+            expect(size).toBeLessThan(SYNC_ITEM_LIMIT);
+        }
+    });
+
+    test("keeps newlines and surrogate pairs intact while splitting", () => {
+        // 换行在 JSON 里是两字节，emoji 是代理对；两种都必须原样读回
+        const value = `彻底隔离\n写操作全原子锁\n${"😀".repeat(2000)}`;
+        const payloads = textCodec.encode(value)!;
+
+        expect(payloads.length).toBeGreaterThan(1);
+        expect(textCodec.decode(payloads)).toBe(value);
+    });
+
+    test("rejects an incomplete shard set instead of returning partial text", () => {
+        const payloads = textCodec.encode("广".repeat(4000))!;
+
+        const missingTail = payloads.slice(0, payloads.length - 1);
+        expect(textCodec.decode(missingTail as (ShardPayload<unknown> | undefined)[])).toBeUndefined();
+
+        const mixedVersion = [{ ...payloads[0], v: "" }, ...payloads.slice(1)];
+        expect(textCodec.decode(mixedVersion)).toBeUndefined();
+    });
+
+    test("rejects shard contents that are not text", () => {
+        const payloads = textCodec.encode("广".repeat(4000))!;
+        const corrupted = [{ ...payloads[0], items: [{ not: "text" }] }];
+
+        expect(textCodec.decode(corrupted)).toBeUndefined();
+    });
+});
+
+describe("storageValueEquals", () => {    test("treats values as equal even though storage reorders object keys", () => {
         const written = [{ id: "delivery", pattern: "外卖", enabled: false, name: "Food Delivery" }];
         const readBack = [{ enabled: false, id: "delivery", name: "Food Delivery", pattern: "外卖" }];
 

@@ -62,8 +62,40 @@ export async function readShardedSyncStorage<T>(serviceWorker: Worker, logicalKe
     }, logicalKey);
 }
 
-/** 逻辑键当前占用的物理分片键，用来断言「切片」确实生效 */
-export async function listShardKeys(serviceWorker: Worker, logicalKey: string): Promise<string[]> {
+/**
+ * 读取分片存储的**长文本**逻辑键（如 commentAicgCustomRules）。
+ * 每片只装一段文本，合并就是把各片按顺序拼起来。
+ */
+export async function readShardedSyncText(serviceWorker: Worker, logicalKey: string): Promise<string | undefined> {
+    return await serviceWorker.evaluate(async (key) => {
+        const chromeApi = (globalThis as { chrome: typeof chrome }).chrome;
+        const all = (await chromeApi.storage.sync.get(null)) as Record<string, unknown>;
+
+        const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const pattern = new RegExp(`^${escaped}__(\\d+)$`);
+        const shards: Array<{ v: string; n: number; i: number; items: unknown[] } | undefined> = [];
+
+        for (const [storageKey, value] of Object.entries(all)) {
+            const match = pattern.exec(storageKey);
+            if (match) shards[Number(match[1])] = value as { v: string; n: number; i: number; items: unknown[] };
+        }
+
+        const head = shards[0];
+        if (!head || typeof head.n !== "number") return undefined;
+
+        let text = "";
+        for (let index = 0; index < head.n; index++) {
+            const shard = shards[index];
+            if (!shard || shard.n !== head.n || shard.v !== head.v) return undefined;
+            if (shard.items.length !== 1 || typeof shard.items[0] !== "string") return undefined;
+            text += shard.items[0];
+        }
+
+        return text;
+    }, logicalKey);
+}
+
+/** 逻辑键当前占用的物理分片键，用来断言「切片」确实生效 */export async function listShardKeys(serviceWorker: Worker, logicalKey: string): Promise<string[]> {
     return await serviceWorker.evaluate(async (key) => {
         const chromeApi = (globalThis as { chrome: typeof chrome }).chrome;
         const all = await chromeApi.storage.sync.get(null);

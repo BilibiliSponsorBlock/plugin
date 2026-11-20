@@ -1,5 +1,5 @@
 import { ProtoConfig, StorageChangesObject } from "../src/config/config";
-import { ShardedCodec, createArrayShardCodec, syncItemBytes } from "../src/config/shardedStorage";
+import { ShardedCodec, createArrayShardCodec, createStringShardCodec, syncItemBytes } from "../src/config/shardedStorage";
 
 jest.mock("../src/utils/", () => ({ isFirefox: () => false }));
 
@@ -8,17 +8,25 @@ type Settings = {
     invidiousInstances: string[];
     duration: number;
     dynamicAndCommentSponsorRegexUserRules: Rule[];
+    commentAicgCustomRules: string;
 };
 type LocalSettings = { navigationApiAvailable: boolean };
 
 const logicalKey = "dynamicAndCommentSponsorRegexUserRules";
+const textKey = "commentAicgCustomRules";
 /** 与浏览器实测一致的单项上限 */
 const ITEM_LIMIT = 8192;
 
-const defaults: Settings = { invidiousInstances: [], duration: 4, dynamicAndCommentSponsorRegexUserRules: [] };
+const defaults: Settings = {
+    invidiousInstances: [],
+    duration: 4,
+    dynamicAndCommentSponsorRegexUserRules: [],
+    commentAicgCustomRules: "",
+};
 
 const shardedCodecs = new Map<string, ShardedCodec<unknown>>([
     [logicalKey, createArrayShardCodec<Rule>(logicalKey)],
+    [textKey, createStringShardCodec(textKey)],
 ]);
 
 function rules(count: number, patternLength = 500): Rule[] {
@@ -285,4 +293,35 @@ test("shards win over a leftover bare key at startup", async () => {
     });
 
     expect(config.config.dynamicAndCommentSponsorRegexUserRules).toEqual(shardValue);
+});
+
+test("a long single setting is stored as shards and read back whole", async () => {
+    const { config, persisted, shardKeys } = await setup();
+    // 4000 个汉字 ≈ 12KB：单条键必然超限，而这是这个文本框自己的字符上限
+    const text = "广".repeat(4000);
+    expect(syncItemBytes(textKey, text)).toBeGreaterThan(ITEM_LIMIT);
+
+    config.config.commentAicgCustomRules = text;
+
+    const textShardKeys = Object.keys(persisted).filter((key) => key.startsWith(`${textKey}__`));
+    expect(textShardKeys.length).toBeGreaterThan(1);
+    expect(persisted[textKey]).toBeUndefined();
+    for (const key of textShardKeys) expect(syncItemBytes(key, persisted[key])).toBeLessThanOrEqual(ITEM_LIMIT);
+
+    const reloaded = await setup(persisted);
+    expect(reloaded.config.config.commentAicgCustomRules).toBe(text);
+    // 分片键不能泄漏成配置项本身
+    expect(Object.keys(reloaded.config.cachedSyncConfig!).some((key) => key.startsWith(`${textKey}__`))).toBe(false);
+    expect(shardKeys).toBeDefined();
+});
+
+test("an empty long-text setting round-trips as an empty string", async () => {
+    const { config, persisted, flush } = await setup();
+    config.config.commentAicgCustomRules = "彻底隔离|写操作全原子锁";
+
+    config.config.commentAicgCustomRules = "";
+    flush();
+
+    const reloaded = await setup(persisted);
+    expect(reloaded.config.config.commentAicgCustomRules).toBe("");
 });

@@ -167,3 +167,95 @@ export function createArrayShardCodec<T>(logicalKey: string): ShardedCodec<T[]> 
         },
     };
 }
+
+/**
+ * 字符串专用连接器：按单项预算把一段长文本切成若干片。
+ *
+ * 数组连接器按「整条」切片，一条数据自己就超过单项上限时只能拒绝写入；
+ * 单段文本（例如「每行一条」的用户正则）没有可切的条目，只能按字符切，
+ * 所以这里按 JSON 编码后的字节数累积，并且只在码点边界断开，不会切坏汉字或代理对。
+ */
+export function createStringShardCodec(logicalKey: string): ShardedCodec<string> {
+    const shardKey = (index: number) => `${logicalKey}__${index}`;
+
+    /** 单片的固定开销：载荷字段本身 + 字符串两侧的引号 */
+    const shardOverhead = (index: number, version: string) =>
+        syncItemBytes(shardKey(index), { v: version, n: 0, i: index, items: [] }) + 2;
+
+    /** 一个码点写进 JSON 后占的字节数（不含外层引号）；转义字符按转义后的长度算 */
+    const charCosts = new Map<string, number>();
+    const charCost = (char: string) => {
+        let cost = charCosts.get(char);
+        if (cost === undefined) {
+            cost = new TextEncoder().encode(JSON.stringify(char)).length - 2;
+            charCosts.set(char, cost);
+        }
+
+        return cost;
+    };
+
+    return {
+        shardKey,
+
+        encode(text: string): ShardPayload<unknown>[] | null {
+            const version = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+            const chars = Array.from(text);
+            const chunks: string[] = [];
+
+            let cursor = 0;
+            while (cursor < chars.length) {
+                // 剩下一个字符都放不下的预算说明键名过长，直接回退，避免死循环
+                const allowance = SYNC_ITEM_BUDGET - shardOverhead(chunks.length, version);
+                if (allowance <= 0) return null;
+
+                let used = 0;
+                let chunk = "";
+                while (cursor < chars.length) {
+                    const cost = charCost(chars[cursor]);
+                    if (used + cost > allowance) break;
+                    used += cost;
+                    chunk += chars[cursor];
+                    cursor++;
+                }
+
+                if (chunk === "") return null;
+                chunks.push(chunk);
+            }
+
+            // 空字符串也要留一片，读回来才知道「这个键存在且为空」
+            if (chunks.length === 0) chunks.push("");
+
+            const payloads = chunks.map((chunk, index) => ({
+                v: version,
+                n: chunks.length,
+                i: index,
+                items: [chunk as unknown],
+            }));
+
+            for (let index = 0; index < payloads.length; index++) {
+                if (syncItemBytes(shardKey(index), payloads[index]) > SYNC_ITEM_LIMIT) return null;
+            }
+
+            return payloads;
+        },
+
+        decode(payloads: (ShardPayload<unknown> | undefined)[]): string | undefined {
+            const head = payloads[0];
+            if (!isShardPayload(head)) return undefined;
+
+            let text = "";
+            for (let index = 0; index < head.n; index++) {
+                const payload = payloads[index];
+                // 缺片、越界或版本不一致（多设备混装）都视为无效，保留旧值而不是拼出半份文本
+                if (!isShardPayload(payload) || payload.n !== head.n || payload.i !== index || payload.v !== head.v) {
+                    return undefined;
+                }
+                if (payload.items.length !== 1 || typeof payload.items[0] !== "string") return undefined;
+
+                text += payload.items[0];
+            }
+
+            return text;
+        },
+    };
+}
