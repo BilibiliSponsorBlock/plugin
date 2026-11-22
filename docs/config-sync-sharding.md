@@ -4,19 +4,20 @@
 
 分片存储把这类设置拆成 `键名__0`、`键名__1` … 若干物理键，每个物理键都留在单项上限之内；`Config.config.键名` 仍然是原来的完整值，业务代码不需要知道分片存在。
 
-实现分为两层：
+实现分为三层：
 
 - [`src/config/shardedStorage.ts`](../src/config/shardedStorage.ts)：连接器（codec），负责「逻辑值 ↔ 分片载荷」的切分与合并，以及 `syncItemBytes()` 这个与 chrome 口径一致的字节估算。
 - [`src/config/config.ts`](../src/config/config.ts)：`ProtoConfig` 接管分片键的读写、跨设备合并、缩容清理、失败回滚与启动时折叠。
+- [`src/config/settingGroups/`](../src/config/settingGroups/index.ts)：设置组各自在 `sharded` 里声明「这个键要分片、用数组还是长文本连接器」，组装层据此生成分片表。
 
 ## 当前分片的键
 
-| 键 | 连接器 | 为什么会超限 |
-| --- | --- | --- |
-| `dynamicAndCommentSponsorRegexUserRules` | `createArrayShardCodec` | 用户词条可以有几十条，每条又是长正则；这个键同时是旧正则迁移的写入目标，写入被拒会让迁移内容永久丢失 |
-| `commentAicgCustomRules` | `createStringShardCodec` | 单段文本按 4000 字符截断，而一个汉字在 UTF-8 里占 3 字节，写满就是 12KB |
+| 键 | 所属组 | 连接器 | 为什么会超限 |
+| --- | --- | --- | --- |
+| `dynamicAndCommentSponsorRegexUserRules` | `dynamicSponsor` | 数组 | 用户词条可以有几十条，每条又是长正则；这个键同时是旧正则迁移的写入目标，写入被拒会让迁移内容永久丢失 |
+| `commentAicgCustomRules` | `commentSponsor` | 长文本 | 单段文本按 4000 字符截断，而一个汉字在 UTF-8 里占 3 字节，写满就是 12KB |
 
-新增一个可能增长到 8KB 以上的键时，只需在 `syncShardedCodecs` 里注册：数组用 `createArrayShardCodec`，单段文本用 `createStringShardCodec`。不要给上限明确的标量键（布尔、枚举、短字符串、固定长度的对象）注册，分片只会让每项多占一个 `__0` 后缀。
+新增一个可能增长到 8KB 以上的键时，在**它所属的设置组**里加一行 `sharded`：数组用 `"array"`，单段文本用 `"string"`。组装时会检查这个键确实在本组的 `sync` 默认值里，写错组会启动即报错。不要给上限明确的标量键（布尔、枚举、短字符串、固定长度的对象）注册，分片只会让每项多占一个 `__0` 后缀。分组规则见 [config-setting-groups.md](./config-setting-groups.md)。
 
 ## 分片载荷
 
