@@ -74,6 +74,9 @@ export const test = base.extend<ExtensionFixtures>({
                 await context.route(sponsorBlockApiPattern(), async (route) => {
                     const pathName = new URL(route.request().url()).pathname;
                     const isUserInfo = pathName === "/api/userInfo";
+                    // OTA 返回「没有可下发配置」的合法响应：后台启动时会自动检查一次，
+                    // 这里让它快速、确定地以「已是最新」结束，测试需要时再注册自己的 route 覆盖。
+                    const isOtaConfig = pathName === "/api/ota";
                     await route.fulfill({
                         status: pathName.startsWith("/api/skipSegments/") || pathName === "/api/update" ? 404 : 200,
                         contentType: "application/json; charset=utf-8",
@@ -86,7 +89,9 @@ export const test = base.extend<ExtensionFixtures>({
                                   permissions: {},
                                   segmentCount: 0,
                               })
-                            : "[]",
+                            : isOtaConfig
+                                ? JSON.stringify({ schemaVersion: 1, configs: {} })
+                                : "[]",
                     });
                 });
             }

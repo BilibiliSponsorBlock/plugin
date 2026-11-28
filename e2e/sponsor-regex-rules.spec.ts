@@ -295,6 +295,15 @@ test("applies OTA regex config updates without shipping a new version", async ({
 }) => {
     await openBehaviorOptions(extensionPage, extensionId, extensionServiceWorker);
 
+    // 后台启动时会自动检查一次 OTA，而且可能在测试注册 route 之前就发出请求。
+    // 先等这次检查结束（此时还没有测试 route，会命中建 fixture 里的空 OTA 响应），
+    // 否则下面的手动检查会合并到那次请求上，mock 的响应根本没被用上。
+    await extensionPage.evaluate(async () => {
+        await new Promise<void>((resolve) => {
+            chrome.runtime.sendMessage({ message: "checkSponsorRegexConfigUpdate" }, () => resolve());
+        });
+    });
+
     let remoteConfig: RulesConfig = {
         rules: [
             {

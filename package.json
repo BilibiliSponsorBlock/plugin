@@ -73,7 +73,8 @@
     "test:e2e:local-server": "npm run build:dev && playwright test --grep @local-server",
     "test-without-building": "npx jest",
     "lint": "eslint src",
-    "lint:fix": "eslint src --fix"
+    "lint:fix": "eslint src --fix",
+    "settings:overview": "ts-node --transpile-only scripts/settings-overview.ts"
   },
   "engines": {
     "node": ">=20"

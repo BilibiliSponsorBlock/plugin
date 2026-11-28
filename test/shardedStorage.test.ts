@@ -110,7 +110,7 @@ describe("createArrayShardCodec", () => {
 });
 
 describe("createStringShardCodec", () => {
-    const textKey = "commentAicgCustomRules";
+    const textKey = "sampleLongText";
     const textCodec = createStringShardCodec(textKey);
 
     function textSizes(payloads: ShardPayload<unknown>[]): number[] {

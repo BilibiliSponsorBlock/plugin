@@ -14,7 +14,6 @@ import {
     RuntimeColors,
 } from "../categoryColors";
 import type { SponsorRegexRemoteConfig } from "../sponsorRegexOTA";
-import { mergeMissingEntries } from "./helpers";
 import { defineSettingGroup } from "./types";
 
 export interface DynamicSponsorSettings {
@@ -33,7 +32,6 @@ export interface DynamicSponsorSettings {
         "dynamicSponsor_sponsor": PreviewBarOption;
         "dynamicSponsor_forward_sponsor": PreviewBarOption;
         "dynamicSponsor_suspicion_sponsor": PreviewBarOption;
-        "dynamicSponsor_aicg": PreviewBarOption;
     };
 }
 
@@ -68,11 +66,6 @@ const defaults = {
             name: "dynamicSponsor_suspicion_sponsor" as Category,
             option: DynamicSponsorOption.Disabled,
         },
-        {
-            // 疑似 AICG 内容：与上面几个类别并列，默认禁用，避免升级后改变现有体验
-            name: "dynamicSponsor_aicg" as Category,
-            option: DynamicSponsorOption.Disabled,
-        },
     ],
     dynamicSponsorTypes: {
         dynamicSponsor_sponsor: {
@@ -87,26 +80,8 @@ const defaults = {
             color: "#a6634a",
             opacity: "0.7",
         },
-        dynamicSponsor_aicg: {
-            color: "#8e2de2",
-            opacity: "0.7",
-        },
     },
 };
-
-/** 旧版独立 AICG 模式值（0 禁用 / 1 标签 / 2 隐藏内容 / 3 隐藏卡片）到动态类别选项的映射，仅用于一次性迁移。 */
-function legacyAicgOption(value: unknown): DynamicSponsorOption {
-    switch (Number(value)) {
-        case 1:
-            return DynamicSponsorOption.ShowOverlay;
-        case 2:
-            return DynamicSponsorOption.Hide;
-        case 3:
-            return DynamicSponsorOption.HideCard;
-        default:
-            return DynamicSponsorOption.Disabled;
-    }
-}
 
 /** 用于识别旧配置中的默认分支；修改当前规则时仍需保留这些已发布值。 */
 const legacyDefaultSponsorRegexPatterns = [
@@ -214,67 +189,6 @@ export const dynamicSponsorGroup = defineSettingGroup<DynamicSponsorSettings, Dy
                 // 否则旧正则已删、新词条没存住，用户自定义的内容就永久丢了
                 context.deferRemoval("dynamicAndCommentSponsorRegexPattern", "dynamicAndCommentSponsorRegexUserRules");
             }
-        }
-
-        // 已有的 dynamicSponsorSelections 是在旧版本里写过盘的数组，addDefaults 只看「键存不存在」，
-        // 不会把新增的类别补进去。这里按名字合并一次，保证新类别（如 dynamicSponsor_aicg）
-        // 对老用户也真实存在——否则 getAicgOption() 永远读到「禁用」，功能看起来完全没生效。
-        // 只有确实补了东西才写回，避免每次启动都重写一遍存储。
-        mergeMissingEntries(
-            config,
-            "dynamicSponsorSelections",
-            defaults.dynamicSponsorSelections,
-            (selection: DynamicSponsorSelection) => selection?.name
-        );
-
-        // dynamicSponsorTypes 同理：缺了键就没有 --sb-category-* 颜色变量，标签会变成白底白图标。
-        if (config["dynamicSponsorTypes"] && typeof config["dynamicSponsorTypes"] === "object") {
-            const types = config["dynamicSponsorTypes"] as Record<string, PreviewBarOption>;
-            const missingTypes = Object.entries(defaults.dynamicSponsorTypes)
-                .filter(([name]) => !types[name]);
-            if (missingTypes.length > 0) {
-                const merged = { ...types };
-                for (const [name, fallback] of missingTypes) merged[name] = { ...fallback };
-                config["dynamicSponsorTypes"] = merged;
-            }
-        }
-
-        // 旧版把 AICG 处理方式单独存成 commentAicgAction（0 禁用 / 1 标签 / 2 隐藏内容 / 3 隐藏卡片）。
-        // 它写进的是本组的类别表，所以这个一次性迁移也放在这里。
-        const legacyAicgAction = config["commentAicgAction"];
-        if (legacyAicgAction !== undefined) {
-            const mapped = legacyAicgOption(legacyAicgAction);
-            const selections: DynamicSponsorSelection[] = Array.isArray(config["dynamicSponsorSelections"])
-                ? [...config["dynamicSponsorSelections"]]
-                : [];
-            const index = selections.findIndex((selection) => selection?.name === "dynamicSponsor_aicg");
-            const existing = index >= 0 ? Number(selections[index].option) : DynamicSponsorOption.Disabled;
-
-            // 默认值就是「禁用」，所以「已存在且非禁用」才说明用户自己选过，这时不动它。
-            if (mapped !== DynamicSponsorOption.Disabled && existing === DynamicSponsorOption.Disabled) {
-                const entry = { name: "dynamicSponsor_aicg" as Category, option: mapped };
-                if (index >= 0) selections[index] = entry;
-                else selections.push(entry);
-                config["dynamicSponsorSelections"] = selections;
-            }
-            // 旧值等类别表写入落地后再删；写失败就留着，下次启动再迁移一次
-            context.deferRemoval("commentAicgAction", "dynamicSponsorSelections");
-        }
-
-        // 类别表里的 AICG 选项也要挡住非法值（导入的历史配置可能带未知枚举）。
-        if (Array.isArray(config["dynamicSponsorSelections"])) {
-            config["dynamicSponsorSelections"] = (config["dynamicSponsorSelections"] as DynamicSponsorSelection[]).map((selection) => {
-                if (selection?.name !== "dynamicSponsor_aicg") return selection;
-                const option = Number(selection.option);
-                return {
-                    ...selection,
-                    option: option === DynamicSponsorOption.ShowOverlay
-                        || option === DynamicSponsorOption.Hide
-                        || option === DynamicSponsorOption.HideCard
-                        ? option
-                        : DynamicSponsorOption.Disabled,
-                };
-            });
         }
     },
 });

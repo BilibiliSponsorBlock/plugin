@@ -8,12 +8,12 @@ type Settings = {
     invidiousInstances: string[];
     duration: number;
     dynamicAndCommentSponsorRegexUserRules: Rule[];
-    commentAicgCustomRules: string;
+    sampleLongText: string;
 };
 type LocalSettings = { navigationApiAvailable: boolean };
 
 const logicalKey = "dynamicAndCommentSponsorRegexUserRules";
-const textKey = "commentAicgCustomRules";
+const textKey = "sampleLongText";
 /** 与浏览器实测一致的单项上限 */
 const ITEM_LIMIT = 8192;
 
@@ -21,7 +21,7 @@ const defaults: Settings = {
     invidiousInstances: [],
     duration: 4,
     dynamicAndCommentSponsorRegexUserRules: [],
-    commentAicgCustomRules: "",
+    sampleLongText: "",
 };
 
 const shardedCodecs = new Map<string, ShardedCodec<unknown>>([
@@ -275,6 +275,19 @@ test("deleting the key removes every shard", async () => {
     expect(Object.keys(persisted).filter((key) => key.startsWith(logicalKey))).toEqual([]);
 });
 
+test("removeSyncKey removes a sharded key and all of its shards", async () => {
+    const { config, persisted } = await setup();
+    config.config.dynamicAndCommentSponsorRegexUserRules = rules(30);
+    expect(Object.keys(persisted).filter((key) => key.startsWith(`${logicalKey}__`)).length).toBeGreaterThan(1);
+
+    // 迁移收尾用这个入口：旧键可能是分片键，残留分片会读回旧值
+    config.removeSyncKey(logicalKey);
+
+    expect(Object.keys(persisted).filter((key) => key.startsWith(logicalKey))).toEqual([]);
+    // 删除事件会让缓存回落到默认值；关键是存储里既没有裸键也没有残留分片
+    expect(config.config.dynamicAndCommentSponsorRegexUserRules).toEqual([]);
+});
+
 test("an upgraded install reads the legacy bare key, then normalises it to shards", async () => {
     // 升级路径：老版本把同一个键写成未切片的一条数组
     const legacy = rules(3, 20);
@@ -309,7 +322,7 @@ test("a long single setting is stored as shards and read back whole", async () =
     const text = "广".repeat(4000);
     expect(syncItemBytes(textKey, text)).toBeGreaterThan(ITEM_LIMIT);
 
-    config.config.commentAicgCustomRules = text;
+    config.config.sampleLongText = text;
 
     const textShardKeys = Object.keys(persisted).filter((key) => key.startsWith(`${textKey}__`));
     expect(textShardKeys.length).toBeGreaterThan(1);
@@ -317,7 +330,7 @@ test("a long single setting is stored as shards and read back whole", async () =
     for (const key of textShardKeys) expect(syncItemBytes(key, persisted[key])).toBeLessThanOrEqual(ITEM_LIMIT);
 
     const reloaded = await setup(persisted);
-    expect(reloaded.config.config.commentAicgCustomRules).toBe(text);
+    expect(reloaded.config.config.sampleLongText).toBe(text);
     // 分片键不能泄漏成配置项本身
     expect(Object.keys(reloaded.config.cachedSyncConfig!).some((key) => key.startsWith(`${textKey}__`))).toBe(false);
     expect(shardKeys).toBeDefined();
@@ -325,11 +338,11 @@ test("a long single setting is stored as shards and read back whole", async () =
 
 test("an empty long-text setting round-trips as an empty string", async () => {
     const { config, persisted, flush } = await setup();
-    config.config.commentAicgCustomRules = "彻底隔离|写操作全原子锁";
+    config.config.sampleLongText = "彻底隔离|写操作全原子锁";
 
-    config.config.commentAicgCustomRules = "";
+    config.config.sampleLongText = "";
     flush();
 
     const reloaded = await setup(persisted);
-    expect(reloaded.config.config.commentAicgCustomRules).toBe("");
+    expect(reloaded.config.config.sampleLongText).toBe("");
 });

@@ -63,7 +63,7 @@ export async function readShardedSyncStorage<T>(serviceWorker: Worker, logicalKe
 }
 
 /**
- * 读取分片存储的**长文本**逻辑键（如 commentAicgCustomRules）。
+ * 读取分片存储的**长文本**逻辑键（如 sampleLongText）。
  * 每片只装一段文本，合并就是把各片按顺序拼起来。
  */
 export async function readShardedSyncText(serviceWorker: Worker, logicalKey: string): Promise<string | undefined> {

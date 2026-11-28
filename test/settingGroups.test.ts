@@ -64,13 +64,9 @@ describe("setting groups", () => {
             }
         }
 
-        // 两个会增长到 8KB 以上的键各自在自己的组里声明分片
-        expect([...syncShardedCodecs.keys()].sort()).toEqual([
-            "commentAicgCustomRules",
-            "dynamicAndCommentSponsorRegexUserRules",
-        ]);
+        // 会增长到 8KB 以上的用户词条在自己的组里声明分片
+        expect([...syncShardedCodecs.keys()].sort()).toEqual(["dynamicAndCommentSponsorRegexUserRules"]);
         expect(settingGroupOf("dynamicAndCommentSponsorRegexUserRules")?.id).toBe("dynamicSponsor");
-        expect(settingGroupOf("commentAicgCustomRules")?.id).toBe("commentSponsor");
     });
 
     test("动态匹配 / OTA 正则相关设置归在同一组", () => {

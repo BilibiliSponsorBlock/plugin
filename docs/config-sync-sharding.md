@@ -15,7 +15,6 @@
 | 键 | 所属组 | 连接器 | 为什么会超限 |
 | --- | --- | --- | --- |
 | `dynamicAndCommentSponsorRegexUserRules` | `dynamicSponsor` | 数组 | 用户词条可以有几十条，每条又是长正则；这个键同时是旧正则迁移的写入目标，写入被拒会让迁移内容永久丢失 |
-| `commentAicgCustomRules` | `commentSponsor` | 长文本 | 单段文本按 4000 字符截断，而一个汉字在 UTF-8 里占 3 字节，写满就是 12KB |
 
 新增一个可能增长到 8KB 以上的键时，在**它所属的设置组**里加一行 `sharded`：数组用 `"array"`，单段文本用 `"string"`。组装时会检查这个键确实在本组的 `sync` 默认值里，写错组会启动即报错。不要给上限明确的标量键（布尔、枚举、短字符串、固定长度的对象）注册，分片只会让每项多占一个 `__0` 后缀。分组规则见 [config-setting-groups.md](./config-setting-groups.md)。
 
@@ -40,13 +39,13 @@
 
 `chrome.storage.sync` 是按**键**同步的，一次 `set` 的多个分片可能被拆成多条 `onChanged` 逐个送达，也可能与其他上下文（后台、另一个设置页）的写入交错。因此「还没有凑齐一整批」是正常的中间状态：此时保留旧值、只记一条 `console.debug`，等下一片到达再合并，不当作错误往控制台刷。已落地内容是否完整由启动时的 `foldShardedStorage()` 判断，它才是报错的地方。
 
-写入成功后删除缩容前的多余分片和旧版本留下的未切片裸键；写入失败则把缓存回滚到已落地的值，并记录 `hasFailedSyncWrite()`，供迁移收尾判断是否该删除旧键（见 `finalizeSyncMigration`）。
+写入成功后删除缩容前的多余分片和旧版本留下的未切片裸键；写入失败则把缓存回滚到已落地的值，并记录 `hasFailedSyncWrite()`，供迁移收尾判断是否该删除旧键（见 [config-setting-groups.md](./config-setting-groups.md) 的「旧键名迁移」）。这个失败记录对普通键与分片键都有效，因此旧键改名到非分片键时同样不会出现「旧值已删、新值没存住」。
 
 `resetToDefault()` 不会把分片键整块写回成裸键，而是同样走配置代理，保证重置后仍是分片形态。
 
 ## 验证
 
 - 单元测试：[`test/shardedStorage.test.ts`](../test/shardedStorage.test.ts)、[`test/configShardedSync.test.ts`](../test/configShardedSync.test.ts)
-- e2e：[`e2e/sponsor-regex-rules.spec.ts`](../e2e/sponsor-regex-rules.spec.ts)（数组键，含迁移失败时保留旧值、重置为分片）、[`e2e/aicg-options.spec.ts`](../e2e/aicg-options.spec.ts)（文本键，4000 汉字写满后仍能完整读回）
+- e2e：[`e2e/sponsor-regex-rules.spec.ts`](../e2e/sponsor-regex-rules.spec.ts)（数组键，含迁移失败时保留旧值、重置为分片）
 
 e2e 里的断言都按 chrome 的真实口径计算字节数（`readSyncItemSizes`），并直接检查每个分片 `≤ 8192`，因此能及时发现连接器预算被后续改动撑破。
