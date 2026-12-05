@@ -414,6 +414,7 @@ async function init() {
 
             tabElements[i].classList.add("selected");
             document.getElementById(tabFor).classList.remove("hidden");
+            optionsContainer.scrollTop = 0;
         });
     }
 

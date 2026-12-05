@@ -325,7 +325,6 @@ function app() {
         >
             {messageContextHolder}
             <div id="sponsorblockPopup" className="sponsorBlockPageBody sb-preload">
-                <ExtensionUpdate compact />
                 <button
                     title={chrome.i18n.getMessage("closePopup")}
                     className={"sbCloseButton" + (isEmbed ? "" : " hidden")}
@@ -333,6 +332,24 @@ function app() {
                 >
                     <img src="icons/close.png" width="15" height="15" alt="Close icon" />
                 </button>
+
+                {!Config.config.cleanPopup && (
+                    <header className={"sbPopupLogo"}>
+                        <div className="sbPopupBrand">
+                            <img
+                                src="icons/IconSponsorBlocker.svg"
+                                alt="SponsorBlock"
+                                width="26"
+                                height="26"
+                                id="sponsorBlockPopupLogo"
+                            />
+                            <p className="u-mZ">{chrome.i18n.getMessage("fullName")}</p>
+                        </div>
+                        <span className="sbPopupVersion">v{chrome.runtime.getManifest().version}</span>
+                    </header>
+                )}
+
+                <ExtensionUpdate compact />
 
                 {Config.config.testingServer && (
                     <div
@@ -345,19 +362,6 @@ function app() {
                 )}
 
                 {!Config.config.testingServer && <NoServerWarning openOptionsAt={openOptionsAt} />}
-
-                {!Config.config.cleanPopup && (
-                    <header className={"sbPopupLogo"}>
-                        <img
-                            src="icons/IconSponsorBlocker.svg"
-                            alt="SponsorBlock"
-                            width="28"
-                            height="28"
-                            id="sponsorBlockPopupLogo"
-                        />
-                        <p className="u-mZ">{chrome.i18n.getMessage("fullName")}</p>
-                    </header>
-                )}
 
                 <VideoInfo
                     ref={videoInfoRef}

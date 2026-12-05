@@ -424,7 +424,9 @@ button {
 	min-width: 0;
 }
 
-.option-group > div.section > h3 {
+.option-group > div.section > h2,
+.option-group > div.section > h3,
+.option-group > div.section > div > h2 {
 	margin: 0 0 8px;
 	padding: 0 0 12px;
 	width: auto;
@@ -433,6 +435,11 @@ button {
 	font-size: 15px;
 	font-weight: 600;
 	color: var(--title);
+}
+
+.option-group > div.section.danger-section {
+	border-color: rgba(244, 91, 105, 0.3);
+	padding: 14px 22px;
 }
 
 .categoryExtraOptions {
@@ -458,6 +465,7 @@ button {
 div[data-type="keybind-change"] {
 	display: flex;
 	align-items: center;
+	justify-content: space-between;
 	flex-wrap: wrap;
 	gap: 10px 16px;
 }
@@ -611,6 +619,11 @@ div[data-type="keybind-change"] .optionLabel {
 	line-height: 1.55;
 	padding: 6px 0 0 0;
 	color: var(--description);
+}
+
+[data-type="toggle"] > .small-description,
+#rule-engine-entry > .small-description {
+	padding-right: 54px;
 }
 
 .small-description td {
@@ -1100,32 +1113,73 @@ div[data-type="keybind-change"] .optionLabel {
  */
 .option-button {
 	cursor: pointer;
-	background-color: var(--accent);
-	padding: 8px 16px;
-	color: #ffffff;
-	border: none;
+	background-color: var(--control);
+	color: var(--white);
+	border: 1px solid var(--border-color);
+	padding: 7px 14px;
 	border-radius: 8px;
-	font-size: 13.5px;
+	font-size: 13px;
 	font-weight: 500;
 	width: max-content;
-	transition: background-color 0.15s ease, filter 0.15s ease;
+	transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 	user-select: none;
 }
 
 .option-button:hover:not(.disabled):not(:disabled) {
-	background-color: var(--accent-hover);
+	border-color: var(--accent);
+	color: var(--accent);
+	background-color: var(--accent-soft);
 }
 
 .option-button:active:not(.disabled):not(:disabled) {
-	background-color: var(--accent-active);
+	opacity: 0.85;
+}
+
+.server-settings button.option-button,
+#fetchCommunityServerButton,
+#communityServerApplyButton,
+#serverImportButton,
+#serverImportApplyButton,
+#change-keybind-buttons .option-button:first-child,
+.text-change-set {
+	background-color: var(--accent);
+	border-color: var(--accent);
+	color: #ffffff;
+}
+
+.server-settings button.option-button:hover:not(.disabled):not(:disabled),
+#fetchCommunityServerButton:hover:not(.disabled):not(:disabled),
+#communityServerApplyButton:hover:not(.disabled):not(:disabled),
+#serverImportButton:hover:not(.disabled):not(:disabled),
+#serverImportApplyButton:hover:not(.disabled):not(:disabled),
+#change-keybind-buttons .option-button:first-child:hover:not(.disabled):not(:disabled),
+.text-change-set:hover:not(.disabled):not(:disabled) {
+	background-color: var(--accent-hover);
+	border-color: var(--accent-hover);
+	color: #ffffff;
+}
+
+.option-button.danger-button,
+[data-sync="resetToDefault"] .option-button {
+	background-color: rgba(244, 91, 105, 0.12);
+	border-color: rgba(244, 91, 105, 0.35);
+	color: #f45b69;
+}
+
+.option-button.danger-button:hover:not(.disabled):not(:disabled),
+[data-sync="resetToDefault"] .option-button:hover:not(.disabled):not(:disabled) {
+	background-color: rgba(244, 91, 105, 0.22);
+	border-color: #f45b69;
+	color: #ff7582;
 }
 
 .option-button.disabled,
 .option-button:disabled {
 	cursor: default;
 	background-color: var(--disabled);
+	border-color: var(--border-color);
 	color: var(--description);
-	opacity: 0.7;
+	opacity: 0.65;
 }
 
 .sb-toggle-option.disabled .slider {
@@ -1138,20 +1192,48 @@ div[data-type="keybind-change"] .optionLabel {
 }
 
 .switch-container {
-	width: max-content;
+	width: 100%;
 	max-width: 100%;
 	font-size: 14px;
 	display: flex;
 	align-items: center;
-	gap: 10px;
+	justify-content: space-between;
+	gap: 12px;
 }
 
-.switch-container .switch-label {
+.switch-container > label.switch {
+	order: 3;
+	margin-left: auto;
+}
+
+.switch-container > label.switch-label {
+	order: 2;
+	flex: 1;
+	min-width: 0;
 	display: inline-block;
 	padding: 2px 0;
 	cursor: pointer;
 	font-weight: 500;
 	color: var(--white);
+}
+
+.switch-container > div.switch-label[data-dependent-on] {
+	order: 1;
+	position: static !important;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 7px;
+	background-color: var(--control);
+	border: 1px solid var(--border-color);
+	padding: 4px;
+	flex-shrink: 0;
+}
+
+[data-theme="light"] .playerButtonImage {
+	filter: brightness(0) opacity(0.72);
 }
 
 .switch-label {
@@ -1161,9 +1243,10 @@ div[data-type="keybind-change"] .optionLabel {
 .switch {
 	position: relative;
 	display: inline-block;
-	width: 42px;
-	height: 24px;
-	min-width: 42px;
+	width: 38px;
+	height: 22px;
+	min-width: 38px;
+	flex-shrink: 0;
 }
 
 .switch input {
@@ -1180,6 +1263,7 @@ div[data-type="keybind-change"] .optionLabel {
 	right: 0;
 	bottom: 0;
 	background-color: var(--slider);
+	border: 1px solid transparent;
 }
 
 .animated * {
@@ -1189,10 +1273,10 @@ div[data-type="keybind-change"] .optionLabel {
 .slider:before {
 	position: absolute;
 	content: "";
-	height: 18px;
-	width: 18px;
-	left: 3px;
-	bottom: 3px;
+	height: 16px;
+	width: 16px;
+	left: 2px;
+	bottom: 2px;
 	background-color: #ffffff;
 	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
 }
@@ -1206,7 +1290,7 @@ input:checked + .slider {
 }
 
 input:checked + .slider:before {
-	transform: translateX(18px);
+	transform: translateX(16px);
 }
 
 .slider.round {

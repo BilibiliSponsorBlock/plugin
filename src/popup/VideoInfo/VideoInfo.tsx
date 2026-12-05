@@ -155,13 +155,23 @@ class VideoInfo extends React.Component<VideoInfoProps, VideoInfoState> {
 
     render() {
         return (
-            <div style={Config.config.cleanPopup ? { marginTop: 20 } : {}}>
+            <section className="sbVideoCard" style={Config.config.cleanPopup ? { marginTop: 14 } : {}}>
                 {/* Loading text */}
-                <p className="u-mZ grey-text">{this.computeIndicatorText()}</p>
-                <p className="videoListDisclaimer">{chrome.i18n.getMessage("disclaimer")}</p>
-                <Button id="refreshSegmentsButton" shape="circle" type="text" onClick={this.refreshSegments.bind(this)}>
-                    <RefreshIcon spin={this.state.loading} style={{ fontSize: 16, padding: 1 }} />
-                </Button>
+                <div className="sbVideoCardHeader">
+                    <div className="sbVideoStatusCopy">
+                        <p className="u-mZ sbVideoStatusText">{this.computeIndicatorText()}</p>
+                        <p className="videoListDisclaimer">{chrome.i18n.getMessage("disclaimer")}</p>
+                    </div>
+                    <Button
+                        id="refreshSegmentsButton"
+                        shape="circle"
+                        type="text"
+                        title={chrome.i18n.getMessage("refreshSegments")}
+                        onClick={this.refreshSegments.bind(this)}
+                    >
+                        <RefreshIcon spin={this.state.loading} style={{ fontSize: 16, padding: 1 }} />
+                    </Button>
+                </div>
 
                 {/* Video Segments */}
                 <div id="issueReporterContainer">
@@ -195,7 +205,7 @@ class VideoInfo extends React.Component<VideoInfoProps, VideoInfoState> {
                         </span>
                     </div>
                 </div>
-            </div>
+            </section>
         );
     }
 }

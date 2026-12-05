@@ -234,29 +234,85 @@ select {
 .sbPopupLogo {
 	display: flex;
 	align-items: center;
-	justify-content: center;
+	justify-content: space-between;
 	gap: 8px;
 	font-weight: 700;
 	user-select: none;
-	padding: 12px 16px 10px;
-	margin-bottom: 8px;
-	font-size: 16px;
+	padding: 11px 14px;
+	margin-bottom: 0;
+	font-size: 15px;
 	letter-spacing: -0.2px;
 	background-color: var(--sb-surface);
 	border-bottom: 1px solid var(--sb-border);
 }
+#sponsorBlockPopupContainer .sbPopupLogo {
+	padding-right: 38px;
+}
+.sbPopupBrand {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+.sbPopupBrand p {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
 .sbPopupLogo img {
 	margin: 0;
-	width: 28px;
-	height: 28px;
+	width: 26px;
+	height: 26px;
+	flex-shrink: 0;
+}
+.sbPopupVersion {
+	font-size: 11px;
+	font-weight: 500;
+	color: var(--sb-grey-fg-color);
+	background: var(--sb-grey-bg-color);
+	border: 1px solid var(--sb-border);
+	border-radius: 999px;
+	padding: 1px 8px;
+	flex-shrink: 0;
+	font-variant-numeric: tabular-nums;
+}
+
+.sbVideoCard {
+	margin: 10px 12px 8px;
+	padding: 11px 13px;
+	border-radius: 12px;
+	background-color: var(--sb-surface);
+	border: 1px solid var(--sb-border);
+	box-shadow: var(--sb-card-shadow);
+	text-align: left;
+}
+.sbVideoCardHeader {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 10px;
+}
+.sbVideoStatusCopy {
+	min-width: 0;
+	flex: 1;
+}
+.sbVideoStatusText {
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--sb-main-fg-color);
+	line-height: 1.45;
 }
 
 #refreshSegmentsButton {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	padding: 5px;
-	margin: 6px auto;
+	width: 28px;
+	height: 28px;
+	min-width: 28px;
+	padding: 0;
+	margin: 0;
+	flex-shrink: 0;
 	color: var(--sb-grey-fg-color);
 }
 
@@ -321,18 +377,23 @@ select {
 }
 
 .videoListDisclaimer {
-	margin: 4px 16px;
-	font-size: 12px;
+	margin: 3px 0 0;
+	font-size: 11px;
+	line-height: 1.4;
 	color: var(--sb-grey-fg-color);
+}
+
+#issueReporterTimeButtons:not(:empty) {
+	margin-top: 8px;
 }
 
 /*
  * <details> wrapper around each segment
  */
 .votingButtons {
-	border-radius: 10px;
-	margin: 4px 12px;
-	background-color: var(--sb-surface);
+	border-radius: 8px;
+	margin: 5px 0 0;
+	background-color: var(--sb-grey-bg-color);
 	border: 1px solid var(--sb-border);
 	transition: background-color 0.15s ease, border-color 0.15s ease;
 }
@@ -411,9 +472,9 @@ select {
  * Main controls menu
  */
 .sbControlsMenu {
-	margin: 10px 12px;
+	margin: 8px 12px;
 	padding: 4px;
-	gap: 4px;
+	gap: 0;
 	border-radius: 12px;
 	background-color: var(--sb-surface);
 	border: 1px solid var(--sb-border);
@@ -423,6 +484,7 @@ select {
 	display: flex;
 }
 .sbControlsMenu-item {
+	position: relative;
 	display: flex;
 	align-items: center;
 	flex-direction: column;
@@ -433,11 +495,20 @@ select {
 	border: none;
 	border-radius: 8px;
 	flex: 1;
-	padding: 10px 8px;
+	padding: 9px 8px;
 	font-size: 12px;
 	font-weight: 500;
 	color: var(--sb-main-fg-color);
 	transition: background-color 0.15s ease;
+}
+.sbControlsMenu-item:not(.hidden) + .sbControlsMenu-item:not(.hidden)::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 18%;
+	bottom: 18%;
+	width: 1px;
+	background-color: var(--sb-border);
 }
 .sbControlsMenu-item:hover {
 	background-color: var(--sb-grey-bg-color);
@@ -611,7 +682,7 @@ select {
  * Your Work box
  */
 .sbYourWorkBox {
-	margin: 10px 12px;
+	margin: 8px 12px;
 	border-radius: 12px;
 	background-color: var(--sb-surface);
 	border: 1px solid var(--sb-border);
@@ -619,10 +690,11 @@ select {
 	overflow: hidden;
 }
 .sbYourWorkBox > .sbHeader {
-	padding: 10px 14px !important;
-	font-size: 13px;
+	padding: 9px 14px !important;
+	font-size: 12.5px;
 	font-weight: 600;
 	color: var(--sb-grey-fg-color);
+	background: var(--sb-grey-bg-color);
 }
 .sbYourWorkCols {
 	display: flex;
@@ -718,6 +790,11 @@ select {
 	margin: 0 6px 0 0;
 	max-width: 155px;
 }
+#usernameValue:empty::before {
+	content: "—";
+	color: var(--sb-grey-fg-color);
+	font-weight: 400;
+}
 /*
  * Set username form container with "expanded" state
  */
@@ -761,16 +838,37 @@ select {
  */
 #sbFooter {
 	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 12px 14px;
+}
+.sbFooterLinks {
+	display: flex;
 	flex-wrap: wrap;
 	justify-content: center;
 	align-items: center;
+	gap: 4px 12px;
+}
+.sbFooterLinks a {
+	color: var(--sb-grey-fg-color);
+	text-decoration: none;
+	font-size: 12px;
+	font-weight: 500;
+	padding: 2px 4px;
+	border-radius: 4px;
+	transition: color 0.15s ease, background-color 0.15s ease;
+}
+.sbFooterLinks a:hover {
+	color: var(--sb-accent);
+	background-color: var(--sb-accent-soft);
+}
+.sbFooterActions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
 	gap: 6px;
-	padding: 8px 12px 14px;
 }
-#sbFooter br {
-	display: none;
-}
-#sbFooter a,
 #sbFooter .sbFooterButton,
 #sbFooter button {
 	transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
@@ -781,12 +879,11 @@ select {
 	border-radius: 999px;
 	background-color: var(--sb-surface);
 	border: 1px solid var(--sb-border);
-	padding: 4px 10px;
+	padding: 4px 12px;
 	font-size: 12px;
 	font-weight: 500;
 	margin: 0;
 }
-#sbFooter a:hover,
 #sbFooter .sbFooterButton:hover,
 #sbFooter button:hover {
 	background-color: var(--sb-grey-bg-color);
