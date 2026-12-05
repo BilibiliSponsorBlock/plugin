@@ -53,7 +53,25 @@ function app() {
     const portVideoRef = React.createRef<PortVideoSection>();
     const submitBoxRef = React.createRef<SubmitBox>();
 
+    const [darkMode, setDarkMode] = React.useState<boolean>(() => Config.config?.darkMode ?? true);
     const [messageApi, messageContextHolder] = message.useMessage();
+
+    React.useEffect(() => {
+        document.documentElement.dataset.theme = darkMode ? "dark" : "light";
+    }, [darkMode]);
+
+    React.useEffect(() => {
+        const onDarkModeChange = (changes: StorageChangesObject) => {
+            if ("darkMode" in changes) {
+                setDarkMode(Boolean(changes.darkMode.newValue));
+            }
+        };
+        Config.configSyncListeners.push(onDarkModeChange);
+        return () => {
+            const index = Config.configSyncListeners.indexOf(onDarkModeChange);
+            if (index >= 0) Config.configSyncListeners.splice(index, 1);
+        };
+    }, []);
 
     const isEmbed = window !== window.top;
 
@@ -296,7 +314,15 @@ function app() {
     }
 
     return (
-        <ConfigProvider theme={{ algorithm: theme.darkAlgorithm }}>
+        <ConfigProvider
+            theme={{
+                algorithm: darkMode ? theme.darkAlgorithm : theme.defaultAlgorithm,
+                token: {
+                    colorPrimary: darkMode ? "#fb7299" : "#e85382",
+                    borderRadius: 8,
+                },
+            }}
+        >
             {messageContextHolder}
             <div id="sponsorblockPopup" className="sponsorBlockPageBody sb-preload">
                 <ExtensionUpdate compact />
@@ -325,8 +351,8 @@ function app() {
                         <img
                             src="icons/IconSponsorBlocker.svg"
                             alt="SponsorBlock"
-                            width="40"
-                            height="40"
+                            width="28"
+                            height="28"
                             id="sponsorBlockPopupLogo"
                         />
                         <p className="u-mZ">{chrome.i18n.getMessage("fullName")}</p>

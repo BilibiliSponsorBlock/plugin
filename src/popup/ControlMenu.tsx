@@ -142,11 +142,11 @@ class ControlMenu extends React.Component<ControlMenuProps, ControlMenuState> {
                             theme={{
                                 algorithm: theme.defaultAlgorithm,
                                 token: {
-                                    colorPrimary: "#00a205",
-                                    colorTextQuaternary: "#ccc",
-                                    colorTextTertiary: "#ddd",
+                                    colorPrimary: "#fb7299",
+                                    colorTextQuaternary: "rgba(154, 160, 173, 0.35)",
+                                    colorTextTertiary: "rgba(154, 160, 173, 0.5)",
                                 },
-                                components: { Switch: { trackMinWidth: 50, trackHeight: 23 } },
+                                components: { Switch: { trackMinWidth: 44, trackHeight: 22 } },
                             }}
                         >
                             <Switch

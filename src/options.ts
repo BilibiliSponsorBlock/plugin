@@ -523,6 +523,10 @@ function optionsConfigUpdateListener(changes: StorageChangesObject) {
         updateBehaviorMode();
     }
 
+    if ("darkMode" in changes) {
+        document.documentElement.setAttribute("data-theme", Config.config.darkMode ? "dark" : "light");
+    }
+
     if (changes.categorySelections) {
         for (const chooser of categoryChoosers) {
             chooser.update();
