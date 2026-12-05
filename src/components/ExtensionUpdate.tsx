@@ -1,8 +1,14 @@
 import * as React from "react";
 import Config from "../config";
+import { isStoreBuild } from "../config/buildFlags";
 import { availableExtensionRelease, normalizeUpdateFrequency, readUpdateState, updateStatusMessage } from "../config/extensionUpdate";
 
-export default function ExtensionUpdate({ compact = false }: { compact?: boolean }): JSX.Element {
+export default function ExtensionUpdate(props: { compact?: boolean }): JSX.Element {
+    if (isStoreBuild()) return null;
+    return <ExtensionUpdateContent {...props} />;
+}
+
+function ExtensionUpdateContent({ compact = false }: { compact?: boolean }): JSX.Element {
     const [, refresh] = React.useReducer(value => value + 1, 0);
     const [busy, setBusy] = React.useState(false);
     const [requestFailed, setRequestFailed] = React.useState(false);

@@ -111,11 +111,11 @@
         "message": "展开堆叠的提示"
     },
     "fullName": {
-        "message": "小电视空降助手",
+        "message": "我将如闪电般空降",
         "description": "Name of the extension."
     },
     "shortName": {
-        "message": "空降助手"
+        "message": "我将如闪电般空降"
     },
     "Description": {
         "message": "恰饭？桌子都给你掀了(/= _ =)/~┴┴ 带你精准空降到赞助广告结束或者高能时刻，自动跳过视频中的赞助广告、订阅提醒等片段。你也可以亲自标记视频中的广告并上传，所有人都会从您的贡献中受益。",

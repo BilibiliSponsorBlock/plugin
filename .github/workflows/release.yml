@@ -49,7 +49,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p builds
-          for target in chrome:Chrome firefox:Firefox edge:Edge safari:Safari; do
+          for target in chrome:Chrome firefox:Firefox edge:Edge; do
             browser="${target%%:*}"
             archive="${target#*:}Extension.zip"
             npm run clean
@@ -79,6 +79,7 @@ jobs:
           fi
 
       - name: Publish stable version to update server
+        if: ${{ vars.UPDATE_SERVER_URL != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -90,26 +91,3 @@ jobs:
             --json tagName,url,isDraft,isPrerelease > "$RUNNER_TEMP/extension-release.json"
           node scripts/publish-extension-update.mjs \
             --release-file "$RUNNER_TEMP/extension-release.json"
-
-  safari-macos:
-    name: Build Safari macOS app
-    uses: ./.github/workflows/safari-macos.yml
-    permissions:
-      contents: read
-
-  upload-safari-macos:
-    name: Upload Safari macOS app to release
-    needs: [build, safari-macos]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: Safari-macOS-universal
-          path: safari-release
-      - name: Upload app to the triggering release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: gh release upload "$RELEASE_TAG" safari-release/Safari-macOS-universal.zip --clobber

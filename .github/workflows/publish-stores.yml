@@ -10,16 +10,16 @@ on:
         required: true
         type: boolean
         default: true
-      firefox:
-        description: Publish to Firefox Add-ons
-        required: true
-        type: boolean
-        default: true
       edge:
         description: Publish to Microsoft Edge Add-ons
         required: true
         type: boolean
-        default: true
+        default: false
+      firefox:
+        description: Publish to Firefox Add-ons
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,7 +30,7 @@ concurrency:
 
 jobs:
   build:
-    name: Test and package
+    name: Test and package store builds
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -73,22 +73,22 @@ jobs:
       - name: Prepare artifact directory
         run: mkdir -p artifacts
 
-      - name: Package Chrome extension
+      - name: Package Chrome store extension
         shell: bash
         run: |
           npm run clean
-          npm run build:chrome
+          npm run build:chrome:store
           npx web-ext build \
             --source-dir dist \
             --artifacts-dir artifacts \
             --filename chrome-extension.zip \
             --overwrite-dest
 
-      - name: Package Firefox extension
+      - name: Package Firefox store extension
         shell: bash
         run: |
           npm run clean
-          npm run build:firefox
+          npm run build:firefox:store
           npx web-ext build \
             --source-dir dist \
             --artifacts-dir artifacts \
@@ -96,11 +96,11 @@ jobs:
             --overwrite-dest
           git archive --format=zip --output=artifacts/firefox-source.zip HEAD
 
-      - name: Package Edge extension
+      - name: Package Edge store extension
         shell: bash
         run: |
           npm run clean
-          npm run build:edge
+          npm run build:edge:store
           npx web-ext build \
             --source-dir dist \
             --artifacts-dir artifacts \
@@ -158,7 +158,7 @@ jobs:
         shell: bash
         env:
           WEPUB_CHROME_PUBLISHER_ID: ${{ vars.CHROME_PUBLISHER_ID }}
-          WEPUB_CHROME_ITEM_ID: ${{ vars.CHROME_ITEM_ID || 'eaoelafamejbnggahofapllmfhlhajdd' }}
+          WEPUB_CHROME_ITEM_ID: ${{ vars.CHROME_ITEM_ID }}
           WEPUB_CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
           WEPUB_CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
           WEPUB_CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
@@ -178,7 +178,7 @@ jobs:
       - name: Publish to Chrome Web Store
         env:
           WEPUB_CHROME_PUBLISHER_ID: ${{ vars.CHROME_PUBLISHER_ID }}
-          WEPUB_CHROME_ITEM_ID: ${{ vars.CHROME_ITEM_ID || 'eaoelafamejbnggahofapllmfhlhajdd' }}
+          WEPUB_CHROME_ITEM_ID: ${{ vars.CHROME_ITEM_ID }}
           WEPUB_CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
           WEPUB_CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
           WEPUB_CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
@@ -202,7 +202,7 @@ jobs:
       - name: Check Firefox credentials
         shell: bash
         env:
-          WEPUB_FIREFOX_ADDON_ID: ${{ vars.FIREFOX_ADDON_ID || '{f10c197e-c2a4-43b6-a982-7e186f7c63d9}' }}
+          WEPUB_FIREFOX_ADDON_ID: ${{ vars.FIREFOX_ADDON_ID || 'bilisponsorblock-flash@hsskyboy.github.io' }}
           WEPUB_FIREFOX_API_KEY: ${{ secrets.FIREFOX_API_KEY }}
           WEPUB_FIREFOX_API_SECRET: ${{ secrets.FIREFOX_API_SECRET }}
         run: |
@@ -220,7 +220,7 @@ jobs:
 
       - name: Publish to Firefox Add-ons
         env:
-          WEPUB_FIREFOX_ADDON_ID: ${{ vars.FIREFOX_ADDON_ID || '{f10c197e-c2a4-43b6-a982-7e186f7c63d9}' }}
+          WEPUB_FIREFOX_ADDON_ID: ${{ vars.FIREFOX_ADDON_ID || 'bilisponsorblock-flash@hsskyboy.github.io' }}
           WEPUB_FIREFOX_API_KEY: ${{ secrets.FIREFOX_API_KEY }}
           WEPUB_FIREFOX_API_SECRET: ${{ secrets.FIREFOX_API_SECRET }}
         run: |

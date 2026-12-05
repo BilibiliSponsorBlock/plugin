@@ -41,7 +41,7 @@
     "service_worker": "./js/background.js"
   },
   "action": {
-    "default_title": "SponsorBlock",
+    "default_title": "__MSG_fullName__",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/IconSponsorBlocker16px.png",

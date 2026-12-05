@@ -37,7 +37,7 @@
     "persistent": false
   },
   "browser_action": {
-    "default_title": "SponsorBlock",
+    "default_title": "__MSG_fullName__",
     "default_area": "navbar",
     "default_popup": "popup.html",
     "default_icon": {
@@ -149,7 +149,7 @@
   ],
   "browser_specific_settings": {
     "gecko": {
-      "id": "{f10c197e-c2a4-43b6-a982-7e186f7c63d9}",
+      "id": "bilisponsorblock-flash@hsskyboy.github.io",
       "strict_min_version": "103.0"
     },
     "gecko_android": {

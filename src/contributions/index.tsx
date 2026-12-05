@@ -342,11 +342,11 @@ function App() {
             <header className="topbar">
                 <div className="brand">
                     <img src="../icons/IconSponsorBlocker64px.png" alt="" />
-                    空降助手
+                    我将如闪电般空降
                 </div>
                 <nav className="page-links" aria-label="页面导航">
                     <a href="../options/options.html">设置</a>
-                    <a href="https://github.com/BilibiliSponsorBlock/plugin" target="_blank" rel="noopener noreferrer">项目代码 <span aria-hidden="true">↗</span></a>
+                    <a href="https://github.com/HSSkyBoy/BiliSponsorBlockPlugin" target="_blank" rel="noopener noreferrer">项目代码 <span aria-hidden="true">↗</span></a>
                 </nav>
             </header>
             <section className="intro">
@@ -469,7 +469,7 @@ function App() {
                     </details>
                 </div>
             )}
-            <footer>空降助手 · 我的贡献</footer>
+            <footer>我将如闪电般空降 · 我的贡献</footer>
         </main>
     );
 }

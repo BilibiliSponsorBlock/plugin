@@ -7,6 +7,9 @@ import {
 } from "./requests/type/BilibiliRequestType";
 import { AID, BVID, CID } from "./types";
 declare global {
+    // Injected by webpack DefinePlugin when building store packages (--env store=true).
+    const __STORE_BUILD__: boolean | undefined;
+
     interface SponsorBlockLifecycleLogEntry {
         time: string;
         stage: string;

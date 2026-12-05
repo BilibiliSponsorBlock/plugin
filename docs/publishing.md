@@ -1,21 +1,16 @@
 # 发布浏览器扩展
 
-Chrome、Firefox 和 Edge 商店发布流程目前已禁用。原工作流保留在 `.github/workflows/publish-stores.yml.disabled`，GitHub Actions 不会加载该文件。恢复时将文件名改回 `publish-stores.yml`，提交并推送到默认分支即可。
-
-下方商店配置和发布步骤保留供恢复后使用。该工作流只支持更新已有商店项目，不创建新的商店条目。
+Chrome、Edge 和 Firefox 商店发布流程位于 `.github/workflows/publish-stores.yml`。工作流使用 `build:*:store` 模式打包（在商店包中自动隐藏商店外下载更新入口并移除仅用于自检更新的 `alarms` 权限）。该工作流只支持更新已有商店项目，首次上架需在各商店后台手动创建条目。
 
 ## 自动构建 GitHub Release
 
-`Upload Release Build`（`.github/workflows/release.yml`）会在推送任意新 tag 时自动运行，检出该 tag 对应的代码，安装依赖并构建插件。每种浏览器构建前都会清空 `dist`，生成的 ZIP 根目录直接包含 `manifest.json`。
+`Upload Release Build`（`.github/workflows/release.yml`）会在推送任意新 tag 时自动运行，检出该 tag 对应的代码，安装依赖并构建侧载版插件。每种浏览器构建前都会清空 `dist`，生成的 ZIP 根目录直接包含 `manifest.json`。
 
-四种浏览器构建全部成功后，工作流会创建与 tag 同名的 GitHub Release，并自动生成发布说明；如果 Release 已存在，则保留其说明和发布状态，只上传或替换同名附件：
+构建全部成功后，工作流会创建与 tag 同名的 GitHub Release，并自动生成发布说明；如果 Release 已存在，则保留其说明和发布状态，只上传或替换同名附件：
 
 - `ChromeExtension.zip`
 - `FirefoxExtension.zip`
 - `EdgeExtension.zip`
-- `SafariExtension.zip`
-
-Safari macOS 应用独立构建，成功后还会上传 `Safari-macOS-universal.zip`。该应用构建失败不影响上述四个 ZIP 的发布。
 
 发布步骤：
 
@@ -33,9 +28,9 @@ tag 指向的提交必须包含这份工作流。扩展版本号仍来自 `manif
 
 GitHub Release 附件上传使用自动提供的 `GITHUB_TOKEN` 和 `contents: write` 权限。它也保留了手动发布 Release 的触发方式；同一 tag 的运行会串行执行，失败后可以在 Actions 页面重新运行，已有同名附件会被替换。自动创建 Release 使用 `GITHUB_TOKEN`，不会再次触发 Release 事件产生重复构建。
 
-四种浏览器 ZIP 上传完成后，工作流读取实际 Release 元数据，通过 `POST /api/update` 向指定服务器发布稳定版版本号及 Release 页面链接。草稿、标记为 prerelease 的 Release 和非数字版本 tag 不进入稳定渠道。Safari macOS 应用的独立构建不阻塞上述版本发布。
+如在仓库配置了 `UPDATE_SERVER_URL` 与 `UPDATE_PUBLISH_KEY`，三种浏览器 ZIP 上传完成后还会通过 `POST /api/update` 向版本服务发布稳定版元数据。
 
-### 版本检查服务配置
+### 版本检查服务配置（可选）
 
 在插件仓库的 `Settings > Secrets and variables > Actions` 配置以下**仓库级**值（不是下文的 `browser-stores` 环境）：
 
@@ -48,15 +43,13 @@ GitHub Release 附件上传使用自动提供的 `GITHUB_TOKEN` 和 `contents: w
 
 发布密钥仅用于 Actions 到后端的 Bearer 鉴权，不放进 `config.json`、manifest、安装包或仓库文件。插件只调用公开的 `GET /api/update?channel=stable`。发布脚本只连接 HTTPS，拒绝重定向，网络错误或服务端临时错误最多重试三次，不输出密钥及响应正文。后端拒绝降级，相同版本和链接可幂等重试。
 
-稳定版缺少上述变量/Secret、鉴权失败或服务端拒绝发布时，更新发布步骤会失败，不会把“仅上传了附件”报告成“已发布更新”。已成功上传的 Release 附件会保留，可修正配置后重跑 workflow。发布脚本的本地测试不需要真实服务器或密钥：
+发布脚本的本地测试不需要真实服务器或密钥：
 
 ```bash
 node --test scripts/publish-extension-update.test.mjs
 ```
 
-插件设置中的“更新渠道”目前只有“稳定版”，“检查频率”支持每天、每周、每月（30 天）。发现新版本后提供 Release 下载入口，不会自行安装 ZIP。浏览器商店安装的版本仍由浏览器管理程序更新。
-
-此工作流不受商店发布流程禁用的影响。提交浏览器商店需要先恢复 `Publish extension stores` 工作流，再按下文操作。
+插件侧载版设置中的“更新渠道”目前只有“稳定版”，“检查频率”支持每天、每周、每月（30 天）。发现新版本后提供 Release 下载入口，不会自行安装 ZIP。浏览器商店构建版（`build:*:store`）会隐藏该入口，改由商店自身管理更新。
 
 ## 首次配置
 
@@ -65,8 +58,8 @@ node --test scripts/publish-extension-update.test.mjs
 | Variable | 用途 |
 | --- | --- |
 | `CHROME_PUBLISHER_ID` | Chrome Web Store 的 Publisher ID |
-| `CHROME_ITEM_ID` | Chrome 扩展 ID；未配置时使用当前扩展的 `eaoelafamejbnggahofapllmfhlhajdd` |
-| `FIREFOX_ADDON_ID` | AMO Add-on ID；未配置时使用当前扩展的 `{f10c197e-c2a4-43b6-a982-7e186f7c63d9}` |
+| `CHROME_ITEM_ID` | 你在 Chrome Web Store 创建条目后获得的 32 位扩展 ID |
+| `FIREFOX_ADDON_ID` | AMO Add-on ID；未配置时使用当前扩展的 `bilisponsorblock-flash@hsskyboy.github.io` |
 | `EDGE_PRODUCT_ID` | Partner Center 中的 Edge Product ID |
 
 把凭据保存为 environment secrets：

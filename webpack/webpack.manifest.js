@@ -23,6 +23,12 @@ const schema = {
         steam: {
             type: "string",
         },
+        stream: {
+            type: "string",
+        },
+        store: {
+            type: "boolean",
+        },
     },
 };
 
@@ -37,18 +43,32 @@ class BuildManifest {
         const distFolder = path.resolve(__dirname, "../dist/");
         const distManifestFile = path.resolve(distFolder, "manifest.json");
         const manifest = JSON.parse(JSON.stringify(baseManifest));
+        const browser = this.options.browser.toLowerCase();
 
         // Add missing manifest elements
-        if (this.options.browser.toLowerCase() === "firefox") {
+        if (browser === "firefox") {
             mergeObjects(manifest, firefoxManifestExtra);
-        } else if (this.options.browser.toLowerCase() === "safari") {
+        } else if (browser === "safari") {
             mergeObjects(manifest, safariManifestExtra);
-        } else if (
-            this.options.browser.toLowerCase() === "chrome" ||
-            this.options.browser.toLowerCase() === "chromium" ||
-            this.options.browser.toLowerCase() === "edge"
-        ) {
+        } else if (browser === "chrome" || browser === "chromium" || browser === "edge") {
             mergeObjects(manifest, chromeManifestExtra);
+        }
+
+        if (this.options.store) {
+            if (Array.isArray(manifest.permissions)) {
+                manifest.permissions = manifest.permissions.filter((permission) => permission !== "alarms");
+            }
+            if (
+                (browser === "chrome" || browser === "chromium" || browser === "edge") &&
+                Array.isArray(manifest.optional_permissions)
+            ) {
+                manifest.optional_permissions = manifest.optional_permissions.filter(
+                    (permission) => permission !== "webNavigation"
+                );
+                if (manifest.optional_permissions.length === 0) {
+                    delete manifest.optional_permissions;
+                }
+            }
         }
 
         let result = JSON.stringify(manifest);

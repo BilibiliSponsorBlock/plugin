@@ -191,10 +191,14 @@ module.exports = env => {
                     }
                 ]
             }),
+            new webpack.DefinePlugin({
+                __STORE_BUILD__: JSON.stringify(Boolean(env.store)),
+            }),
             new BuildManifest({
                 browser: env.browser,
                 pretty: env.mode === "production",
-                stream: env.stream
+                stream: env.stream,
+                store: Boolean(env.store),
             }),
             new configDiffPlugin()
         ]
