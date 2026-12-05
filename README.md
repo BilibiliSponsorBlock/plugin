@@ -39,7 +39,7 @@
 解压后可获得包含扩展的 macOS 应用。原有 `SafariExtension.zip` 仍保留，它仅包含网页扩展资源，不是 macOS 应用。
 下面的签名限制和启用步骤同时适用于 Release 和 Actions 中的测试应用。
 
-仓库的 **Actions → Safari macOS** 工作流会在 push、PR 时构建，也支持手动运行。
+仓库的 **Actions → Safari macOS** 工作流支持手动选择分支进行构建验证，也会由 tag 发布工作流调用。手动构建只上传 Actions 产物，不创建或更新 Release。
 运行成功后，登录 GitHub，在该次运行的 Artifacts 中下载 `Safari-macOS-universal`，
 解压其中的 `Safari-macOS-universal.zip` 即可得到包含扩展的 `.app`，同时支持 Intel 和 Apple Silicon。
 
@@ -84,6 +84,8 @@ BSB_SAFARI_BUNDLE_ID="org.bilibilisponsorblock.safari" \
 BSB_SAFARI_PROJECT_DIR="safari" \
 npm run build:safari:macos
 ```
+
+生成脚本会统一所有构建配置中的 Bundle ID：主应用使用 `BSB_SAFARI_BUNDLE_ID`，嵌入扩展使用 `${BSB_SAFARI_BUNDLE_ID}.Extension`，避免转换器生成不匹配的标识。Xcode 的嵌入验证、签名校验和双架构检查仍会执行。
 
 # 功能
 
