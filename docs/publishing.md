@@ -1,8 +1,8 @@
 # 发布浏览器扩展
 
-Chrome、Firefox 和 Edge 商店发布流程目前已禁用。原工作流保留在 `.github/workflows/publish-stores.yml.disabled`，GitHub Actions 不会加载该文件。恢复时将文件名改回 `publish-stores.yml`，提交并推送到默认分支即可。
+商店发布工作流已启用，文件为 `.github/workflows/publish-stores.yml`。数字版本 tag 会自动触发 Edge 商店发布；Chrome 和 Firefox 仍只在手动运行工作流并勾选对应选项时发布。工作流只支持更新已有商店项目，不创建新的商店条目。
 
-下方商店配置和发布步骤保留供恢复后使用。该工作流只支持更新已有商店项目，不创建新的商店条目。
+推送 tag 时，`release.yml` 和商店发布工作流会各启动一次，分别负责 GitHub Release 和 Edge 商店提交。创建 GitHub Release 不会再次触发商店工作流，因为商店工作流没有监听 `release` 事件。
 
 ## 自动构建 GitHub Release
 
@@ -60,7 +60,7 @@ node --test scripts/publish-extension-update.test.mjs
 
 视频页更新提示按本地自然日限制，同一版本在整个浏览器中每天最多展示一次，不会在多个标签页或刷新后重复弹出。“关闭”只关闭本次提示；“此版本不再显示”会持久屏蔽该版本，不影响后续新版本。隐藏标签页及非播放页面不消耗展示次数。查询频率和提示频率分别控制：提示读取本地已检查到的新版信息，不额外发起版本查询。
 
-此工作流不受商店发布流程禁用的影响。提交浏览器商店需要先恢复 `Publish extension stores` 工作流，再按下文操作。
+此工作流与版本 Release 工作流相互独立。数字版本 tag 推送时会自动运行 Edge job；其余商店不会因 tag 自动发布。手动运行时可以选择 Chrome、Firefox 和 Edge 的开关。提交浏览器商店前必须先配置 `browser-stores` 环境中的凭据。
 
 ## 首次配置
 
@@ -111,16 +111,23 @@ node --test scripts/check-chrome-credentials.test.mjs
 
 ## 发布
 
-1. 修改 `manifest/manifest.json` 中的版本号并提交。商店不接受重复或降低的版本号。
-2. 确认准备发布的 commit 已推送到 GitHub。
-3. 打开仓库的 `Actions > Publish extension stores > Run workflow`。
-4. 选择要发布的 branch 或 tag。三个商店默认全部选中，也可以暂时关闭其中一个。
-5. 点击 `Run workflow`。
+自动 Edge 发布流程：
 
-工作流先运行 lint、测试和三种构建，并确认三个 ZIP 中的版本号一致。通过后，三个商店提交任务并行运行：
+1. 确认准备发布的 commit 已推送到 GitHub，并且普通 CI 和 Tests 工作流通过。
+2. 在该 commit 上创建数字版本 tag，例如 `0.19.1` 或 `v0.19.1`：
 
-- Chrome 上传后提交审核，审核通过后自动发布。
-- Firefox 以 `listed` 渠道提交，并附带构建所对应的源码归档。
-- Edge 上传后提交认证，并附带版本、commit 和最新提交说明。
+   ```bash
+   git tag 0.19.1
+   git push origin 0.19.1
+   ```
 
-工作流会保留构建包 14 天。商店审核结果和实际上线时间仍由各商店决定。
+3. GitHub Actions 自动运行 `Publish extension stores`，构建工作区会从 tag 写入对应的 manifest 版本，然后只发布 Edge。
+4. 在 Actions 中查看 Edge job 的结果；Edge API 返回提交认证流程只表示已提交审核，不代表已经公开上线。
+
+Chrome/Firefox 手动发布流程：
+
+1. 打开仓库的 `Actions > Publish extension stores > Run workflow`。
+2. 选择目标 branch 或 tag，并只勾选要发布的商店。
+3. 点击 `Run workflow`。
+
+不要手动修改源码 `manifest/manifest.json` 作为版本 bump；稳定版本以数字 tag 为准，`package.json` 版本也不需要随发布版本修改。

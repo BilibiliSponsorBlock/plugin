@@ -3,6 +3,9 @@ name: Publish extension stores
 run-name: Publish extension stores from ${{ github.ref_name }}
 
 on:
+  push:
+    tags:
+      - "**"
   workflow_dispatch:
     inputs:
       chrome:
@@ -55,6 +58,18 @@ jobs:
 
       - name: Copy configuration
         run: cp config.json.example config.json
+
+      - name: Prepare release version
+        if: ${{ github.event_name == 'push' }}
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v?[0-9]+(\.[0-9]+){0,3}$ ]]; then
+            echo "::error::Store publishing requires a numeric release tag, received $RELEASE_TAG"
+            exit 1
+          fi
+          node scripts/publish-extension-update.mjs --prepare-version
 
       - name: Read extension version
         id: version
@@ -141,7 +156,7 @@ jobs:
 
   chrome:
     name: Publish Chrome ${{ needs.build.outputs.version }}
-    if: ${{ inputs.chrome }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.chrome }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -186,7 +201,7 @@ jobs:
 
   firefox:
     name: Publish Firefox ${{ needs.build.outputs.version }}
-    if: ${{ inputs.firefox }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.firefox }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -231,7 +246,7 @@ jobs:
 
   edge:
     name: Publish Edge ${{ needs.build.outputs.version }}
-    if: ${{ inputs.edge }}
+    if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.edge) }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 30
