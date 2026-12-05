@@ -36,8 +36,8 @@ jobs:
         with:
           node-version: '20'
           cache: npm
-      - name: Validate release version
-        run: node scripts/publish-extension-update.mjs --validate-version
+      - name: Prepare release version from tag
+        run: node scripts/publish-extension-update.mjs --prepare-version
       - name: Test update publisher
         run: node --test scripts/publish-extension-update.test.mjs
       - name: Copy configuration
@@ -55,6 +55,7 @@ jobs:
             npm run clean
             npm run "build:$browser"
             test -s dist/manifest.json
+            node scripts/publish-extension-update.mjs --validate-version --manifest dist/manifest.json
             npx --no-install web-ext build \
               --source-dir dist \
               --artifacts-dir builds \
@@ -94,6 +95,8 @@ jobs:
   safari-macos:
     name: Build Safari macOS app
     uses: ./.github/workflows/safari-macos.yml
+    with:
+      release_tag: ${{ github.event.release.tag_name || github.ref_name }}
     permissions:
       contents: read
 

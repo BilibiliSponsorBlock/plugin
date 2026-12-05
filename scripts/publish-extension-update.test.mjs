@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createUpdatePayload, getUpdateEndpoint, isStableVersion, publishUpdate, validateReleaseVersion } from "./publish-extension-update.mjs";
+import { createUpdatePayload, getBuildVersion, getUpdateEndpoint, isStableVersion, publishUpdate, validateReleaseVersion } from "./publish-extension-update.mjs";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
 
 const key = "test-publishing-key-not-a-secret-1234567890";
 const version = "1.10.0";
@@ -21,6 +26,41 @@ test("accepts numeric manifest versions and matching tags, including v prefix", 
     assert.equal(validateReleaseVersion(version, `v${version}`), true);
     assert.throws(() => validateReleaseVersion("0.18.0", "0.19.0"), /does not match/);
     assert.throws(() => validateReleaseVersion(version, ""), /RELEASE_TAG/);
+});
+
+test("derives the build version from numeric release tags without requiring a source bump", () => {
+    assert.equal(getBuildVersion("0.18.0", "0.19.1"), "0.19.1");
+    assert.equal(getBuildVersion("0.18.0", "v0.19.1"), "0.19.1");
+    assert.equal(getBuildVersion("0.18.0", "1.2.3.65535"), "1.2.3.65535");
+    assert.equal(getBuildVersion("0.18.0", "preview"), "0.18.0");
+    assert.equal(getBuildVersion("0.18.0", "v0.19.1-beta"), "0.18.0");
+    assert.throws(() => getBuildVersion("0.18.0", ""), /RELEASE_TAG/);
+});
+
+test("prepares a build manifest, preserves other fields and validates the packaged version", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "extension-release-version-"));
+    const manifestPath = join(directory, "manifest.json");
+    const script = fileURLToPath(new URL("./publish-extension-update.mjs", import.meta.url));
+    const manifest = { name: "test extension", version: "0.18.0", permissions: ["storage"] };
+    const run = (args, tag = "v0.19.1") => execFileSync(process.execPath, [script, ...args, "--manifest", manifestPath], {
+        env: { ...process.env, RELEASE_TAG: tag }, encoding: "utf8", stdio: "pipe",
+    });
+    try {
+        await writeFile(manifestPath, JSON.stringify(manifest));
+        run(["--prepare-version"]);
+        assert.deepEqual(JSON.parse(await readFile(manifestPath, "utf8")), { ...manifest, version: "0.19.1" });
+        run(["--validate-version"]);
+        const prepared = await readFile(manifestPath, "utf8");
+        run(["--prepare-version"]);
+        assert.equal(await readFile(manifestPath, "utf8"), prepared);
+        assert.throws(() => run(["--validate-version"], "0.19.2"), /does not match/);
+        assert.throws(() => run(["--prepare-version"], ""), /RELEASE_TAG/);
+        assert.equal(await readFile(manifestPath, "utf8"), prepared);
+        run(["--prepare-version"], "preview");
+        assert.equal(await readFile(manifestPath, "utf8"), prepared);
+    } finally {
+        await rm(directory, { recursive: true, force: true });
+    }
 });
 
 test("publishes only a matching public stable release from the trusted repository", () => {

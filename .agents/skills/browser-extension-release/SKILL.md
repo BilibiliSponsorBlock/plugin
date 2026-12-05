@@ -13,12 +13,12 @@ description: Release a new version of BilibiliSponsorBlock. Use when you are ask
 - 涉及商店凭据、Chrome/Firefox/Edge 提交、审核状态或失败排查时，读取 [references/store-publishing.md](references/store-publishing.md)。
 - 完整发版需要依次读取两份 reference。只做状态查询时，仅读取相关 reference。
 
-仓库发版惯例：版本 tag 应直接指向对应的 `Bump Version X.Y.Z` commit。安排提交顺序时，把普通代码、CI 和文档变更放在前面，再做 bump commit 和 tag。
+稳定版发布以 Git tag 为版本来源。先完成代码、CI 和文档变更并通过检查，再在目标提交创建版本 tag；构建时自动写入 manifest，不再要求单独的 `Bump Version` commit。
 
 ## 不可破坏的约束
 
 1. 先确认工作仓库是 `BilibiliSponsorBlock`，读取 `AGENTS.md`，检查 `git status`、远端分支和最新 tag。
-2. 版本号来源是 `manifest/manifest.json`。历史上不随扩展版本修改 `package.json` 的 `version`。
+2. 稳定版版本号来自 Git tag（允许 `v` 前缀），工作流在构建工作区自动更新 `manifest/manifest.json`；普通本地构建仍读取源码 manifest。不要随扩展版本修改 `package.json` 的 `version`。
 3. 保留用户已有改动。远端前进时先 fetch 并检查，再 rebase；禁止 force push 和覆盖远端提交。
 4. 构建、查询和校验不代表允许发布。执行 `git push`、创建 tag/Release、上传商店或重新提交某个商店前，确认用户已授权对应外部变更。
 5. 不读取、打印或要求用户在聊天中发送 Secret 值。只检查 GitHub Secret 名称和更新时间。Actions 日志中若意外出现未遮罩的敏感值，停止展示日志并提醒轮换。
@@ -29,7 +29,7 @@ description: Release a new version of BilibiliSponsorBlock. Use when you are ask
 
 一次完整发版需要留下可核验结果：
 
-- `manifest/manifest.json` 是目标版本，版本 commit 已推送；按仓库惯例，版本 tag 指向该 bump commit。
+- 目标提交已推送，版本 tag 指向该提交；各浏览器产物中的 manifest 版本与 tag 一致，源码 manifest 无需产生版本 bump 提交。
 - 普通 CI、单元测试和 Playwright 测试通过。
 - 同名 GitHub Release 已发布，中文说明符合历史风格。
 - Release 的 Chrome、Firefox、Edge、Safari 四个附件上传成功。

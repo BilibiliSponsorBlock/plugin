@@ -19,17 +19,19 @@ Safari macOS 应用独立构建，成功后还会上传 `Safari-macOS-universal.
 
 发布步骤：
 
-1. 先提交工作流和功能变更，再修改 `manifest/manifest.json` 中的版本号，以 `Bump Version X.Y.Z` 单独提交。
-2. 确认版本提交的 CI 通过，在该提交上创建同名 tag 并推送。例如发布 `0.19.0`：
+1. 提交并推送工作流和功能变更，无需为发布手动修改 `manifest/manifest.json`，也无需单独创建版本 bump commit。
+2. 确认目标提交的 CI 通过，在该提交上创建版本 tag 并推送。例如发布 `0.19.1`：
 
    ```bash
-   git tag 0.19.0
-   git push origin 0.19.0
+   git tag 0.19.1
+   git push origin 0.19.1
    ```
 
 3. 在 `Actions > Upload Release Build` 查看构建结果，完成后从对应 Release 下载附件。自动生成的发布说明可以在 Release 页面编辑。
 
-tag 指向的提交必须包含这份工作流。扩展版本号仍来自 `manifest/manifest.json`，不会自动根据 tag 改写，也不使用 `package.json` 的版本号。稳定版 tag 必须与 manifest 版本一致（允许 `v` 前缀），不一致时在构建前失败，防止发布版本号与 ZIP 内版本不符。
+tag 指向的提交必须包含这份工作流及版本准备脚本。数字版本 tag 是发布版本来源，允许 `v` 前缀：构建前执行 `node scripts/publish-extension-update.mjs --prepare-version`，将 `0.19.1` / `v0.19.1` 写成构建工作区中的 `manifest.version=0.19.1`，不修改 `package.json`，也不回写 Git 提交。Chrome、Firefox、Edge、Safari ZIP 和独立 Safari macOS 任务都使用同一 tag。每次构建后还会校验 `dist/manifest.json`，防止附件内版本与 tag 不符。
+
+非数字 tag（例如 `preview` 或 `0.19.1-beta`）保留源码中的有效开发版本，不向稳定更新渠道发布。普通本地构建没有版本准备步骤，仍读取源码 manifest。已有 tag 若指向旧工作流，重跑仍使用旧逻辑；应在包含新流程的提交上创建后续版本 tag。
 
 GitHub Release 附件上传使用自动提供的 `GITHUB_TOKEN` 和 `contents: write` 权限。它也保留了手动发布 Release 的触发方式；同一 tag 的运行会串行执行，失败后可以在 Actions 页面重新运行，已有同名附件会被替换。自动创建 Release 使用 `GITHUB_TOKEN`，不会再次触发 Release 事件产生重复构建。
 

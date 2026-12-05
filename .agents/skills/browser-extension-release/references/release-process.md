@@ -24,35 +24,21 @@ git diff --stat PREVIOUS_TAG..HEAD
 
 不要只依据 commit 标题；对模糊的重构或修复查看实际 diff。
 
-## bump version 与 commit
+## 版本 tag 与构建版本
 
-历史约定只修改：
+稳定版以数字版本 tag 为来源，允许可选的 v 前缀。先提交并推送功能、CI 和文档改动，再在通过检查的目标提交上创建版本 tag；不需要手动修改源码 manifest，也不需要单独创建版本 bump commit。
 
-```text
-manifest/manifest.json
-```
-
-将 `version` 改成目标版本，不修改 `package.json`。版本提交信息固定为：
-
-```text
-Bump Version X.Y.Z
-```
-
-版本提交尽量独立于功能和 CI 变更：
+发布工作流在构建前运行：
 
 ```bash
-git add manifest/manifest.json
-git commit -m 'Bump Version X.Y.Z'
+node scripts/publish-extension-update.mjs --prepare-version
 ```
 
-仓库惯例是让 Release tag 直接指向这个 bump commit。为保持这个关系，通常先完成代码、CI 和文档修改，最后再创建 bump commit。需要创建 Release 时可记录其 SHA：
+脚本读取 RELEASE_TAG，并将目标版本写入构建工作区的 manifest/manifest.json。例如 0.19.1 和 v0.19.1 均写入 0.19.1。package.json 版本保持不变，工作流不会提交或推送 manifest 修改。每种浏览器构建后检查 dist/manifest.json；独立 Safari macOS 构建也检出同一 tag 并执行版本准备。
 
-```bash
-version='X.Y.Z'
-bump_commit="$(git rev-parse HEAD)"
-```
+非数字 tag 保留源码开发版本，不上报稳定渠道。旧 tag 指向旧版工作流时，重跑不会取得 master 上的新流程；不要为修复流水线擅自移动已公开 tag。
 
-提交前运行 `git diff --check`。如果远端 `master` 已前进，fetch 后审查新增提交并 rebase；解决冲突时同时保留远端的新行为和目标版本号。
+提交前运行 git diff --check。远端 master 已前进时，fetch 后审查新增提交并 rebase，保留远端变更。
 
 ## 本地与 GitHub CI 验证
 
@@ -109,26 +95,26 @@ done
 
 ## 创建 Release
 
-先推送版本 commit 并等待 CI 通过，再创建同名 Release：
+先推送目标提交并等待 CI 通过，再创建同名 Release：
 
 ```bash
 version='X.Y.Z'
-bump_commit="$(git rev-parse HEAD)"
+release_commit="$(git rev-parse HEAD)"
 git push origin master
 gh release create "$version" \
-  --target "$bump_commit" \
+  --target "$release_commit" \
   --title "$version" \
   --notes-file /path/to/release-notes.md
 ```
 
 `gh release create` 会在 tag 不存在时创建同名 tag。创建前确认 tag 和 Release 均不存在；不要移动已公开 tag。
 
-创建后可以核对 tag 与 bump commit 的 SHA：
+创建后可以核对 tag 与目标提交的 SHA：
 
 ```bash
 git fetch origin "tag" "$version"
 tag_commit="$(git rev-parse "$version^{commit}")"
-echo "bump=$bump_commit tag=$tag_commit"
+echo "commit=$release_commit tag=$tag_commit"
 ```
 
 发布 Release 会触发 `.github/workflows/release.yml` 的 `Upload Release Build`，该 workflow 应上传：
@@ -147,4 +133,4 @@ gh run list --workflow release.yml --limit 3
 gh run watch RUN_ID --exit-status
 ```
 
-最后通过 Releases API 核对正文、tag、目标 commit、附件名称和大小。按仓库惯例同时看一眼 tag SHA 是否等于 bump commit SHA。若 Release 已创建但文案需要修正，使用 `gh release edit X.Y.Z --notes-file ...`；修改正文不会重新触发附件构建。
+最后通过 Releases API 核对正文、tag、目标 commit、附件名称和大小。核对 tag SHA 是否等于目标提交 SHA，以及附件中的 manifest 版本是否与 tag 一致。若 Release 已创建但文案需要修正，使用 `gh release edit X.Y.Z --notes-file ...`；修改正文不会重新触发附件构建。

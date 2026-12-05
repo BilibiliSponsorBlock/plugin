@@ -2,6 +2,11 @@ name: Safari macOS
 
 on:
   workflow_call:
+    inputs:
+      release_tag:
+        description: Git tag to build and use as the extension version
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -16,15 +21,20 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 30
     env:
+      RELEASE_TAG: ${{ inputs.release_tag }}
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: refs/tags/${{ inputs.release_tag }}
+          persist-credentials: false
           submodules: recursive
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
+      - name: Prepare release version from tag
+        run: node scripts/publish-extension-update.mjs --prepare-version
       - name: Check Xcode
         run: xcodebuild -version
       - name: Install dependencies
@@ -32,7 +42,9 @@ jobs:
       - name: Prepare configuration
         run: cp config.json.example config.json
       - name: Build and package universal app
-        run: npm run build:safari:app
+        run: |
+          npm run build:safari:app
+          node scripts/publish-extension-update.mjs --validate-version --manifest dist/manifest.json
       - name: Upload test app
         uses: actions/upload-artifact@v4
         with:

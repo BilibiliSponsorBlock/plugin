@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -17,6 +17,15 @@ export function validateReleaseVersion(version, tag) {
     if (!isStableVersion(tagVersion)) return false;
     if (tagVersion !== version) throw new Error("Release tag does not match manifest.json version; refusing to publish mislabeled packages.");
     return true;
+}
+
+export function getBuildVersion(currentVersion, tag) {
+    if (typeof tag !== "string" || !tag) throw new Error("RELEASE_TAG is required.");
+    const tagVersion = tag.startsWith("v") ? tag.slice(1) : tag;
+    if (isStableVersion(tagVersion)) return tagVersion;
+    // Non-numeric tags retain the development version and never publish stable updates.
+    validateReleaseVersion(currentVersion, tag);
+    return currentVersion;
 }
 
 export function createUpdatePayload(version, tag, release) {
@@ -89,8 +98,26 @@ export async function publishUpdate({ serverUrl, key, payload }, {
 }
 
 async function main() {
-    const manifest = JSON.parse(await readFile(new URL("../manifest/manifest.json", import.meta.url), "utf8"));
+    const manifestFlag = process.argv.indexOf("--manifest");
+    if (manifestFlag >= 0 && (!process.argv[manifestFlag + 1] || process.argv[manifestFlag + 1].startsWith("--"))) {
+        throw new Error("--manifest requires a file path.");
+    }
+    const manifestPath = manifestFlag >= 0
+        ? resolve(process.argv[manifestFlag + 1])
+        : new URL("../manifest/manifest.json", import.meta.url);
+    const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
     const tag = process.env.RELEASE_TAG;
+    if (process.argv.includes("--prepare-version")) {
+        const version = getBuildVersion(manifest.version, tag);
+        if (validateReleaseVersion(version, tag)) {
+            manifest.version = version;
+            await writeFile(manifestPath, `${JSON.stringify(manifest, null, 4)}\n`);
+            console.log(`Prepared extension version ${version} from release tag.`);
+        } else {
+            console.log("Non-stable tag: keeping the development manifest version; stable update publication will be skipped.");
+        }
+        return;
+    }
     if (process.argv.includes("--validate-version")) {
         const stable = validateReleaseVersion(manifest.version, tag);
         console.log(stable ? "Stable release tag matches the extension version." : "Non-stable tag: stable update publication will be skipped.");
