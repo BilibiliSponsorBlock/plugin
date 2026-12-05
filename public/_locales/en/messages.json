@@ -595,7 +595,7 @@
         "message": "项目代码"
     },
     "statusReminder": {
-        "message": "在 status.bsbsb.top 检查服务器状态。"
+        "message": "请稍后重试，或在插件设置中检查服务器连接状态。"
     },
     "changeUserID": {
         "message": "导入/导出您的私人用户ID"
@@ -1326,15 +1326,6 @@
     },
     "deArrowMessageReceived": {
         "message": "您收到了来自版主的提示"
-    },
-    "Donate": {
-        "message": "捐赠"
-    },
-    "considerDonating": {
-        "message": "资助开发"
-    },
-    "hideDonationLink": {
-        "message": "隐藏捐赠链接"
     },
     "darkModeOptionsPage": {
         "message": "选项页面深色模式"

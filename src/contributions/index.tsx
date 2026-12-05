@@ -346,7 +346,7 @@ function App() {
                 </div>
                 <nav className="page-links" aria-label="页面导航">
                     <a href="../options/options.html">设置</a>
-                    <a href="https://bsbsb.top/" target="_blank" rel="noopener noreferrer">官网 <span aria-hidden="true">↗</span></a>
+                    <a href="https://github.com/BilibiliSponsorBlock/plugin" target="_blank" rel="noopener noreferrer">项目代码 <span aria-hidden="true">↗</span></a>
                 </nav>
             </header>
             <section className="intro">

@@ -239,7 +239,7 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
                     <a
                         href={
                             CompileConfig.wikiLinks[sponsorTime.category] ||
-                            "https://github.com/hanydd/BilibiliSponsorBlock/wiki"
+                            "https://wiki.sponsor.ajay.app/w/Guidelines"
                         }
                         target="_blank"
                         rel="noreferrer"

@@ -1,6 +1,5 @@
 import * as React from "react";
 import Config from "../config";
-import { showDonationLink } from "../config/configUtils";
 
 interface PopupFooterProps {
     copyPageLogs: () => Promise<void>;
@@ -15,34 +14,16 @@ class PopupFooter extends React.Component<PopupFooterProps, PopupFooterState> {
                 <a onClick={() => chrome.runtime.sendMessage({ message: "openHelp" })}>
                     {chrome.i18n.getMessage("help")}
                 </a>
-                <a href="https://bsbsb.top" target="_blank" rel="noopener noreferrer">
-                    {chrome.i18n.getMessage("website")}
-                </a>
-                <a href="https://github.com/hanydd/BilibiliSponsorBlock/wiki" target="_blank" rel="noopener noreferrer">
-                    Wiki
-                </a>
-                <a href="https://bsbsb.top/stats" target="_blank" rel="noopener noreferrer">
-                    {chrome.i18n.getMessage("viewLeaderboard")}
-                </a>
-                <br />
-                <a href="https://github.com/hanydd/BilibiliSponsorBlock" target="_blank" rel="noopener noreferrer">
+                <a href="https://github.com/BilibiliSponsorBlock/plugin" target="_blank" rel="noopener noreferrer">
                     {chrome.i18n.getMessage("projectRepo")}
                 </a>
-                <a href="https://status.bsbsb.top" target="_blank" rel="noopener noreferrer">
-                    {chrome.i18n.getMessage("serverStatus")}
+                <a href="https://t.me/ReBiliSponsorBlock" target="_blank" rel="noopener noreferrer">
+                    Telegram
                 </a>
-                {showDonationLink() && (
-                    <a
-                        href="https://bsbsb.top/donate/"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => {
-                            Config.config.donateClicked += 1;
-                        }}
-                    >
-                        {chrome.i18n.getMessage("Donate")}
-                    </a>
-                )}
+                <a href="https://wiki.sponsor.ajay.app/w/Guidelines" target="_blank" rel="noopener noreferrer">
+                    Wiki
+                </a>
+                <br />
                 <button
                     className="sbFooterButton"
                     onClick={() => void this.props.copyPageLogs()}

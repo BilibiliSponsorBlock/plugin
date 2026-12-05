@@ -66,10 +66,10 @@ test("options and contributions link to each other in the same tab", async ({ ex
     await entry.click();
     await expect(page).toHaveURL(`${base}/contributions/index.html`);
     const nav = page.getByRole("navigation", { name: "页面导航" });
-    const website = nav.getByRole("link", { name: "官网" });
-    await expect(website).toBeInViewport();
-    await expect(website).toHaveAttribute("href", "https://bsbsb.top/");
-    await expect(website).toHaveAttribute("target", "_blank");
+    const repo = nav.getByRole("link", { name: "项目代码" });
+    await expect(repo).toBeInViewport();
+    await expect(repo).toHaveAttribute("href", "https://github.com/BilibiliSponsorBlock/plugin");
+    await expect(repo).toHaveAttribute("target", "_blank");
     await nav.getByRole("link", { name: "设置" }).click();
     await expect(page).toHaveURL(`${base}/options/options.html`);
     await expect(page.locator("#behavior")).toBeVisible();

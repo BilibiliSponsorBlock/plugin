@@ -215,10 +215,6 @@ svg {
 	text-decoration: none;
 }
 
-#sbDonate {
-	font-size: 10px;
-}
-
 @media screen and (orientation: portrait) {
 	.projectPreviewImage {
 		position: unset;
