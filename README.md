@@ -23,8 +23,8 @@
 
 #  安装
 
+- Edge 用户 >> [![Microsoft Edge Add-ons](https://img.shields.io/badge/dynamic/json?url=https://microsoftedge.microsoft.com/addons/getproductdetailsbycrxid/cijfppphclkccmodoeibogbfdmheojae&query=$.version&prefix=v&label=Edge插件商店&color=green)](https://microsoftedge.microsoft.com/addons/detail/cijfppphclkccmodoeibogbfdmheojae)
 - Chrome、Edge 及其他 Chromium 浏览器需要 102 或更新的内核版本。
-- Edge 用户可以直接从 [Microsoft Edge 附加组件商店](https://microsoftedge.microsoft.com/addons/detail/%E5%B0%8F%E7%94%B5%E8%A7%86%E7%A9%BA%E9%99%8D%E5%8A%A9%E6%89%8B/cijfppphclkccmodoeibogbfdmheojae) 安装。
 - Chrome、其他 Chromium 浏览器和需要侧载安装的用户，可以从 [GitHub Release](https://github.com/BilibiliSponsorBlock/plugin/releases/latest) 页面获取未打包的插件。
 
     1. 根据您浏览器的类型下载适合的版本，Chrome、Edge、360 和基于 Chromium 的国产浏览器下载 `ChromeExtension.zip` / `EdgeExtension.zip`；火狐浏览器下载 `FirefoxExtension.zip`。并解压缩。
