@@ -95,19 +95,17 @@ done
 
 ## 创建 Release
 
-先推送目标提交并等待 CI 通过，再创建同名 Release：
+先推送目标提交并等待 CI 通过，再创建并推送版本 tag，触发工作流自动创建同名 Release：
 
 ```bash
 version='X.Y.Z'
 release_commit="$(git rev-parse HEAD)"
 git push origin master
-gh release create "$version" \
-  --target "$release_commit" \
-  --title "$version" \
-  --notes-file /path/to/release-notes.md
+git tag "$version" "$release_commit"
+git push origin "refs/tags/$version"
 ```
 
-`gh release create` 会在 tag 不存在时创建同名 tag。创建前确认 tag 和 Release 均不存在；不要移动已公开 tag。
+创建前确认 tag 和 Release 均不存在；不要移动已公开 tag。工作流仅监听 tag 推送，不监听 Release 发布事件。已有 tag 上手动发布 Release 不会触发构建；失败时重跑原工作流。
 
 创建后可以核对 tag 与目标提交的 SHA：
 
@@ -117,7 +115,7 @@ tag_commit="$(git rev-parse "$version^{commit}")"
 echo "commit=$release_commit tag=$tag_commit"
 ```
 
-发布 Release 会触发 `.github/workflows/release.yml` 的 `Upload Release Build`，该 workflow 应上传：
+推送版本 tag 会触发 `.github/workflows/release.yml` 的 `Upload Release Build`，该 workflow 应创建或更新 Release 并上传：
 
 ```text
 ChromeExtension.zip

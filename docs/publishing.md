@@ -33,7 +33,7 @@ tag 指向的提交必须包含这份工作流及版本准备脚本。数字版�
 
 非数字 tag（例如 `preview` 或 `0.19.1-beta`）保留源码中的有效开发版本，不向稳定更新渠道发布。普通本地构建没有版本准备步骤，仍读取源码 manifest。已有 tag 若指向旧工作流，重跑仍使用旧逻辑；应在包含新流程的提交上创建后续版本 tag。
 
-GitHub Release 附件上传使用自动提供的 `GITHUB_TOKEN` 和 `contents: write` 权限。它也保留了手动发布 Release 的触发方式；同一 tag 的运行会串行执行，失败后可以在 Actions 页面重新运行，已有同名附件会被替换。自动创建 Release 使用 `GITHUB_TOKEN`，不会再次触发 Release 事件产生重复构建。
+GitHub Release 附件上传使用自动提供的 `GITHUB_TOKEN` 和 `contents: write` 权限。工作流只由 tag 推送触发，手动发布或编辑已有 tag 的 Release 不会再次构建；同一 tag 的运行会串行执行，失败后可以在 Actions 页面重新运行，已有同名附件会被替换。工作流自动创建 Release 也不会触发第二次构建。
 
 四种浏览器 ZIP 上传完成后，工作流读取实际 Release 元数据，通过 `POST /api/update` 向指定服务器发布稳定版版本号及 Release 页面链接。草稿、标记为 prerelease 的 Release 和非数字版本 tag 不进入稳定渠道。Safari macOS 应用的独立构建不阻塞上述版本发布。
 

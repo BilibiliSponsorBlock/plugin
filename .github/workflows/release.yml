@@ -4,19 +4,17 @@ on:
   push:
     tags:
       - '**'
-  release:
-    types: [published]
 
 permissions:
   contents: read
 
-# Serialize tag pushes and manual release publication for the same tag.
+# Serialize runs for the same pushed tag.
 concurrency:
-  group: release-${{ github.event.release.tag_name || github.ref_name }}
+  group: release-${{ github.ref_name }}
   cancel-in-progress: false
 
 env:
-  RELEASE_TAG: ${{ github.event.release.tag_name || github.ref_name }}
+  RELEASE_TAG: ${{ github.ref_name }}
 
 jobs:
   build:
@@ -96,7 +94,7 @@ jobs:
     name: Build Safari macOS app
     uses: ./.github/workflows/safari-macos.yml
     with:
-      release_tag: ${{ github.event.release.tag_name || github.ref_name }}
+      release_tag: ${{ github.ref_name }}
     permissions:
       contents: read
 
