@@ -1,4 +1,16 @@
 {
+    "0": {
+        "message": "連接超時。請檢查您的網路連接。如果您的網路執行正常，則可能是伺服器當機。"
+    },
+    "400": {
+        "message": "此請求無效"
+    },
+    "409": {
+        "message": "已經提交過了"
+    },
+    "502": {
+        "message": "伺服器似乎已過載。請稍後再試。"
+    },
     "extensionUpdateTitle": {
         "message": "擴充功能更新"
     },
@@ -76,18 +88,6 @@
     },
     "officialAliasServer": {
         "message": "官方別名"
-    },
-    "0": {
-        "message": "連接超時。請檢查您的網路連接。如果您的網路執行正常，則可能是伺服器當機。"
-    },
-    "400": {
-        "message": "此請求無效"
-    },
-    "409": {
-        "message": "已經提交過了"
-    },
-    "502": {
-        "message": "伺服器似乎已過載。請稍後再試。"
     },
     "skipResumeAction": {
         "message": "暫停時進入片段，恢復播放後"
@@ -2872,5 +2872,485 @@
     },
     "dynamicSponsorRegexRuleReset": {
         "message": "重設"
+    },
+    "contribPageTitle": {
+        "message": "我的貢獻 · 我將如閃電般空降"
+    },
+    "contribTitle": {
+        "message": "我的貢獻"
+    },
+    "contribSubtitleDefault": {
+        "message": "檢視提交紀錄、累計跳過與節省時長。"
+    },
+    "contribBrandName": {
+        "message": "我將如閃電般空降"
+    },
+    "contribFooterText": {
+        "message": "我將如閃電般空降 · 我的貢獻"
+    },
+    "contribNavAria": {
+        "message": "頁面導覽"
+    },
+    "contribNavOptions": {
+        "message": "設定"
+    },
+    "contribNavSource": {
+        "message": "專案程式碼"
+    },
+    "contribServerNotConfigured": {
+        "message": "未設定伺服器"
+    },
+    "contribServerTesting": {
+        "message": "測試伺服器"
+    },
+    "contribServerReadOnly": {
+        "message": "唯讀節點"
+    },
+    "contribServerConnected": {
+        "message": "已連線"
+    },
+    "contribNoServerTitle": {
+        "message": "尚未設定後端伺服器"
+    },
+    "contribNoServerDesc": {
+        "message": "商店版預設不內建任何第三方伺服器位址。請先前往設定手動填寫或匯入伺服器設定，或從實驗功能拉取社群節點後再檢視雲端貢獻資料。"
+    },
+    "contribOpenAdvancedSettings": {
+        "message": "前往伺服器設定"
+    },
+    "contribOpenExperimentalSettings": {
+        "message": "從實驗功能拉取節點"
+    },
+    "contribLocalOnlyAria": {
+        "message": "本機觀看統計"
+    },
+    "contribUpdatedAt": {
+        "message": "更新於 $1"
+    },
+    "contribRefreshData": {
+        "message": "重新整理資料"
+    },
+    "contribReload": {
+        "message": "重新載入"
+    },
+    "contribShowingCached": {
+        "message": "目前顯示上次載入的資料。"
+    },
+    "contribUserPrefix": {
+        "message": "使用者：$1"
+    },
+    "contribEditUsername": {
+        "message": "修改使用者名稱"
+    },
+    "contribUsernamePlaceholder": {
+        "message": "輸入新使用者名稱（最多 64 字元）"
+    },
+    "contribSaveUsername": {
+        "message": "儲存"
+    },
+    "contribCancelEdit": {
+        "message": "取消"
+    },
+    "contribUsernameEmpty": {
+        "message": "使用者名稱不能為空"
+    },
+    "contribUsernameTooLong": {
+        "message": "使用者名稱長度不能超過 64 個字元"
+    },
+    "contribUsernameRateLimited": {
+        "message": "修改過於頻繁，每分鐘只能修改一次"
+    },
+    "contribUsernameInvalid": {
+        "message": "使用者名稱不符合伺服器規範"
+    },
+    "contribUsernameSaveFailed": {
+        "message": "使用者名稱儲存失敗，請稍後重試"
+    },
+    "contribCopyPublicId": {
+        "message": "複製公開 ID"
+    },
+    "contribCopiedPublicId": {
+        "message": "已複製"
+    },
+    "contribVipBadge": {
+        "message": "VIP 貢獻者"
+    },
+    "contribReputationLabel": {
+        "message": "聲望 $1"
+    },
+    "contribWarningsBadge": {
+        "message": "$1 條警告"
+    },
+    "contribBannedBadge": {
+        "message": "受限帳戶"
+    },
+    "contribNoUserId": {
+        "message": "還沒有貢獻身分。請先在影片頁使用空降助手，再開啟此頁。"
+    },
+    "contribLoadingAria": {
+        "message": "正在載入貢獻資料"
+    },
+    "contribNotLoadedAria": {
+        "message": "貢獻資料尚未載入"
+    },
+    "contribNetworkError": {
+        "message": "網路連線失敗，請稍後重試。"
+    },
+    "contribRateLimited": {
+        "message": "請求過於頻繁，請稍後重試。"
+    },
+    "contribServerUnavailable": {
+        "message": "統計服務暫不可用，請稍後重試。"
+    },
+    "contribInvalidFormat": {
+        "message": "伺服器傳回的資料格式不正確。"
+    },
+    "contribUnsupported": {
+        "message": "目前伺服器尚未支援「我的貢獻」。"
+    },
+    "contribFetchFailed": {
+        "message": "暫時無法讀取貢獻資料，請稍後重試。"
+    },
+    "contribDurationSeconds": {
+        "message": "$1 秒"
+    },
+    "contribDurationMinutes": {
+        "message": "$1 分鐘"
+    },
+    "contribDurationHours": {
+        "message": "$1 小時"
+    },
+    "contribUnitTimes": {
+        "message": "次"
+    },
+    "contribUnitSegments": {
+        "message": "個片段"
+    },
+    "contribCalendarYear": {
+        "message": "$1年"
+    },
+    "contribCalendarRange": {
+        "message": "$1 至 $2"
+    },
+    "contribLifetimeAria": {
+        "message": "累計貢獻"
+    },
+    "contribTotalSkips": {
+        "message": "累計被跳過"
+    },
+    "contribSavedForOthers": {
+        "message": "累計為大家節省"
+    },
+    "contribUsedSegmentsLabel": {
+        "message": "被使用的片段"
+    },
+    "contribTotalSubmissions": {
+        "message": "累計提交"
+    },
+    "contribUsedSkipSegmentsRatio": {
+        "message": "$1 / $2 個跳過片段被使用"
+    },
+    "contribTodayDeltaSkips": {
+        "message": "今日 +$1 次"
+    },
+    "contribTodayDeltaTime": {
+        "message": "今日 +$1"
+    },
+    "contribTodayDeltaSubmissions": {
+        "message": "今日 +$1 個片段"
+    },
+    "contribLocalSavedTitle": {
+        "message": "自己已節省"
+    },
+    "contribLocalSkippedSummary": {
+        "message": "累計已跳過 $1 個片段"
+    },
+    "contribIgnoredSegmentsNote": {
+        "message": "另有 $1 個片段被摺疊/忽略"
+    },
+    "contribIgnoredViewsNote": {
+        "message": "含 $1 次已忽略跳過不計入"
+    },
+    "contribCategoryBreakdownTitle": {
+        "message": "提交分類分布"
+    },
+    "contribActionBreakdownLabel": {
+        "message": "依動作類型"
+    },
+    "contribCategoryEmpty": {
+        "message": "暫無有效提交分類紀錄"
+    },
+    "contribCategoryShare": {
+        "message": "$1 個 · $2%"
+    },
+    "contribAction_skip": {
+        "message": "跳過"
+    },
+    "contribAction_mute": {
+        "message": "靜音"
+    },
+    "contribAction_full": {
+        "message": "全片"
+    },
+    "contribAction_poi": {
+        "message": "高能"
+    },
+    "contribLatestSubmissionTitle": {
+        "message": "最近一次提交"
+    },
+    "contribLatestSubmissionEmpty": {
+        "message": "還沒有提交過片段。在 Bilibili 播放器點擊「標記片段」即可參與貢獻！"
+    },
+    "contribLatestVotes": {
+        "message": "投票 $1"
+    },
+    "contribLatestSkips": {
+        "message": "跳過 $1 次"
+    },
+    "contribStatusLocked": {
+        "message": "已鎖定"
+    },
+    "contribStatusHidden": {
+        "message": "已隱藏"
+    },
+    "contribStatusVisible": {
+        "message": "正常生效"
+    },
+    "contribAccountStandingTitle": {
+        "message": "帳戶狀態與權限"
+    },
+    "contribBannedNotice": {
+        "message": "目前帳戶處於封禁或影子隱藏狀態，部分新提交不會向其他使用者顯示。"
+    },
+    "contribWarningNotice": {
+        "message": "目前有 $1 條生效警告"
+    },
+    "contribWarningReasonPrefix": {
+        "message": "原因：$1"
+    },
+    "contribPermissionsTitle": {
+        "message": "分類提交權限"
+    },
+    "contribPermissionsEmpty": {
+        "message": "暫未傳回細粒度權限資訊"
+    },
+    "contribExtendedNoticeDisabled": {
+        "message": "目前伺服器僅開啟基礎貢獻統計（/api/userInfo、/api/userStats），未啟用每日趨勢、日曆熱力圖與社群排行榜（/api/contributionStats 未開啟）。"
+    },
+    "contribExtendedNoticeUnsupported": {
+        "message": "目前伺服器版本不支援擴充統計介面，已自動顯示標準貢獻與分類統計。"
+    },
+    "contribRecentTitle": {
+        "message": "最近提交"
+    },
+    "contribRecentEmpty": {
+        "message": "還沒有提交片段"
+    },
+    "contribPositiveSegments": {
+        "message": "$1 個片段獲得好評"
+    },
+    "contribRecentSkipsCount": {
+        "message": "已被跳過 $1 次"
+    },
+    "contribRecentUnused": {
+        "message": "暫未被跳過"
+    },
+    "contribRecentWaiting": {
+        "message": "等待回饋"
+    },
+    "contribRecentSubmitted": {
+        "message": "已提交"
+    },
+    "contribPositiveBadge": {
+        "message": "獲得好評"
+    },
+    "contribShowMore": {
+        "message": "檢視更多"
+    },
+    "contribCollapse": {
+        "message": "收起"
+    },
+    "contribTrendTitle": {
+        "message": "收穫趨勢"
+    },
+    "contribTrendRangeAria": {
+        "message": "收穫時間範圍"
+    },
+    "contribTrendMetricAria": {
+        "message": "收穫指標"
+    },
+    "contribTrendLastDays": {
+        "message": "近 $1 天"
+    },
+    "contribTrendMetricSkips": {
+        "message": "跳過次數"
+    },
+    "contribTrendMetricSaved": {
+        "message": "節省時長"
+    },
+    "contribTrendTotalLabel": {
+        "message": "合計"
+    },
+    "contribTrendEmpty": {
+        "message": "收穫紀錄即將開始"
+    },
+    "contribTrendAriaSkips": {
+        "message": "每日跳過次數曲線"
+    },
+    "contribTrendAriaSaved": {
+        "message": "每日節省時長曲線"
+    },
+    "contribTrendTodayUntil": {
+        "message": "今日截至 $1"
+    },
+    "contribTrendPointSkips": {
+        "message": " 次跳過"
+    },
+    "contribMySegmentsTitle": {
+        "message": "我的片段"
+    },
+    "contribRankingRangeAria": {
+        "message": "片段排行範圍"
+    },
+    "contribRankingSortAria": {
+        "message": "片段排行排序"
+    },
+    "contribRangeLifetime": {
+        "message": "累計"
+    },
+    "contribRangeWeek": {
+        "message": "近 7 日"
+    },
+    "contribSortBySkips": {
+        "message": "跳過次數由高到低"
+    },
+    "contribSortBySaved": {
+        "message": "節省時長由高到低"
+    },
+    "contribRankingTableLifetimeAria": {
+        "message": "累計片段排行"
+    },
+    "contribRankingTableWeekAria": {
+        "message": "近7日片段排行"
+    },
+    "contribColRank": {
+        "message": "排名"
+    },
+    "contribColSegment": {
+        "message": "片段"
+    },
+    "contribColSkips": {
+        "message": "被跳過"
+    },
+    "contribColSaved": {
+        "message": "節省時長"
+    },
+    "contribOpenPartTitle": {
+        "message": "開啟第 $1 P"
+    },
+    "contribOpenVideoHomeTitle": {
+        "message": "開啟影片首頁（缺少分P資訊）"
+    },
+    "contribUnknownPart": {
+        "message": "分P未知 · "
+    },
+    "contribRankingEmptyLifetime": {
+        "message": "還沒有片段收穫"
+    },
+    "contribRankingEmptyWeek": {
+        "message": "近 7 日暫無片段收穫"
+    },
+    "contribCalendarTitle": {
+        "message": "提交日曆"
+    },
+    "contribCalendarYearsAria": {
+        "message": "日曆年份"
+    },
+    "contribCalendarRetry": {
+        "message": "重試日曆"
+    },
+    "contribCalendarRetryFail": {
+        "message": "日曆載入失敗，請重試。"
+    },
+    "contribCalendarBadFormat": {
+        "message": "日曆資料格式不正確。"
+    },
+    "contribCalendarSummaryUnit": {
+        "message": "個片段"
+    },
+    "contribCalendarMonthSuffix": {
+        "message": "月"
+    },
+    "contribCalendarLess": {
+        "message": "少"
+    },
+    "contribCalendarMore": {
+        "message": "多"
+    },
+    "contribCalendarTooltipSubmissions": {
+        "message": "提交 $1 個片段"
+    },
+    "contribCalendarTooltipDaySkips": {
+        "message": "當天全部片段被跳過 $1 次 · $2"
+    },
+    "contribCommunityAria": {
+        "message": "社群今日貢獻"
+    },
+    "contribCommunityTitle": {
+        "message": "社群今日"
+    },
+    "contribCommunityDateTitle": {
+        "message": "$1 社群"
+    },
+    "contribCommunityRankingAria": {
+        "message": "社群榜單"
+    },
+    "contribCommunityTabSaved": {
+        "message": "節省時間榜"
+    },
+    "contribCommunityTabSubmissions": {
+        "message": "貢獻榜"
+    },
+    "contribCommunityTabSegments": {
+        "message": "片段跳過榜"
+    },
+    "contribCommunityUpdateFail": {
+        "message": "更新失敗"
+    },
+    "contribCommunityLoadFail": {
+        "message": "暫時無法載入"
+    },
+    "contribCommunityRetry": {
+        "message": "重試"
+    },
+    "contribCommunityTotalLabel": {
+        "message": "今日共省"
+    },
+    "contribCommunityContributors": {
+        "message": "$1 位貢獻者"
+    },
+    "contribCommunitySkipsUnit": {
+        "message": "$1 次跳過"
+    },
+    "contribCommunitySegmentsUnit": {
+        "message": "$1 個片段"
+    },
+    "contribCommunityVideosUnit": {
+        "message": "$1 個影片"
+    },
+    "contribCommunityEmpty": {
+        "message": "今日暫無資料"
+    },
+    "contribCommunityLoadingAria": {
+        "message": "社群榜單載入中"
+    },
+    "contribEntryHint": {
+        "message": "檢視提交紀錄與收穫"
+    },
+    "contribEntryDismiss": {
+        "message": "不再提示"
+    },
+    "contribEntryDismissAria": {
+        "message": "不再顯示我的貢獻的新功能提示"
     }
 }

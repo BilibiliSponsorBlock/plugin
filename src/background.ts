@@ -245,6 +245,7 @@ function setupBackgroundRequestProxy() {
         }
         if (request.message === "sendRequest") {
             const contributionRequest = request.type === "GET" && ["/api/contributionStats", "/api/communityStats"].includes(request.endpoint);
+            const capabilitiesRequest = request.type === "GET" && request.endpoint === "/api/capabilities";
             const apiRequest = contributionRequest
                 ? callAPI(request.type, request.endpoint, request.data, false, request.headers, {
                     retry: true, recordFailure: false, switchOnRetrySuccess: false,
@@ -261,7 +262,12 @@ function setupBackgroundRequestProxy() {
                         }
                     },
                 })
-                : callAPI(request.type, request.endpoint, request.data, false, request.headers);
+                : capabilitiesRequest
+                    ? callAPI(request.type, request.endpoint, request.data, false, request.headers, {
+                        retry: true, recordFailure: false, switchOnRetrySuccess: false,
+                        timeoutMs: 5000, maxResponseBytes: 32 * 1024,
+                    })
+                    : callAPI(request.type, request.endpoint, request.data, false, request.headers);
             apiRequest.then(callback)
                 .catch(() => {
                     callback({ responseText: "", status: -1, ok: false });

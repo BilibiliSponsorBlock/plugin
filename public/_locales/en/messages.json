@@ -2881,5 +2881,485 @@
     },
     "dynamicSponsorRegexRuleReset": {
         "message": "Reset"
+    },
+    "contribPageTitle": {
+        "message": "My Contributions · BiliSponsorBlock"
+    },
+    "contribTitle": {
+        "message": "My Contributions"
+    },
+    "contribSubtitleDefault": {
+        "message": "View submission history, total skips, and time saved."
+    },
+    "contribBrandName": {
+        "message": "BiliSponsorBlock"
+    },
+    "contribFooterText": {
+        "message": "BiliSponsorBlock · My Contributions"
+    },
+    "contribNavAria": {
+        "message": "Page navigation"
+    },
+    "contribNavOptions": {
+        "message": "Settings"
+    },
+    "contribNavSource": {
+        "message": "Source Code"
+    },
+    "contribServerNotConfigured": {
+        "message": "No server configured"
+    },
+    "contribServerTesting": {
+        "message": "Testing server"
+    },
+    "contribServerReadOnly": {
+        "message": "Read-only node"
+    },
+    "contribServerConnected": {
+        "message": "Connected"
+    },
+    "contribNoServerTitle": {
+        "message": "No API Server Configured"
+    },
+    "contribNoServerDesc": {
+        "message": "No third-party API server is preconfigured by default. Add or import a server in Advanced Settings, or pull community nodes in Experimental Settings to view your cloud contribution stats."
+    },
+    "contribOpenAdvancedSettings": {
+        "message": "Configure Server"
+    },
+    "contribOpenExperimentalSettings": {
+        "message": "Pull in Experimental"
+    },
+    "contribLocalOnlyAria": {
+        "message": "Local viewing statistics"
+    },
+    "contribUpdatedAt": {
+        "message": "Updated at $1"
+    },
+    "contribRefreshData": {
+        "message": "Refresh"
+    },
+    "contribReload": {
+        "message": "Reload"
+    },
+    "contribShowingCached": {
+        "message": "Showing previously loaded data."
+    },
+    "contribUserPrefix": {
+        "message": "User: $1"
+    },
+    "contribEditUsername": {
+        "message": "Edit Username"
+    },
+    "contribUsernamePlaceholder": {
+        "message": "Enter username (max 64 chars)"
+    },
+    "contribSaveUsername": {
+        "message": "Save"
+    },
+    "contribCancelEdit": {
+        "message": "Cancel"
+    },
+    "contribUsernameEmpty": {
+        "message": "Username cannot be empty"
+    },
+    "contribUsernameTooLong": {
+        "message": "Username must be 64 characters or fewer"
+    },
+    "contribUsernameRateLimited": {
+        "message": "Rate limited: username can only be changed once per minute"
+    },
+    "contribUsernameInvalid": {
+        "message": "Username rejected by server moderation"
+    },
+    "contribUsernameSaveFailed": {
+        "message": "Failed to update username, please try again"
+    },
+    "contribCopyPublicId": {
+        "message": "Copy Public ID"
+    },
+    "contribCopiedPublicId": {
+        "message": "Copied"
+    },
+    "contribVipBadge": {
+        "message": "VIP Contributor"
+    },
+    "contribReputationLabel": {
+        "message": "Reputation $1"
+    },
+    "contribWarningsBadge": {
+        "message": "$1 warning(s)"
+    },
+    "contribBannedBadge": {
+        "message": "Restricted"
+    },
+    "contribNoUserId": {
+        "message": "No contributor identity yet. Open a Bilibili video page with the extension first."
+    },
+    "contribLoadingAria": {
+        "message": "Loading contribution data"
+    },
+    "contribNotLoadedAria": {
+        "message": "Contribution data not loaded"
+    },
+    "contribNetworkError": {
+        "message": "Network request failed, please try again later."
+    },
+    "contribRateLimited": {
+        "message": "Too many requests, please try again shortly."
+    },
+    "contribServerUnavailable": {
+        "message": "Server is temporarily unavailable, please try again later."
+    },
+    "contribInvalidFormat": {
+        "message": "Server returned an unexpected response format."
+    },
+    "contribUnsupported": {
+        "message": "The current server does not support this contributions endpoint."
+    },
+    "contribFetchFailed": {
+        "message": "Unable to load contribution data, please try again later."
+    },
+    "contribDurationSeconds": {
+        "message": "$1 sec"
+    },
+    "contribDurationMinutes": {
+        "message": "$1 min"
+    },
+    "contribDurationHours": {
+        "message": "$1 hr"
+    },
+    "contribUnitTimes": {
+        "message": "skips"
+    },
+    "contribUnitSegments": {
+        "message": "segments"
+    },
+    "contribCalendarYear": {
+        "message": "$1"
+    },
+    "contribCalendarRange": {
+        "message": "$1 to $2"
+    },
+    "contribLifetimeAria": {
+        "message": "Lifetime contributions"
+    },
+    "contribTotalSkips": {
+        "message": "Total Skips Helped"
+    },
+    "contribSavedForOthers": {
+        "message": "Time Saved for Others"
+    },
+    "contribUsedSegmentsLabel": {
+        "message": "Used Segments"
+    },
+    "contribTotalSubmissions": {
+        "message": "Valid Submissions"
+    },
+    "contribUsedSkipSegmentsRatio": {
+        "message": "$1 / $2 skip segments used"
+    },
+    "contribTodayDeltaSkips": {
+        "message": "+$1 today"
+    },
+    "contribTodayDeltaTime": {
+        "message": "+$1 today"
+    },
+    "contribTodayDeltaSubmissions": {
+        "message": "+$1 today"
+    },
+    "contribLocalSavedTitle": {
+        "message": "Saved for Yourself"
+    },
+    "contribLocalSkippedSummary": {
+        "message": "Skipped $1 segments locally"
+    },
+    "contribIgnoredSegmentsNote": {
+        "message": "$1 segment(s) ignored or hidden"
+    },
+    "contribIgnoredViewsNote": {
+        "message": "$1 ignored view(s) excluded"
+    },
+    "contribCategoryBreakdownTitle": {
+        "message": "Submissions by Category"
+    },
+    "contribActionBreakdownLabel": {
+        "message": "By action type"
+    },
+    "contribCategoryEmpty": {
+        "message": "No categorized submissions recorded yet"
+    },
+    "contribCategoryShare": {
+        "message": "$1 · $2%"
+    },
+    "contribAction_skip": {
+        "message": "Skip"
+    },
+    "contribAction_mute": {
+        "message": "Mute"
+    },
+    "contribAction_full": {
+        "message": "Full video"
+    },
+    "contribAction_poi": {
+        "message": "Highlight"
+    },
+    "contribLatestSubmissionTitle": {
+        "message": "Latest Submission"
+    },
+    "contribLatestSubmissionEmpty": {
+        "message": "No submissions yet. Click the mark button on any Bilibili player to contribute!"
+    },
+    "contribLatestVotes": {
+        "message": "Votes: $1"
+    },
+    "contribLatestSkips": {
+        "message": "$1 skips"
+    },
+    "contribStatusLocked": {
+        "message": "Locked"
+    },
+    "contribStatusHidden": {
+        "message": "Hidden"
+    },
+    "contribStatusVisible": {
+        "message": "Visible"
+    },
+    "contribAccountStandingTitle": {
+        "message": "Account Standing & Permissions"
+    },
+    "contribBannedNotice": {
+        "message": "This account is currently banned or shadow-hidden; some submissions are hidden from others."
+    },
+    "contribWarningNotice": {
+        "message": "$1 active warning(s)"
+    },
+    "contribWarningReasonPrefix": {
+        "message": "Reason: $1"
+    },
+    "contribPermissionsTitle": {
+        "message": "Category Submission Permissions"
+    },
+    "contribPermissionsEmpty": {
+        "message": "Per-category permission details not provided by server"
+    },
+    "contribExtendedNoticeDisabled": {
+        "message": "This server provides standard lifetime and category stats (/api/userInfo, /api/userStats). Daily trends, activity calendar, and community leaderboards (/api/contributionStats) are disabled on the server."
+    },
+    "contribExtendedNoticeUnsupported": {
+        "message": "Extended analytics endpoints are not supported by this server; showing standard lifetime and category statistics."
+    },
+    "contribRecentTitle": {
+        "message": "Recent Submissions"
+    },
+    "contribRecentEmpty": {
+        "message": "No submissions yet"
+    },
+    "contribPositiveSegments": {
+        "message": "$1 segment(s) upvoted"
+    },
+    "contribRecentSkipsCount": {
+        "message": "Skipped $1 times"
+    },
+    "contribRecentUnused": {
+        "message": "Not skipped yet"
+    },
+    "contribRecentWaiting": {
+        "message": "Awaiting feedback"
+    },
+    "contribRecentSubmitted": {
+        "message": "Submitted"
+    },
+    "contribPositiveBadge": {
+        "message": "Upvoted"
+    },
+    "contribShowMore": {
+        "message": "Show more"
+    },
+    "contribCollapse": {
+        "message": "Show less"
+    },
+    "contribTrendTitle": {
+        "message": "Impact Trend"
+    },
+    "contribTrendRangeAria": {
+        "message": "Trend range"
+    },
+    "contribTrendMetricAria": {
+        "message": "Trend metric"
+    },
+    "contribTrendLastDays": {
+        "message": "Last $1 days"
+    },
+    "contribTrendMetricSkips": {
+        "message": "Skips"
+    },
+    "contribTrendMetricSaved": {
+        "message": "Time saved"
+    },
+    "contribTrendTotalLabel": {
+        "message": "Total"
+    },
+    "contribTrendEmpty": {
+        "message": "Impact tracking starts soon"
+    },
+    "contribTrendAriaSkips": {
+        "message": "Daily skips chart"
+    },
+    "contribTrendAriaSaved": {
+        "message": "Daily time saved chart"
+    },
+    "contribTrendTodayUntil": {
+        "message": "Today as of $1"
+    },
+    "contribTrendPointSkips": {
+        "message": " skips"
+    },
+    "contribMySegmentsTitle": {
+        "message": "My Segments"
+    },
+    "contribRankingRangeAria": {
+        "message": "Ranking period"
+    },
+    "contribRankingSortAria": {
+        "message": "Sort ranking by"
+    },
+    "contribRangeLifetime": {
+        "message": "All time"
+    },
+    "contribRangeWeek": {
+        "message": "Last 7 days"
+    },
+    "contribSortBySkips": {
+        "message": "Most skips"
+    },
+    "contribSortBySaved": {
+        "message": "Most time saved"
+    },
+    "contribRankingTableLifetimeAria": {
+        "message": "All-time segment ranking"
+    },
+    "contribRankingTableWeekAria": {
+        "message": "7-day segment ranking"
+    },
+    "contribColRank": {
+        "message": "Rank"
+    },
+    "contribColSegment": {
+        "message": "Segment"
+    },
+    "contribColSkips": {
+        "message": "Skips"
+    },
+    "contribColSaved": {
+        "message": "Time Saved"
+    },
+    "contribOpenPartTitle": {
+        "message": "Open Part $1"
+    },
+    "contribOpenVideoHomeTitle": {
+        "message": "Open video page (part unknown)"
+    },
+    "contribUnknownPart": {
+        "message": "Part unknown · "
+    },
+    "contribRankingEmptyLifetime": {
+        "message": "No segment impact recorded yet"
+    },
+    "contribRankingEmptyWeek": {
+        "message": "No segment impact in the last 7 days"
+    },
+    "contribCalendarTitle": {
+        "message": "Submission Calendar"
+    },
+    "contribCalendarYearsAria": {
+        "message": "Calendar year"
+    },
+    "contribCalendarRetry": {
+        "message": "Retry calendar"
+    },
+    "contribCalendarRetryFail": {
+        "message": "Failed to load calendar, please retry."
+    },
+    "contribCalendarBadFormat": {
+        "message": "Invalid calendar data format."
+    },
+    "contribCalendarSummaryUnit": {
+        "message": "segments"
+    },
+    "contribCalendarMonthSuffix": {
+        "message": ""
+    },
+    "contribCalendarLess": {
+        "message": "Less"
+    },
+    "contribCalendarMore": {
+        "message": "More"
+    },
+    "contribCalendarTooltipSubmissions": {
+        "message": "$1 submission(s)"
+    },
+    "contribCalendarTooltipDaySkips": {
+        "message": "$1 skips on all segments · $2"
+    },
+    "contribCommunityAria": {
+        "message": "Community today"
+    },
+    "contribCommunityTitle": {
+        "message": "Community Today"
+    },
+    "contribCommunityDateTitle": {
+        "message": "$1 Community"
+    },
+    "contribCommunityRankingAria": {
+        "message": "Community leaderboard"
+    },
+    "contribCommunityTabSaved": {
+        "message": "Most Time Saved"
+    },
+    "contribCommunityTabSubmissions": {
+        "message": "Most Submissions"
+    },
+    "contribCommunityTabSegments": {
+        "message": "Most Skipped Segments"
+    },
+    "contribCommunityUpdateFail": {
+        "message": "Refresh failed"
+    },
+    "contribCommunityLoadFail": {
+        "message": "Unavailable"
+    },
+    "contribCommunityRetry": {
+        "message": "Retry"
+    },
+    "contribCommunityTotalLabel": {
+        "message": "Saved today"
+    },
+    "contribCommunityContributors": {
+        "message": "$1 contributors"
+    },
+    "contribCommunitySkipsUnit": {
+        "message": "$1 skips"
+    },
+    "contribCommunitySegmentsUnit": {
+        "message": "$1 segments"
+    },
+    "contribCommunityVideosUnit": {
+        "message": "$1 videos"
+    },
+    "contribCommunityEmpty": {
+        "message": "No data today"
+    },
+    "contribCommunityLoadingAria": {
+        "message": "Loading community leaderboard"
+    },
+    "contribEntryHint": {
+        "message": "View submissions and impact"
+    },
+    "contribEntryDismiss": {
+        "message": "Dismiss"
+    },
+    "contribEntryDismissAria": {
+        "message": "Dismiss My Contributions tip"
     }
 }

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { ct, uiLocaleTag } from "./i18n";
 import { ContributionStats, contributionTrendPoints, duration, number } from "./model";
 
 export default function ContributionTrend({data}: {data: ContributionStats}) {
@@ -31,20 +32,21 @@ export default function ContributionTrend({data}: {data: ContributionStats}) {
     });
     if(path)paths.push(path);
     const active=points.find(point=>point.date===(hovered??selected));
-    const todayLabel=`今日截至 ${new Date(data.generatedAt).toLocaleTimeString("zh-CN",{timeZone:"Asia/Shanghai",hour:"2-digit",minute:"2-digit",hour12:false})}`;
+    const formattedTime = new Date(data.generatedAt).toLocaleTimeString(uiLocaleTag(),{timeZone:"Asia/Shanghai",hour:"2-digit",minute:"2-digit",hour12:false});
+    const todayLabel=ct("contribTrendTodayUntil", `今日截至 ${formattedTime}`, formattedTime);
     const total=points.reduce((sum,point)=>sum+(point[metric]??0),0);
     return <section className="panel contribution-trend">
-        <div className="section-head"><h2>收获趋势</h2><div className="segmented" aria-label="收获时间范围">{[7,30,90].map(days=><button key={days} aria-pressed={range===days} onClick={()=>setRange(days)}>近 {days} 天</button>)}</div></div>
-        <div className="trend-toolbar"><div className="segmented" aria-label="收获指标">
-            <button aria-pressed={metric==="skips"} onClick={()=>setMetric("skips")}>跳过次数</button>
-            <button aria-pressed={metric==="savedMs"} onClick={()=>setMetric("savedMs")}>节省时长</button>
-        </div><p>合计 <b>{format(total)}</b>{metric==="skips"?" 次":""}</p></div>
+        <div className="section-head"><h2>{ct("contribTrendTitle", "收获趋势")}</h2><div className="segmented" aria-label={ct("contribTrendRangeAria", "收获时间范围")}>{[7,30,90].map(days=><button key={days} aria-pressed={range===days} onClick={()=>setRange(days)}>{ct("contribTrendLastDays", `近 ${days} 天`, String(days))}</button>)}</div></div>
+        <div className="trend-toolbar"><div className="segmented" aria-label={ct("contribTrendMetricAria", "收获指标")}>
+            <button aria-pressed={metric==="skips"} onClick={()=>setMetric("skips")}>{ct("contribTrendMetricSkips", "跳过次数")}</button>
+            <button aria-pressed={metric==="savedMs"} onClick={()=>setMetric("savedMs")}>{ct("contribTrendMetricSaved", "节省时长")}</button>
+        </div><p>{ct("contribTrendTotalLabel", "合计")} <b>{format(total)}</b>{metric==="skips"?` ${ct("contribUnitTimes", "次")}`:""}</p></div>
         <div ref={host} className="trend-scroll">
-            {points.length===0?<p className="trend-empty">收获记录即将开始</p>:<svg className="trend single-trend" viewBox={`0 0 ${width} 205`} role="group" aria-label={metric==="skips"?"每日跳过次数曲线":"每日节省时长曲线"}>
+            {points.length===0?<p className="trend-empty">{ct("contribTrendEmpty", "收获记录即将开始")}</p>:<svg className="trend single-trend" viewBox={`0 0 ${width} 205`} role="group" aria-label={metric==="skips"?ct("contribTrendAriaSkips", "每日跳过次数曲线"):ct("contribTrendAriaSaved", "每日节省时长曲线")}>
                 {[0,0.5,1].map(fraction=><g key={fraction}><line x1="60" x2={width-20} y1={y(maximum*fraction)} y2={y(maximum*fraction)} className="grid-line"/><text x="50" y={y(maximum*fraction)+4} textAnchor="end">{format(maximum*fraction)}</text></g>)}
                 {paths.map((value,i)=><path key={i} d={value} className={`trend-line series-${metric}`}/>)}
                 {partialPaths.map((value,i)=><path key={`partial-${i}`} d={value} className={`trend-line series-${metric}`} strokeDasharray="4 4"/>)}
-                {points.map((point,i)=>point[metric]===null?null:<g key={point.date} role="button" tabIndex={0} aria-label={`${point.date===data.today?todayLabel:point.date} · ${format(point[metric])}${metric==="skips"?" 次跳过":""}`}
+                {points.map((point,i)=>point[metric]===null?null:<g key={point.date} role="button" tabIndex={0} aria-label={`${point.date===data.today?todayLabel:point.date} · ${format(point[metric])}${metric==="skips"?ct("contribTrendPointSkips", " 次跳过"):""}`}
                     onMouseEnter={()=>setHovered(point.date)} onMouseLeave={()=>setHovered(null)} onFocus={()=>setHovered(point.date)} onBlur={()=>setHovered(null)} onClick={()=>setSelected(point.date)}
                     onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();setSelected(point.date);}if(event.key==="Escape"){setSelected(null);setHovered(null);}}}>
                     <rect x={x(i)-Math.min(14,(width-80)/Math.max(2,points.length)/2)} y="30" width={Math.min(28,(width-80)/Math.max(2,points.length))} height="140" fill="transparent"/>
@@ -52,7 +54,7 @@ export default function ContributionTrend({data}: {data: ContributionStats}) {
                 </g>)}
                 {[...new Set([0,Math.floor((points.length-1)/2),points.length-1])].map(i=><text key={i} x={x(i)} y="190" textAnchor="middle">{points[i].date.slice(5)}</text>)}
             </svg>}
-            {active && <div className="chart-caption" aria-live="polite">{active.date===data.today?todayLabel:active.date} · {format(active[metric]??0)}{metric==="skips"?" 次跳过":""}</div>}
+            {active && <div className="chart-caption" aria-live="polite">{active.date===data.today?todayLabel:active.date} · {format(active[metric]??0)}{metric==="skips"?ct("contribTrendPointSkips", " 次跳过"):""}</div>}
         </div>
     </section>;
 }

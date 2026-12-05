@@ -6,7 +6,10 @@ import { FetchResponse } from "./type/requestType";
 export async function setUsername(inputUserName: string): Promise<FetchResponse> {
     const response = asyncRequestToServer(
         "POST",
-        "/api/setUsername?userID=" + Config.config.userID + "&username=" + inputUserName
+        "/api/setUsername?userID=" +
+            encodeURIComponent(Config.config.userID) +
+            "&username=" +
+            encodeURIComponent(inputUserName)
     );
 
     getUserInfo("", true);

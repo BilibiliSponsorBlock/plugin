@@ -11,6 +11,9 @@ export const SERVER_ROUTER_CONFIG = {
 const HASH_REQUEST_PATTERN = /^\/api\/(skipSegments|videoLabels)\/[^/?]+(?:\?.*)?$/;
 const RETRYABLE_READ_REQUEST_PATTERNS = [
     /^\/api\/userInfo(?:\?.*)?$/,
+    /^\/api\/userStats(?:\?.*)?$/,
+    /^\/api\/segmentInfo(?:\?.*)?$/,
+    /^\/api\/capabilities(?:\?.*)?$/,
     /^\/api\/getUsername(?:\?.*)?$/,
     /^\/api\/chapterNames(?:\?.*)?$/,
     /^\/api\/lockCategories\/[^/?]+(?:\?.*)?$/,

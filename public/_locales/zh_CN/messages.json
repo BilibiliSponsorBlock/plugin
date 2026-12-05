@@ -1,4 +1,16 @@
 {
+    "0": {
+        "message": "连接超时。请检查您的网络连接。如果您的网络运行正常，则可能是服务器宕机。"
+    },
+    "400": {
+        "message": "此请求无效"
+    },
+    "409": {
+        "message": "已经提交过了"
+    },
+    "502": {
+        "message": "服务器似乎已过载。请稍后再试。"
+    },
     "extensionUpdateTitle": {
         "message": "插件更新"
     },
@@ -76,18 +88,6 @@
     },
     "officialAliasServer": {
         "message": "官方别名"
-    },
-    "0": {
-        "message": "连接超时。请检查您的网络连接。如果您的网络运行正常，则可能是服务器宕机。"
-    },
-    "400": {
-        "message": "此请求无效"
-    },
-    "409": {
-        "message": "已经提交过了"
-    },
-    "502": {
-        "message": "服务器似乎已过载。请稍后再试。"
     },
     "skipResumeAction": {
         "message": "暂停时进入片段，恢复播放后"
@@ -2882,5 +2882,485 @@
     },
     "dynamicSponsorRegexRuleReset": {
         "message": "重置"
+    },
+    "contribPageTitle": {
+        "message": "我的贡献 · 我将如闪电般空降"
+    },
+    "contribTitle": {
+        "message": "我的贡献"
+    },
+    "contribSubtitleDefault": {
+        "message": "查看提交记录、累计跳过与节省时长。"
+    },
+    "contribBrandName": {
+        "message": "我将如闪电般空降"
+    },
+    "contribFooterText": {
+        "message": "我将如闪电般空降 · 我的贡献"
+    },
+    "contribNavAria": {
+        "message": "页面导航"
+    },
+    "contribNavOptions": {
+        "message": "设置"
+    },
+    "contribNavSource": {
+        "message": "项目代码"
+    },
+    "contribServerNotConfigured": {
+        "message": "未配置服务器"
+    },
+    "contribServerTesting": {
+        "message": "测试服务器"
+    },
+    "contribServerReadOnly": {
+        "message": "只读节点"
+    },
+    "contribServerConnected": {
+        "message": "已连接"
+    },
+    "contribNoServerTitle": {
+        "message": "尚未配置后端服务器"
+    },
+    "contribNoServerDesc": {
+        "message": "商店版默认不内置任何第三方服务器地址。请先前往设置手动填写或导入服务器配置，或从实验功能拉取社区节点后再查看云端贡献数据。"
+    },
+    "contribOpenAdvancedSettings": {
+        "message": "前往服务器设置"
+    },
+    "contribOpenExperimentalSettings": {
+        "message": "从实验功能拉取节点"
+    },
+    "contribLocalOnlyAria": {
+        "message": "本地观看统计"
+    },
+    "contribUpdatedAt": {
+        "message": "更新于 $1"
+    },
+    "contribRefreshData": {
+        "message": "刷新数据"
+    },
+    "contribReload": {
+        "message": "重新加载"
+    },
+    "contribShowingCached": {
+        "message": "当前显示上次加载的数据。"
+    },
+    "contribUserPrefix": {
+        "message": "用户：$1"
+    },
+    "contribEditUsername": {
+        "message": "修改用户名"
+    },
+    "contribUsernamePlaceholder": {
+        "message": "输入新用户名（最多 64 字符）"
+    },
+    "contribSaveUsername": {
+        "message": "保存"
+    },
+    "contribCancelEdit": {
+        "message": "取消"
+    },
+    "contribUsernameEmpty": {
+        "message": "用户名不能为空"
+    },
+    "contribUsernameTooLong": {
+        "message": "用户名长度不能超过 64 个字符"
+    },
+    "contribUsernameRateLimited": {
+        "message": "修改过于频繁，每分钟只能修改一次"
+    },
+    "contribUsernameInvalid": {
+        "message": "用户名不符合服务器规范"
+    },
+    "contribUsernameSaveFailed": {
+        "message": "用户名保存失败，请稍后重试"
+    },
+    "contribCopyPublicId": {
+        "message": "复制公开 ID"
+    },
+    "contribCopiedPublicId": {
+        "message": "已复制"
+    },
+    "contribVipBadge": {
+        "message": "VIP 贡献者"
+    },
+    "contribReputationLabel": {
+        "message": "声望 $1"
+    },
+    "contribWarningsBadge": {
+        "message": "$1 条警告"
+    },
+    "contribBannedBadge": {
+        "message": "受限账户"
+    },
+    "contribNoUserId": {
+        "message": "还没有贡献身份。请先在视频页使用空降助手，再打开此页。"
+    },
+    "contribLoadingAria": {
+        "message": "正在加载贡献数据"
+    },
+    "contribNotLoadedAria": {
+        "message": "贡献数据尚未加载"
+    },
+    "contribNetworkError": {
+        "message": "网络连接失败，请稍后重试。"
+    },
+    "contribRateLimited": {
+        "message": "请求过于频繁，请稍后重试。"
+    },
+    "contribServerUnavailable": {
+        "message": "统计服务暂不可用，请稍后重试。"
+    },
+    "contribInvalidFormat": {
+        "message": "服务器返回的数据格式不正确。"
+    },
+    "contribUnsupported": {
+        "message": "当前服务器尚未支持“我的贡献”。"
+    },
+    "contribFetchFailed": {
+        "message": "暂时无法读取贡献数据，请稍后重试。"
+    },
+    "contribDurationSeconds": {
+        "message": "$1 秒"
+    },
+    "contribDurationMinutes": {
+        "message": "$1 分钟"
+    },
+    "contribDurationHours": {
+        "message": "$1 小时"
+    },
+    "contribUnitTimes": {
+        "message": "次"
+    },
+    "contribUnitSegments": {
+        "message": "个片段"
+    },
+    "contribCalendarYear": {
+        "message": "$1年"
+    },
+    "contribCalendarRange": {
+        "message": "$1 至 $2"
+    },
+    "contribLifetimeAria": {
+        "message": "累计贡献"
+    },
+    "contribTotalSkips": {
+        "message": "累计被跳过"
+    },
+    "contribSavedForOthers": {
+        "message": "累计为大家节省"
+    },
+    "contribUsedSegmentsLabel": {
+        "message": "被使用的片段"
+    },
+    "contribTotalSubmissions": {
+        "message": "累计提交"
+    },
+    "contribUsedSkipSegmentsRatio": {
+        "message": "$1 / $2 个跳过片段被使用"
+    },
+    "contribTodayDeltaSkips": {
+        "message": "今日 +$1 次"
+    },
+    "contribTodayDeltaTime": {
+        "message": "今日 +$1"
+    },
+    "contribTodayDeltaSubmissions": {
+        "message": "今日 +$1 个片段"
+    },
+    "contribLocalSavedTitle": {
+        "message": "自己已节省"
+    },
+    "contribLocalSkippedSummary": {
+        "message": "累计已跳过 $1 个片段"
+    },
+    "contribIgnoredSegmentsNote": {
+        "message": "另有 $1 个片段被折叠/忽略"
+    },
+    "contribIgnoredViewsNote": {
+        "message": "含 $1 次已忽略跳过不计入"
+    },
+    "contribCategoryBreakdownTitle": {
+        "message": "提交分类分布"
+    },
+    "contribActionBreakdownLabel": {
+        "message": "按动作类型"
+    },
+    "contribCategoryEmpty": {
+        "message": "暂无有效提交分类记录"
+    },
+    "contribCategoryShare": {
+        "message": "$1 个 · $2%"
+    },
+    "contribAction_skip": {
+        "message": "跳过"
+    },
+    "contribAction_mute": {
+        "message": "静音"
+    },
+    "contribAction_full": {
+        "message": "全片"
+    },
+    "contribAction_poi": {
+        "message": "高能"
+    },
+    "contribLatestSubmissionTitle": {
+        "message": "最近一次提交"
+    },
+    "contribLatestSubmissionEmpty": {
+        "message": "还没有提交过片段。在 Bilibili 播放器点击「标记片段」即可参与贡献！"
+    },
+    "contribLatestVotes": {
+        "message": "投票 $1"
+    },
+    "contribLatestSkips": {
+        "message": "跳过 $1 次"
+    },
+    "contribStatusLocked": {
+        "message": "已锁定"
+    },
+    "contribStatusHidden": {
+        "message": "已隐藏"
+    },
+    "contribStatusVisible": {
+        "message": "正常生效"
+    },
+    "contribAccountStandingTitle": {
+        "message": "账户状态与权限"
+    },
+    "contribBannedNotice": {
+        "message": "当前账户处于封禁或影子隐藏状态，部分新提交不会向其他用户展示。"
+    },
+    "contribWarningNotice": {
+        "message": "当前有 $1 条生效警告"
+    },
+    "contribWarningReasonPrefix": {
+        "message": "原因：$1"
+    },
+    "contribPermissionsTitle": {
+        "message": "分类提交权限"
+    },
+    "contribPermissionsEmpty": {
+        "message": "暂未返回细粒度权限信息"
+    },
+    "contribExtendedNoticeDisabled": {
+        "message": "当前服务器仅开启基础贡献统计（/api/userInfo、/api/userStats），未启用每日趋势、日历热力图与社区排行榜（/api/contributionStats 未开启）。"
+    },
+    "contribExtendedNoticeUnsupported": {
+        "message": "当前服务器版本不支持扩展统计接口，已自动展示标准贡献与分类统计。"
+    },
+    "contribRecentTitle": {
+        "message": "最近提交"
+    },
+    "contribRecentEmpty": {
+        "message": "还没有提交片段"
+    },
+    "contribPositiveSegments": {
+        "message": "$1 个片段获得好评"
+    },
+    "contribRecentSkipsCount": {
+        "message": "已被跳过 $1 次"
+    },
+    "contribRecentUnused": {
+        "message": "暂未被跳过"
+    },
+    "contribRecentWaiting": {
+        "message": "等待反馈"
+    },
+    "contribRecentSubmitted": {
+        "message": "已提交"
+    },
+    "contribPositiveBadge": {
+        "message": "获得好评"
+    },
+    "contribShowMore": {
+        "message": "查看更多"
+    },
+    "contribCollapse": {
+        "message": "收起"
+    },
+    "contribTrendTitle": {
+        "message": "收获趋势"
+    },
+    "contribTrendRangeAria": {
+        "message": "收获时间范围"
+    },
+    "contribTrendMetricAria": {
+        "message": "收获指标"
+    },
+    "contribTrendLastDays": {
+        "message": "近 $1 天"
+    },
+    "contribTrendMetricSkips": {
+        "message": "跳过次数"
+    },
+    "contribTrendMetricSaved": {
+        "message": "节省时长"
+    },
+    "contribTrendTotalLabel": {
+        "message": "合计"
+    },
+    "contribTrendEmpty": {
+        "message": "收获记录即将开始"
+    },
+    "contribTrendAriaSkips": {
+        "message": "每日跳过次数曲线"
+    },
+    "contribTrendAriaSaved": {
+        "message": "每日节省时长曲线"
+    },
+    "contribTrendTodayUntil": {
+        "message": "今日截至 $1"
+    },
+    "contribTrendPointSkips": {
+        "message": " 次跳过"
+    },
+    "contribMySegmentsTitle": {
+        "message": "我的片段"
+    },
+    "contribRankingRangeAria": {
+        "message": "片段排行范围"
+    },
+    "contribRankingSortAria": {
+        "message": "片段排行排序"
+    },
+    "contribRangeLifetime": {
+        "message": "累计"
+    },
+    "contribRangeWeek": {
+        "message": "近 7 日"
+    },
+    "contribSortBySkips": {
+        "message": "跳过次数从高到低"
+    },
+    "contribSortBySaved": {
+        "message": "节省时长从高到低"
+    },
+    "contribRankingTableLifetimeAria": {
+        "message": "累计片段排行"
+    },
+    "contribRankingTableWeekAria": {
+        "message": "近7日片段排行"
+    },
+    "contribColRank": {
+        "message": "排名"
+    },
+    "contribColSegment": {
+        "message": "片段"
+    },
+    "contribColSkips": {
+        "message": "被跳过"
+    },
+    "contribColSaved": {
+        "message": "节省时长"
+    },
+    "contribOpenPartTitle": {
+        "message": "打开第 $1 P"
+    },
+    "contribOpenVideoHomeTitle": {
+        "message": "打开视频首页（缺少分P信息）"
+    },
+    "contribUnknownPart": {
+        "message": "分P未知 · "
+    },
+    "contribRankingEmptyLifetime": {
+        "message": "还没有片段收获"
+    },
+    "contribRankingEmptyWeek": {
+        "message": "近 7 日暂无片段收获"
+    },
+    "contribCalendarTitle": {
+        "message": "提交日历"
+    },
+    "contribCalendarYearsAria": {
+        "message": "日历年份"
+    },
+    "contribCalendarRetry": {
+        "message": "重试日历"
+    },
+    "contribCalendarRetryFail": {
+        "message": "日历加载失败，请重试。"
+    },
+    "contribCalendarBadFormat": {
+        "message": "日历数据格式不正确。"
+    },
+    "contribCalendarSummaryUnit": {
+        "message": "个片段"
+    },
+    "contribCalendarMonthSuffix": {
+        "message": "月"
+    },
+    "contribCalendarLess": {
+        "message": "少"
+    },
+    "contribCalendarMore": {
+        "message": "多"
+    },
+    "contribCalendarTooltipSubmissions": {
+        "message": "提交 $1 个片段"
+    },
+    "contribCalendarTooltipDaySkips": {
+        "message": "当天全部片段被跳过 $1 次 · $2"
+    },
+    "contribCommunityAria": {
+        "message": "社区今日贡献"
+    },
+    "contribCommunityTitle": {
+        "message": "社区今日"
+    },
+    "contribCommunityDateTitle": {
+        "message": "$1 社区"
+    },
+    "contribCommunityRankingAria": {
+        "message": "社区榜单"
+    },
+    "contribCommunityTabSaved": {
+        "message": "节省时间榜"
+    },
+    "contribCommunityTabSubmissions": {
+        "message": "贡献榜"
+    },
+    "contribCommunityTabSegments": {
+        "message": "片段跳过榜"
+    },
+    "contribCommunityUpdateFail": {
+        "message": "更新失败"
+    },
+    "contribCommunityLoadFail": {
+        "message": "暂时无法加载"
+    },
+    "contribCommunityRetry": {
+        "message": "重试"
+    },
+    "contribCommunityTotalLabel": {
+        "message": "今日共省"
+    },
+    "contribCommunityContributors": {
+        "message": "$1 位贡献者"
+    },
+    "contribCommunitySkipsUnit": {
+        "message": "$1 次跳过"
+    },
+    "contribCommunitySegmentsUnit": {
+        "message": "$1 个片段"
+    },
+    "contribCommunityVideosUnit": {
+        "message": "$1 个视频"
+    },
+    "contribCommunityEmpty": {
+        "message": "今日暂无数据"
+    },
+    "contribCommunityLoadingAria": {
+        "message": "社区榜单加载中"
+    },
+    "contribEntryHint": {
+        "message": "查看提交记录和收获"
+    },
+    "contribEntryDismiss": {
+        "message": "不再提示"
+    },
+    "contribEntryDismissAria": {
+        "message": "不再显示我的贡献的新功能提示"
     }
 }

@@ -1,3 +1,5 @@
+import { ct, formatDecimal, formatNumber } from "./i18n";
+
 export interface TopSegment {
     uuid: string;
     videoID: string;
@@ -65,11 +67,18 @@ export interface ContributionStats {
     topSegments: { bySkips: TopSegment[]; bySavedMs: TopSegment[] };
     categories: { date: string; category: string; skips: number; savedMs: number }[];
 }
-export const number = (value: number): string => value.toLocaleString("zh-CN");
+export const number = (value: number): string => formatNumber(value);
 export function duration(ms: number): string {
-    if (ms < 60000) return `${Math.round(ms / 1000)} 秒`;
-    if (ms < 3600000) return `${Math.round(ms / 60000)} 分钟`;
-    return `${(ms / 3600000).toLocaleString("zh-CN", { maximumFractionDigits: 1 })} 小时`;
+    if (ms < 60000) {
+        const sec = String(Math.round(ms / 1000));
+        return ct("contribDurationSeconds", `${sec} 秒`, sec);
+    }
+    if (ms < 3600000) {
+        const min = String(Math.round(ms / 60000));
+        return ct("contribDurationMinutes", `${min} 分钟`, min);
+    }
+    const hours = formatDecimal(ms / 3600000, { maximumFractionDigits: 1 });
+    return ct("contribDurationHours", `${hours} 小时`, hours);
 }
 export function calendarDates(year: number): string[] {
     const days: string[] = [];
@@ -94,7 +103,9 @@ export function calendarRangeLabel(dates: string[]): string {
     const last = dates[dates.length - 1];
     if (!first || !last) return "";
     const year = first.slice(0, 4);
-    return first === `${year}-01-01` && last === `${year}-12-31` ? `${year}年` : `${first} 至 ${last}`;
+    return first === `${year}-01-01` && last === `${year}-12-31`
+        ? ct("contribCalendarYear", `${year}年`, year)
+        : ct("contribCalendarRange", `${first} 至 ${last}`, [first, last]);
 }
 
 export const CONTRIBUTION_DISPLAY_DEFAULTS = { todaySubmissions: 1, todaySkips: 1, todaySavedMs: 1, recentVisible: 5 };
