@@ -754,6 +754,15 @@
             }
         }
     },
+    "communityServerPresetTitle": {
+        "message": "社区节点配置拉取"
+    },
+    "communityServerPresetDescription": {
+        "message": "从 nkbe.top 拉取公开节点配置并在确认授权后自动写入主站与备用地址。"
+    },
+    "fetchCommunityServerAction": {
+        "message": "从 nkbe.top 拉取节点配置"
+    },
     "serverNodePreferred": {
         "message": "主站"
     },

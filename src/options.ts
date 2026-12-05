@@ -13,6 +13,7 @@ import {
     removeServer, resetServerList, applyImportedServers,
 } from "./config/serverPreferences";
 import {
+    COMMUNITY_SERVER_CONFIG_URL,
     isServerConfigUrl,
     parseServerImportText,
     ParsedServerImport,
@@ -88,7 +89,7 @@ async function init() {
         document.querySelector(`[data-for='behavior']`).classList.add("selected");
     }
 
-    document.getElementById("version").innerText = "v. " + chrome.runtime.getManifest().version;
+    document.getElementById("version").innerText = "v" + chrome.runtime.getManifest().version;
 
     // Remove header if needed
     if (window.location.hash === "#embed") {
@@ -822,7 +823,80 @@ function setupServerList(element: HTMLElement): void {
     });
 
     setupServerImport();
+    setupCommunityServerPreset();
     refreshServerStatus();
+}
+
+function renderServerImportPreview(previewList: HTMLElement, parsed: ParsedServerImport): void {
+    previewList.replaceChildren();
+
+    const summary = document.createElement("div");
+    summary.textContent = chrome.i18n.getMessage("serverImportPreviewSummary", [
+        String(1 + parsed.mirrors.length),
+    ]);
+    previewList.append(summary);
+
+    const primaryLine = document.createElement("div");
+    primaryLine.textContent = `${chrome.i18n.getMessage("serverNodePreferred")}: ${parsed.primary}`;
+    previewList.append(primaryLine);
+
+    for (const mirror of parsed.mirrors) {
+        const mirrorLine = document.createElement("div");
+        mirrorLine.textContent = `${chrome.i18n.getMessage("serverNodeFallback")}: ${mirror}`;
+        previewList.append(mirrorLine);
+    }
+}
+
+async function fetchRemoteServerConfig(
+    configUrl: string,
+    triggerButton: HTMLButtonElement
+): Promise<ParsedServerImport | null> {
+    if (!(await requestServerPermissions([configUrl]))) return null;
+    triggerButton.disabled = true;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), SERVER_IMPORT_TIMEOUT_MS);
+    try {
+        const response = await fetch(configUrl, {
+            cache: "no-store",
+            signal: controller.signal,
+        });
+        if (!response.ok) {
+            showMessage(chrome.i18n.getMessage("serverImportFetchError"), "error");
+            return null;
+        }
+        const text = await readResponseText(response, SERVER_IMPORT_MAX_BYTES);
+        const parsed = parseServerImportText(text);
+        if (!parsed) {
+            showMessage(chrome.i18n.getMessage("serverImportInvalid"), "error");
+            return null;
+        }
+        return parsed;
+    } catch {
+        showMessage(chrome.i18n.getMessage("serverImportFetchError"), "error");
+        return null;
+    } finally {
+        clearTimeout(timer);
+        triggerButton.disabled = false;
+    }
+}
+
+async function applyServerImport(parsed: ParsedServerImport, onApplied?: () => void): Promise<void> {
+    const granted = await requestServerPermissions([parsed.primary, ...parsed.mirrors]);
+    if (!granted) return;
+
+    applyImportedServers(parsed.primary, parsed.mirrors);
+    onApplied?.();
+
+    const primaryInput = document.querySelector<HTMLInputElement>("#primaryServerRow .server-address-input");
+    const saveButton = document.querySelector<HTMLButtonElement>("#primaryServerRow .text-change-set");
+    if (primaryInput) {
+        primaryInput.value = parsed.primary;
+        primaryInput.dataset.resolvedAddress = parsed.primary;
+        if (saveButton) updatePrimaryServerSaveButton(primaryInput, saveButton);
+    }
+
+    showMessage(chrome.i18n.getMessage("serverImportSuccess"), "success");
+    setTimeout(() => probeServerNode(parsed.primary), 100);
 }
 
 function setupServerImport(): void {
@@ -842,49 +916,6 @@ function setupServerImport(): void {
         previewList.replaceChildren();
     };
 
-    const showPreview = (parsed: ParsedServerImport): void => {
-        pendingImport = parsed;
-        previewList.replaceChildren();
-
-        const summary = document.createElement("div");
-        summary.textContent = chrome.i18n.getMessage("serverImportPreviewSummary", [
-            String(1 + parsed.mirrors.length),
-        ]);
-        previewList.append(summary);
-
-        const primaryLine = document.createElement("div");
-        primaryLine.textContent = `${chrome.i18n.getMessage("serverNodePreferred")}: ${parsed.primary}`;
-        previewList.append(primaryLine);
-
-        for (const mirror of parsed.mirrors) {
-            const mirrorLine = document.createElement("div");
-            mirrorLine.textContent = `${chrome.i18n.getMessage("serverNodeFallback")}: ${mirror}`;
-            previewList.append(mirrorLine);
-        }
-
-        preview.hidden = false;
-    };
-
-    const applyImport = async (parsed: ParsedServerImport): Promise<void> => {
-        const granted = await requestServerPermissions([parsed.primary, ...parsed.mirrors]);
-        if (!granted) return;
-
-        applyImportedServers(parsed.primary, parsed.mirrors);
-        input.value = "";
-        clearPreview();
-
-        const primaryInput = document.querySelector<HTMLInputElement>("#primaryServerRow .server-address-input");
-        const saveButton = document.querySelector<HTMLButtonElement>("#primaryServerRow .text-change-set");
-        if (primaryInput) {
-            primaryInput.value = parsed.primary;
-            primaryInput.dataset.resolvedAddress = parsed.primary;
-            if (saveButton) updatePrimaryServerSaveButton(primaryInput, saveButton);
-        }
-
-        showMessage(chrome.i18n.getMessage("serverImportSuccess"), "success");
-        setTimeout(() => probeServerNode(parsed.primary), 100);
-    };
-
     const handleImport = async (): Promise<void> => {
         const raw = input.value.trim();
         if (!raw) {
@@ -894,32 +925,11 @@ function setupServerImport(): void {
 
         const configUrl = isServerConfigUrl(raw);
         if (configUrl) {
-            if (!(await requestServerPermissions([configUrl]))) return;
-            importButton.disabled = true;
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), SERVER_IMPORT_TIMEOUT_MS);
-            try {
-                const response = await fetch(configUrl, {
-                    cache: "no-store",
-                    signal: controller.signal,
-                });
-                if (!response.ok) {
-                    showMessage(chrome.i18n.getMessage("serverImportFetchError"), "error");
-                    return;
-                }
-                const text = await readResponseText(response, SERVER_IMPORT_MAX_BYTES);
-                const parsed = parseServerImportText(text);
-                if (!parsed) {
-                    showMessage(chrome.i18n.getMessage("serverImportInvalid"), "error");
-                    return;
-                }
-                showPreview(parsed);
-            } catch {
-                showMessage(chrome.i18n.getMessage("serverImportFetchError"), "error");
-            } finally {
-                clearTimeout(timer);
-                importButton.disabled = false;
-            }
+            const parsed = await fetchRemoteServerConfig(configUrl, importButton);
+            if (!parsed) return;
+            pendingImport = parsed;
+            renderServerImportPreview(previewList, parsed);
+            preview.hidden = false;
             return;
         }
 
@@ -929,7 +939,10 @@ function setupServerImport(): void {
             return;
         }
 
-        await applyImport(parsed);
+        await applyServerImport(parsed, () => {
+            input.value = "";
+            clearPreview();
+        });
     };
 
     importButton.addEventListener("click", () => {
@@ -939,7 +952,44 @@ function setupServerImport(): void {
         if (event.key === "Enter") void handleImport();
     });
     applyButton.addEventListener("click", () => {
-        if (pendingImport) void applyImport(pendingImport);
+        if (pendingImport) {
+            void applyServerImport(pendingImport, () => {
+                input.value = "";
+                clearPreview();
+            });
+        }
+    });
+    cancelButton.addEventListener("click", clearPreview);
+}
+
+function setupCommunityServerPreset(): void {
+    const fetchButton = document.getElementById("fetchCommunityServerButton") as HTMLButtonElement | null;
+    const preview = document.getElementById("communityServerPreview");
+    const previewList = document.getElementById("communityServerPreviewList");
+    const applyButton = document.getElementById("communityServerApplyButton") as HTMLButtonElement | null;
+    const cancelButton = document.getElementById("communityServerCancelButton") as HTMLButtonElement | null;
+    if (!fetchButton || !preview || !previewList || !applyButton || !cancelButton) return;
+
+    let pendingImport: ParsedServerImport | null = null;
+
+    const clearPreview = (): void => {
+        pendingImport = null;
+        preview.hidden = true;
+        previewList.replaceChildren();
+    };
+
+    fetchButton.addEventListener("click", async () => {
+        const parsed = await fetchRemoteServerConfig(COMMUNITY_SERVER_CONFIG_URL, fetchButton);
+        if (!parsed) return;
+        pendingImport = parsed;
+        renderServerImportPreview(previewList, parsed);
+        preview.hidden = false;
+    });
+
+    applyButton.addEventListener("click", () => {
+        if (pendingImport) {
+            void applyServerImport(pendingImport, clearPreview);
+        }
     });
     cancelButton.addEventListener("click", clearPreview);
 }

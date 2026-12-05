@@ -738,6 +738,12 @@ input[type="number"] {
 	align-items: center;
 }
 
+#communityServerPreset {
+	border-bottom: none;
+	padding-top: 12px;
+	margin-top: 12px;
+}
+
 @media only screen and (max-width: 800px) {
 	.server-primary-row,
 	.server-node-row {

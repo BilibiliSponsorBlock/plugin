@@ -2,6 +2,7 @@ import { normalizeServerAddress } from "./serverConfig";
 
 export const SERVER_IMPORT_MAX_BYTES = 64 * 1024;
 export const SERVER_IMPORT_TIMEOUT_MS = 10_000;
+export const COMMUNITY_SERVER_CONFIG_URL = "https://nkbe.top/bilisponsorblock/servers.json";
 
 export interface ParsedServerImport {
     primary: string;

@@ -754,6 +754,15 @@
             }
         }
     },
+    "communityServerPresetTitle": {
+        "message": "社群節點設定擷取"
+    },
+    "communityServerPresetDescription": {
+        "message": "從 nkbe.top 擷取公開節點設定並在確認授權後自動寫入主站與備用位址。"
+    },
+    "fetchCommunityServerAction": {
+        "message": "從 nkbe.top 擷取節點設定"
+    },
     "serverNodePreferred": {
         "message": "主站"
     },
