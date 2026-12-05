@@ -415,12 +415,14 @@ input[type="number"] {
 
 .server-primary-main {
 	display: grid;
-	grid-template-columns: minmax(110px, auto) minmax(220px, 1fr);
+	grid-template-columns: minmax(110px, auto) minmax(120px, 1fr);
 	gap: 10px;
 	align-items: center;
+	min-width: 0;
 }
 
 .server-address-input {
+	box-sizing: border-box;
 	min-width: 0;
 	width: 100%;
 	height: 34px;
