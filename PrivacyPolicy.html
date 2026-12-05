@@ -62,7 +62,7 @@
     <ul>
         <li><strong>查询片段</strong>：为保护浏览隐私，扩展默认采用 k-匿名（k-anonymity）机制，仅发送当前视频 ID 哈希值的前缀以拉取对应片段，而不直接上传完整浏览记录。</li>
         <li><strong>主动提交与投票</strong>：仅当您主动点击提交片段、投票、设置昵称或查看个人贡献时，扩展才会向服务器发送该视频 ID、片段起止时间、分类以及您的匿名 User ID（或哈希后的公开 ID）。</li>
-        <li><strong>规则与节点列表更新</strong>：扩展会定期从 API 服务器的 <code>/api/ota</code> 接口拉取公开的默认规则与节点列表，不附带您的个人身份信息。</li>
+        <li><strong>公开规则更新</strong>：仅在配置服务器后按需从所配置的服务器拉取公开的规则 JSON，不附带您的个人身份信息。</li>
     </ul>
 
     <h2>3. 我们不会收集的数据</h2>
@@ -106,7 +106,7 @@
     <ul>
         <li><strong>Fetching Segments</strong>: By default, the extension uses k-anonymity and sends only a short hash prefix of the video ID to retrieve matching segments rather than your full browsing history.</li>
         <li><strong>Voluntary Submissions &amp; Votes</strong>: Only when you explicitly submit a segment, vote on a segment, update your public username, or open your contribution dashboard does the extension transmit the relevant video ID, segment timestamps/category, and your anonymous User ID (or its public hash).</li>
-        <li><strong>Configuration Updates</strong>: The extension periodically fetches public default rules and server lists from <code>/api/ota</code> without sending personal identifiers.</li>
+        <li><strong>Public Rule Updates</strong>: Only after a server is configured, the extension fetches public rule JSON from your configured server as needed, without sending personal identifiers.</li>
     </ul>
 
     <h2>3. Data We Do NOT Collect</h2>
