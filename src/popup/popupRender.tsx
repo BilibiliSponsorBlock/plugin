@@ -1,6 +1,7 @@
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import Config from "../config";
+import { initI18n } from "../utils/i18n";
 import { waitFor } from "../utils/index";
 import App from "./app";
 
@@ -21,7 +22,8 @@ window.addEventListener("message", async (e): Promise<void> => {
     }
 });
 
-waitFor(() => Config.config !== null && allowPopup, 5000, 5).then(() => {
+waitFor(() => Config.config !== null && allowPopup, 5000, 5).then(async () => {
+    await initI18n();
     const root = createRoot(document.getElementById("app"));
     root.render(<App />);
     setTimeout(() => {

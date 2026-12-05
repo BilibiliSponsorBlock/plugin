@@ -763,6 +763,15 @@
     "fetchCommunityServerAction": {
         "message": "從 nkbe.top 擷取節點設定"
     },
+    "languageSetting": {
+        "message": "介面語言"
+    },
+    "languageAuto": {
+        "message": "跟隨瀏覽器"
+    },
+    "languageSettingDescription": {
+        "message": "手動切換擴充功能介面顯示語言。切換後將自動重新整理設定頁；已開啟的 Bilibili 頁面重新整理後生效。"
+    },
     "serverNodePreferred": {
         "message": "主站"
     },

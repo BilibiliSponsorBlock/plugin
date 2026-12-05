@@ -41,6 +41,7 @@ import { CacheStats } from "./types";
 import { waitFor } from "./utils/";
 import { getHash } from "./utils/hash";
 import { localizeHtmlPage } from "./utils/setup";
+import { applyLanguageSetting, initI18n, normalizeLanguageSetting } from "./utils/i18n";
 import { applyFadeOut, clamp01 } from "./utils/soundFade";
 
 import { refreshNoticeAppearance, setupNoticeAppearance } from "./options/noticeAppearance";
@@ -63,8 +64,9 @@ if (document.readyState === "complete") {
 async function init() {
     await waitFor(() => Config.config !== null, 5000, 10);
 
-    localizeHtmlPage();
     await Config.ready;
+    await initI18n();
+    localizeHtmlPage();
     createRoot(document.getElementById("extension-update-settings")).render(React.createElement(ExtensionUpdate));
 
     // setup message component
@@ -343,9 +345,9 @@ async function init() {
             case "selector": {
                 const configValue = Config.config[option];
                 const selectorElement = optionsElements[i].querySelector(".selector-element") as HTMLSelectElement;
-                selectorElement.value = configValue;
+                selectorElement.value = option === "language" ? normalizeLanguageSetting(configValue) : configValue;
 
-                selectorElement.addEventListener("change", () => {
+                selectorElement.addEventListener("change", async () => {
                     let value: string | number = selectorElement.value;
                     if (!isNaN(Number(value))) value = Number(value);
 
@@ -358,6 +360,10 @@ async function init() {
                     }
 
                     Config.config[option] = value;
+                    if (option === "language") {
+                        await applyLanguageSetting(value);
+                        location.reload();
+                    }
                 });
                 break;
             }

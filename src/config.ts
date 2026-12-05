@@ -29,6 +29,7 @@ import {
     todaySponsorRuleDate,
 } from "./utils/sponsorRegex";
 import type { SponsorRegexRemoteConfig } from "./config/sponsorRegexOTA";
+import type { LanguageSetting } from "./utils/i18n";
 import { ExtensionUpdateState, UpdateChannel, UpdateFrequency, normalizeUpdateFrequency } from "./config/extensionUpdate";
 import * as shippedSponsorRegexConfig from "../ota/sponsorRegex.json";
 
@@ -124,6 +125,7 @@ interface SBConfig {
     cleanPopup: boolean;
     enableCache: boolean;
     lifecycleDebug: boolean;
+    language: LanguageSetting;
 
     dynamicAndCommentSponsorWhitelistedChannels: boolean;
     dynamicAndCommentSponsorBlocker: boolean;
@@ -492,6 +494,7 @@ const syncDefaults = {
     cleanPopup: false,
     enableCache: true,
     lifecycleDebug: false,
+    language: "auto" as LanguageSetting,
 
     dynamicAndCommentSponsorWhitelistedChannels: false,
     dynamicAndCommentSponsorBlocker: false,

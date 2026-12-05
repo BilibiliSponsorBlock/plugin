@@ -1,4 +1,16 @@
 {
+    "0": {
+        "message": "Connection timed out. Please check your internet connection. If your network is working normally, the server may be down."
+    },
+    "400": {
+        "message": "Invalid request"
+    },
+    "409": {
+        "message": "Already submitted"
+    },
+    "502": {
+        "message": "The server appears to be overloaded. Please try again later."
+    },
     "extensionUpdateTitle": {
         "message": "Extension updates"
     },
@@ -60,470 +72,458 @@
         "message": "Open release / download"
     },
     "submissionUnavailableInPip": {
-        "message": "请返回主播放器编辑和提交片段，草稿已保留。"
+        "message": "Please return to the main player to edit and submit segments; your draft has been preserved."
     },
     "officialPrimaryServer": {
-        "message": "主站"
+        "message": "Primary"
     },
     "customMirrorServer": {
-        "message": "自定义镜像"
+        "message": "Custom Mirror"
     },
     "serverSourceOfficial": {
-        "message": "官方下发 · 自动更新"
+        "message": "Official feed · Auto-updated"
     },
     "serverSourceManual": {
-        "message": "用户手动配置"
+        "message": "Manually configured"
     },
     "officialAliasServer": {
-        "message": "官方别名"
-    },
-    "0": {
-        "message": "连接超时。请检查您的网络连接。如果您的网络运行正常，则可能是服务器宕机。"
-    },
-    "400": {
-        "message": "此请求无效"
-    },
-    "409": {
-        "message": "已经提交过了"
-    },
-    "502": {
-        "message": "服务器似乎已过载。请稍后再试。"
+        "message": "Official Alias"
     },
     "skipResumeAction": {
-        "message": "暂停时进入片段，恢复播放后"
+        "message": "When entering a segment while paused, upon resuming"
     },
     "resumeFollowPolicy": {
-        "message": "按片段设置处理"
+        "message": "Follow segment setting"
     },
     "resumeManual": {
-        "message": "改为手动跳过"
+        "message": "Switch to manual skip"
     },
     "speedUpResumeAction": {
-        "message": "快进过程中暂停，恢复播放后"
+        "message": "When paused during fast-forward, upon resuming"
     },
     "resumeSpeedContinue": {
-        "message": "继续快进"
+        "message": "Continue fast-forwarding"
     },
     "resumeSpeedManual": {
-        "message": "取消本次快进"
+        "message": "Cancel this fast-forward"
     },
     "expandSkipNotices": {
-        "message": "展开堆叠的提示"
+        "message": "Expand stacked notices"
     },
     "fullName": {
-        "message": "我将如闪电般空降",
+        "message": "BiliSponsorBlock",
         "description": "Name of the extension."
     },
     "shortName": {
-        "message": "我将如闪电般空降"
+        "message": "BiliSponsorBlock"
     },
     "Description": {
-        "message": "恰饭？桌子都给你掀了(/= _ =)/~┴┴ 带你精准空降到赞助广告结束或者高能时刻，自动跳过视频中的赞助广告、订阅提醒等片段。你也可以亲自标记视频中的广告并上传，所有人都会从您的贡献中受益。",
+        "message": "Skip sponsors, intros, outros, and reminders on Bilibili videos automatically, or jump straight to highlights.",
         "description": "Description of the extension."
     },
     "confirm": {
-        "message": "确定"
+        "message": "Confirm"
     },
     "close": {
-        "message": "关闭"
+        "message": "Close"
     },
     "channelWhitelisted": {
-        "message": "UP主已加入白名单！"
+        "message": "Uploader whitelisted!"
     },
     "Segment": {
-        "message": "片段"
+        "message": "segment"
     },
     "Segments": {
-        "message": "片段"
+        "message": "segments"
     },
     "SegmentsCap": {
-        "message": "片段"
+        "message": "Segments"
     },
     "upvoteButtonInfo": {
-        "message": "给这个片段点赞"
+        "message": "Upvote this segment"
     },
     "reportButtonTitle": {
-        "message": "反馈"
+        "message": "Report"
     },
     "reportButtonInfo": {
-        "message": "反馈此片段错误。"
+        "message": "Report this segment as incorrect."
     },
     "Dismiss": {
-        "message": "忽略"
+        "message": "Dismiss"
     },
     "Loading": {
-        "message": "加载中..."
+        "message": "Loading..."
     },
     "Hide": {
-        "message": "不再显示"
+        "message": "Never show again"
     },
     "hitGoBack": {
-        "message": "点击取消跳过回到跳过前。"
+        "message": "Click Unskip to go back to where you came from."
     },
     "unskip": {
-        "message": "取消跳过"
+        "message": "Unskip"
     },
     "reskip": {
-        "message": "重新跳过"
+        "message": "Reskip"
     },
     "unmute": {
-        "message": "取消静音"
+        "message": "Unmute"
     },
     "paused": {
-        "message": "已暂停"
+        "message": "Paused"
     },
     "manualPaused": {
-        "message": "计时器已停止"
+        "message": "Timer Stopped"
     },
     "confirmMSG": {
-        "message": "要编辑或删除个别值，请点击信息按钮，\n或点击浏览器右上角的扩展图标打开扩展弹窗。"
+        "message": "To edit or delete individual values, click the Info button,\nor open the extension popup from the top-right corner of your browser."
     },
     "clearThis": {
-        "message": "您确定要清除所选片段吗？"
+        "message": "Are you sure you want to clear the selected segments?"
     },
     "Unknown": {
-        "message": "提交您的片段时间时出错。请稍后再试。"
+        "message": "There was an error submitting your segment times. Please try again later."
     },
     "sponsorFound": {
-        "message": "此视频在数据库中有可跳过片段！"
+        "message": "This video has skippable segments in the database!"
     },
     "sponsor404": {
-        "message": "未找到可跳片段"
+        "message": "No segments found"
     },
     "sponsorStart": {
-        "message": "片段现在开始"
+        "message": "Segment Starts Now"
     },
     "sponsorEnd": {
-        "message": "片段现在结束"
+        "message": "Segment Ends Now"
     },
     "sponsorCancel": {
-        "message": "取消创建片段"
+        "message": "Cancel Segment Creation"
     },
     "noVideoID": {
-        "message": "未找到视频。\n如果识别错误，请刷新此页面。"
+        "message": "No video found.\nIf this is incorrect, please refresh the page."
     },
     "refreshSegments": {
-        "message": "刷新片段"
+        "message": "Refresh Segments"
     },
     "success": {
-        "message": "成功 ！"
+        "message": "Success!"
     },
     "voted": {
-        "message": "已投票！"
+        "message": "Voted!"
     },
     "serverDown": {
-        "message": "服务器似乎已宕机 (/ﾟДﾟ)/"
+        "message": "The server appears to be down."
     },
     "connectionError": {
-        "message": "连接错误。错误代码： "
+        "message": "Connection error. Error code: "
     },
     "segmentsStillLoading": {
-        "message": "片段仍在加载中..."
+        "message": "Segments are still loading..."
     },
     "clearTimes": {
-        "message": "清除片段"
+        "message": "Clear Segments"
     },
     "openPopup": {
-        "message": "打开空降助手弹窗"
+        "message": "Open BiliSponsorBlock Popup"
     },
     "closePopup": {
-        "message": "关闭弹窗"
+        "message": "Close Popup"
     },
     "closeIcon": {
-        "message": "关闭图标"
+        "message": "Close Icon"
     },
     "OpenSubmissionMenu": {
-        "message": "打开提交菜单"
+        "message": "Open Submission Menu"
     },
     "sortSegments": {
-        "message": "排序片段"
+        "message": "Sort Segments"
     },
     "submitCheck": {
-        "message": "您确定要提交吗？"
+        "message": "Are you sure you want to submit?"
     },
     "whitelistChannel": {
-        "message": "将UP主列入白名单"
+        "message": "Whitelist Uploader"
     },
     "removeFromWhitelist": {
-        "message": "将UP主移出白名单"
+        "message": "Remove Uploader from Whitelist"
     },
     "voteOnTime": {
-        "message": "对片段投票"
+        "message": "Vote on Segment"
     },
     "Submissions": {
-        "message": "提交数"
+        "message": "Submissions"
     },
     "savedPeopleFrom": {
-        "message": "您为大家节省了 "
+        "message": "You've saved people from "
     },
     "viewLeaderboard": {
-        "message": "排行榜"
+        "message": "Leaderboard"
     },
     "recordTimesDescription": {
-        "message": "提交"
+        "message": "Submit"
     },
     "submissionEditHint": {
-        "message": "片段编辑将在您点击提交后显示",
+        "message": "Segment editing will appear after you click Submit",
         "description": "Appears in the popup to inform them that editing has been moved to the video player."
     },
     "popupHint": {
-        "message": "提示：您可以在选项中为提交动作绑定按键"
+        "message": "Hint: You can bind keys to submit actions in the options"
     },
     "clearTimesButton": {
-        "message": "清除时间"
+        "message": "Clear Times"
     },
     "Username": {
-        "message": "用户名"
+        "message": "Username"
     },
     "setUsername": {
-        "message": "设定用户名"
+        "message": "Set Username"
     },
     "copyPublicID": {
-        "message": "复制公开的用户ID"
+        "message": "Copy Public User ID"
     },
     "copySegmentID": {
-        "message": "复制片段 ID"
+        "message": "Copy Segment ID"
     },
     "hideThis": {
-        "message": "隐藏"
+        "message": "Hide"
     },
     "myContributions": {
-        "message": "我的贡献"
+        "message": "My Contributions"
     },
     "pageNavigation": {
-        "message": "页面导航"
+        "message": "Page Navigation"
     },
     "Options": {
-        "message": "选项"
+        "message": "Options"
     },
     "showButtons": {
-        "message": "在播放器上显示按钮"
+        "message": "Show Buttons on Player"
     },
     "hideButtons": {
-        "message": "在播放器上隐藏按钮"
+        "message": "Hide Buttons on Player"
     },
     "hideButtonsDescription": {
-        "message": "隐藏在播放器控制栏提交片段的按钮"
+        "message": "Hides the segment submission buttons on the video player control bar"
     },
     "showSkipButton": {
-        "message": "播放器显示跳至精华片段按钮"
+        "message": "Show Jump to Highlight Button on Player"
     },
     "showInfoButton": {
-        "message": "在播放器上显示信息按钮"
+        "message": "Show Info Button on Player"
     },
     "hideInfoButton": {
-        "message": "在播放器上隐藏信息按钮"
+        "message": "Hide Info Button on Player"
     },
     "autoHideInfoButton": {
-        "message": "自动隐藏信息按钮"
+        "message": "Auto-Hide Info Button"
     },
     "showUploadButton": {
-        "message": "在播放器上显示上传按钮"
+        "message": "Show Upload Button on Player"
     },
     "hideDeleteButton": {
-        "message": "在播放器上隐藏删除按钮"
+        "message": "Hide Delete Button on Player"
     },
     "showDeleteButton": {
-        "message": "在播放器上显示删除按钮"
+        "message": "Show Delete Button on Player"
     },
     "enableViewTracking": {
-        "message": "启用跳过次数统计跟踪"
+        "message": "Enable Skip Count Tracking"
     },
     "whatViewTracking": {
-        "message": "此功能追踪您跳过了哪些片段，让用户知道他们提交的片段帮助了多少人。同时点赞会作为依据，确保垃圾信息不会污染数据库。在您每次跳过片段时，我们都会向服务器发送一条消息。希望大家开启此项设置，以便得到更准确的统计数据。:)"
+        "message": "This feature tracks which segments you have skipped to let users know how much their submissions have helped others, and serves as a metric alongside upvotes to ensure spam doesn't get into the database. The extension sends a message to the server each time you skip a segment. Hopefully most people don't change this so the numbers are accurate. :)"
     },
     "enableViewTrackingInPrivate": {
-        "message": "在无痕模式中启用跳过计数跟踪"
+        "message": "Enable Skip Count Tracking in Incognito"
     },
     "enableTrackDownvotes": {
-        "message": "保存差评片段"
+        "message": "Remember Downvoted Segments"
     },
     "whatTrackDownvotes": {
-        "message": "保存被你差评的片段，即使在刷新后也会保持隐藏"
+        "message": "Saves segments you have downvoted so they stay hidden even after refreshing"
     },
     "trackDownvotesWarning": {
-        "message": "警告：禁用此功能将删除所有先前保存的差评"
+        "message": "Warning: Disabling this will delete all previously saved downvotes"
     },
     "enableTrackDownvotesInPrivate": {
-        "message": "保存在无痕模式中的差评"
+        "message": "Remember Downvotes in Incognito"
     },
     "enableQueryByHashPrefix": {
-        "message": "按哈希前缀查询"
+        "message": "Query by Hash Prefix"
     },
     "whatQueryByHashPrefix": {
-        "message": "使用视频 ID 哈希值的前 4 个字符而非整个视频 ID 向服务器查询片段。服务器将返回所有具有类似哈希值的视频数据。"
+        "message": "Query the server for segments using the first 4 characters of the video ID hash instead of the full video ID. The server will return data for all videos with matching hash prefixes."
     },
     "enableShowCategoryWithoutPermission": {
-        "message": "在提交菜单中显示类别，即使没有提交权限"
+        "message": "Show Categories in Submission Menu Without Permission"
     },
     "whatShowCategoryWithoutPermission": {
-        "message": "一些类别由于有最低权限要求，需要得到许可才能提交"
+        "message": "Some categories require minimum permissions before you are allowed to submit them"
     },
     "showNotice": {
-        "message": "重新显示空降提醒"
+        "message": "Show Skip Notice Again"
     },
     "showSkipNotice": {
-        "message": "跳过片段时显示提醒弹窗"
+        "message": "Show Notice When Segment Skipped"
     },
     "showCategoryGuidelines": {
-        "message": "显示类别说明"
+        "message": "Show Category Guidelines"
     },
     "noticeVisibilityMode0": {
-        "message": "全尺寸的空降提醒弹窗"
+        "message": "Full-Size Skip Notice"
     },
     "noticeVisibilityMode1": {
-        "message": "缩小自动空降提醒弹窗"
+        "message": "Shrink Auto-Skip Notices"
     },
     "noticeVisibilityMode2": {
-        "message": "缩小的空降提醒弹窗"
+        "message": "Shrink All Skip Notices"
     },
     "noticeVisibilityMode3": {
-        "message": "半透明自动空降提醒弹窗"
+        "message": "Make Auto-Skip Notices Semi-Transparent"
     },
     "noticeVisibilityMode4": {
-        "message": "半透明所有的空降提醒弹窗"
+        "message": "Make All Skip Notices Semi-Transparent"
     },
     "longDescription": {
-        "message": "小电视空降助手可帮您跳过小电视网站视频中的赞助广告、开场结尾、三连提醒和其他烦人片段。空降助手是一个众包的浏览器扩展，任何人可以提交视频中的广告和其他片段的开始和结束时间。如果有一人提交了信息，其他所有使用此扩展的人都能直接跳过广告片段。您也可以跳过音乐视频中的非音乐部分。",
+        "message": "BiliSponsorBlock helps you skip sponsor segments, intros, outros, subscription reminders, and other annoying parts of Bilibili videos. It is a crowdsourced browser extension that lets anyone submit the start and end times of sponsors and other segments in videos. Once one person submits this information, everyone else with this extension skips right over those segments. You can also skip non-music sections in music videos.",
         "description": "Full description of the extension on the store pages."
     },
     "website": {
-        "message": "网站",
+        "message": "Website",
         "description": "Used on Firefox Store Page"
     },
     "sourceCode": {
-        "message": "源代码",
+        "message": "Source Code",
         "description": "Used on Firefox Store Page"
     },
     "setSkipShortcut": {
-        "message": "跳过片段",
+        "message": "Skip Segment",
         "description": "Keybind label"
     },
     "setSkipToPoiShortcut": {
-        "message": "空降高能时刻"
+        "message": "Jump to Highlight"
     },
     "setStartSponsorShortcut": {
-        "message": "片段开始/结束",
+        "message": "Start/End Segment",
         "description": "Keybind label"
     },
     "setOpenSubmissionMenuKeybind": {
-        "message": "打开提交菜单",
+        "message": "Open Submission Menu",
         "description": "Keybind label"
     },
     "setSubmitKeybind": {
-        "message": "提交片段",
+        "message": "Submit Segment",
         "description": "Keybind label"
     },
     "setPreviewKeybind": {
-        "message": "预览片段",
+        "message": "Preview Segment",
         "description": "Keybind label"
     },
     "setCloseSkipNoticeKeybind": {
-        "message": "关闭跳过通知",
+        "message": "Close Skip Notice",
         "description": "Keybind label"
     },
     "nextFrameKeybind": {
-        "message": "（当打开编辑提交弹窗时生效）视频下一帧",
+        "message": "(When submission dialog is open) Next Video Frame",
         "description": "Keybind label"
     },
     "previousFrameKeybind": {
-        "message": "（当打开编辑提交弹窗时生效）视频上一帧",
+        "message": "(When submission dialog is open) Previous Video Frame",
         "description": "Keybind label"
     },
     "keybindDescription": {
-        "message": "请按下想绑定的按键。如果您想使用组合快捷键，请勾选左侧的选项。"
+        "message": "Press the key you want to bind. Check the box on the left if you want to use a modifier key combination."
     },
     "disableSkipping": {
-        "message": "已启用跳过"
+        "message": "Skipping Enabled"
     },
     "enableSkipping": {
-        "message": "已关闭跳过"
+        "message": "Skipping Disabled"
     },
     "yourWork": {
-        "message": "您的信息",
+        "message": "Your Work",
         "description": "Used to describe the section that will show you the statistics from your submissions."
     },
     "errorCode": {
-        "message": "错误代码： "
+        "message": "Error code: "
     },
     "skip": {
-        "message": "跳过"
+        "message": "Skip"
     },
     "pauseSpeedUp": {
-        "message": "暂停快进"
+        "message": "Pause Fast-Forward"
     },
     "resumeSpeedUp": {
-        "message": "恢复快进"
+        "message": "Resume Fast-Forward"
     },
     "mute": {
-        "message": "静音"
+        "message": "Mute"
     },
     "full": {
-        "message": "整个视频",
+        "message": "Full Video",
         "description": "Used for the name of the option to label an entire video as sponsor or self promotion."
     },
     "skip_category": {
-        "message": "跳过{0}？"
+        "message": "Skip {0}?"
     },
     "mute_category": {
-        "message": "要静音 {0} 吗?"
+        "message": "Mute {0}?"
     },
     "skip_to_category": {
-        "message": "要跳到 {0} 吗?",
+        "message": "Jump to {0}?",
         "description": "Used for skipping to things (Skip to Highlight)"
     },
     "autoSkipped": {
-        "message": "{0} 准备跳过",
+        "message": "{0} Ready to Skip",
         "description": "Example: Ready Sponsor Skipped"
     },
     "autoMuted": {
-        "message": "{0} 准备静音",
+        "message": "{0} Ready to Mute",
         "description": "Example: Ready Sponsor Muted"
     },
     "skipped": {
-        "message": "{0} 已跳过",
+        "message": "{0} Skipped",
         "description": "Example: Sponsor Skipped"
     },
     "muted": {
-        "message": "{0} 已静音",
+        "message": "{0} Muted",
         "description": "Example: Sponsor Muted"
     },
     "skipped_to_category": {
-        "message": "已跳至 {0}",
+        "message": "Jumped to {0}",
         "description": "Used for skipping to things (Skipped to Highlight)"
     },
     "disableAutoSkip": {
-        "message": "禁用自动跳过"
+        "message": "Disable Auto-Skip"
     },
     "enableAutoSkip": {
-        "message": "启用自动跳过"
+        "message": "Enable Auto-Skip"
     },
     "audioNotification": {
-        "message": "跳过时播放音频提醒"
+        "message": "Play Audio Notification on Skip"
     },
     "audioNotificationDescription": {
-        "message": "在跳过片段时播放音频提醒。如果禁用（或禁用自动跳过），则不会播放声音。"
+        "message": "Plays an audio notification when a segment is skipped. If disabled (or auto-skip is disabled), no sound will play."
     },
     "customSkipSound": {
-        "message": "自定义跳过提示音"
+        "message": "Custom Skip Sound"
     },
     "customSkipSoundDescription": {
-        "message": "自动跳过片段时播放你自己的音效文件，代替默认提示音。请选择不超过 2MB 且不超过 10 秒的音频文件。"
+        "message": "Play your own audio file instead of the default chime when a segment is auto-skipped. Choose an audio file up to 2MB and 10 seconds."
     },
     "customSkipSoundChoose": {
-        "message": "选择音效文件"
+        "message": "Choose Audio File"
     },
     "customSkipSoundPlay": {
-        "message": "试听"
+        "message": "Preview"
     },
     "customSkipSoundStop": {
-        "message": "停止"
+        "message": "Stop"
     },
     "customSkipSoundReset": {
-        "message": "恢复默认"
+        "message": "Reset to Default"
     },
     "customSkipSoundEnabled": {
-        "message": "自定义音效：$SOUND_NAME$",
+        "message": "Custom sound: $SOUND_NAME$",
         "placeholders": {
             "sound_name": {
                 "content": "$1"
@@ -531,13 +531,13 @@
         }
     },
     "customSkipSoundDefault": {
-        "message": "当前使用默认提示音"
+        "message": "Using default sound"
     },
     "customSkipSoundTooLarge": {
-        "message": "所选文件过大，请选择不超过 2MB 的音频文件。"
+        "message": "Selected file is too large. Please choose an audio file under 2MB."
     },
     "customSkipSoundTooLong": {
-        "message": "所选音效超过 $MAX_SECONDS$ 秒，请更换更短的文件。",
+        "message": "Selected sound exceeds $MAX_SECONDS$ seconds. Please choose a shorter file.",
         "placeholders": {
             "max_seconds": {
                 "content": "$1"
@@ -545,171 +545,171 @@
         }
     },
     "customSkipSoundInvalid": {
-        "message": "所选文件无法作为音频解码，请更换文件。"
+        "message": "Unable to decode the selected file as audio. Please choose another file."
     },
     "skipSoundVolume": {
-        "message": "提示音音量"
+        "message": "Skip Sound Volume"
     },
     "skipSoundVolumeDescription": {
-        "message": "跳过提示音的播放音量（0-100%）。试听与实际跳过时使用相同音量。"
+        "message": "Playback volume for the skip sound (0-100%). The same volume applies to both previews and actual skips."
     },
     "skipSoundFade": {
-        "message": "提示音淡出"
+        "message": "Skip Sound Fade-Out"
     },
     "skipSoundFadeDescription": {
-        "message": "音效播放到指定进度后逐渐淡出到静音（如 75% 表示最后 25% 淡出）。100% 表示不淡出。试听与实际跳过时使用相同淡出。"
+        "message": "Gradually fade the sound to silence after the specified progress (e.g. 75% fades out over the last 25%). 100% disables fading. The same fade applies to both previews and actual skips."
     },
     "showTimeWithSkips": {
-        "message": "显示去除可跳片段后的视频时长"
+        "message": "Show Video Duration Without Skippable Segments"
     },
     "showTimeWithSkipsDescription": {
-        "message": "此时间位于进度条下方的时长旁边，用括号框住。 显示的是视频减去所有可跳片段后的时间，可跳片段包括标记为“在进度条中显示”的片段。"
+        "message": "Displayed in parentheses next to the duration below the progress bar. Shows the video length minus all skippable segments, including those set to \"Show in Seek Bar\"."
     },
     "youHaveSkipped": {
-        "message": "您已跳过"
+        "message": "You have skipped"
     },
     "minLower": {
-        "message": "分钟"
+        "message": "minute"
     },
     "minsLower": {
-        "message": "分钟"
+        "message": "minutes"
     },
     "hourLower": {
-        "message": "小时"
+        "message": "hour"
     },
     "hoursLower": {
-        "message": "小时"
+        "message": "hours"
     },
     "youHaveSavedTime": {
-        "message": "您为大家节省了",
+        "message": "You've saved people from",
         "description": "You've saved people from 887,362 segments (236d 15h 5.3 minutes of their lives)."
     },
     "youHaveSavedTimeEnd": {
-        "message": " 的生命",
+        "message": " of their lives",
         "description": "You've saved people from 887,362 segments (236d 15h 5.3 minutes of their lives)."
     },
     "serverStatus": {
-        "message": "服务器状态"
+        "message": "Server Status"
     },
     "projectRepo": {
-        "message": "项目代码"
+        "message": "Project Repository"
     },
     "statusReminder": {
-        "message": "请稍后重试，或在插件设置中检查服务器连接状态。"
+        "message": "Please try again later, or check the server connection status in the extension settings."
     },
     "changeUserID": {
-        "message": "导入/导出您的私人用户ID"
+        "message": "Import/Export Your Private User ID"
     },
     "whatChangeUserID": {
-        "message": "私人ID应该被保密。如果他人获得了你的私人ID，他就可以冒充您。如果您想找公开用户ID，请点击弹出窗口中的剪贴板图标。"
+        "message": "Your private ID should be kept secret. Anyone who gets your private ID can impersonate you. If you want your public user ID, click the clipboard icon in the popup."
     },
     "setUserID": {
-        "message": "设置私人用户ID"
+        "message": "Set Private User ID"
     },
     "userIDChangeWarning": {
-        "message": "警告：更改私人用户ID是永久性的。您确定要这么做吗？请务必备份您的旧私人ID以防万一。"
+        "message": "Warning: Changing your private user ID is permanent. Are you sure you want to do this? Make sure to back up your old private ID just in case."
     },
     "createdBy": {
-        "message": "创建者"
+        "message": "Created by"
     },
     "minDuration": {
-        "message": "最短片段时长(秒)："
+        "message": "Minimum Segment Duration (seconds):"
     },
     "minDurationDescription": {
-        "message": "短于设定值的片段将不会被跳过或显示在播放器中。"
+        "message": "Segments shorter than this value will not be skipped or shown on the player."
     },
     "enableManualSkipOnFullVideo": {
-        "message": "当整个视频都被标记为广告时使用手动跳过"
+        "message": "Use Manual Skip When Entire Video Is Marked as Sponsor"
     },
     "whatManualSkipOnFullVideo": {
-        "message": "如果你想看软广视频时不跳过中间的内容，而是观看完整视频，可以启用软广手动跳过"
+        "message": "Enable manual skip for full-video sponsors if you want to watch sponsored videos without skipping the content in the middle."
     },
     "enableSkipOnSeekToSegment": {
-        "message": "快进到片段中间时仍然跳过"
+        "message": "Still Skip When Seeking Into the Middle of a Segment"
     },
     "whatSkipOnSeekToSegment": {
-        "message": "启用后，当你通过方向键快进跳过了广告片段的开头、但仍处于片段中间时，插件依然会自动跳过该片段。"
+        "message": "When enabled, if you use arrow keys to seek past the start of a sponsor segment and land in the middle of it, the extension will still auto-skip the segment."
     },
     "optionSectionSkipNotice": {
-        "message": "跳过提醒弹窗"
+        "message": "Skip Notice"
     },
     "optionSectionPlayerAndButtons": {
-        "message": "播放器和按钮区"
+        "message": "Player and Buttons"
     },
     "showNewIcon": {
-        "message": "使用新图标"
+        "message": "Use New Icon"
     },
     "optionSectionPortVideo": {
-        "message": "搬运视频绑定"
+        "message": "Reposted Video Linking"
     },
     "optionSectionExtensionRelated": {
-        "message": "插件相关选项"
+        "message": "Extension Settings"
     },
     "advanceSkipNotice": {
-        "message": "提前显示“空降提醒弹窗”（仅启用＂自动跳过＂的片段）"
+        "message": "Show \"Skip Notice\" in advance (only for segments with \"Auto-Skip\" enabled)"
     },
     "skipNoticeDurationBefore": {
-        "message": "“空降提醒弹窗”提前显示时间（秒）："
+        "message": "\"Skip Notice\" advance display time (seconds):"
     },
     "skipNoticeDurationBeforeDescription": {
-        "message": "提前提醒您跳过片段的弹窗的提前时间。"
+        "message": "How early to display the notice reminding you to skip an upcoming segment."
     },
     "skipNoticeDuration": {
-        "message": "“空降提醒弹窗”跳过后或跳过提醒显示时间（秒）："
+        "message": "\"Skip Notice\" display duration after skip or reminder (seconds):"
     },
     "skipNoticeDurationDescription": {
-        "message": "您跳过片段或者提醒您跳过片段的弹窗的显示时长。用于您对片段投票或跳过/取消跳过。\n手动跳过片段的提醒弹窗可能会显示更久。"
+        "message": "How long the notice stays visible after you skip a segment or are reminded to skip, giving you time to vote or skip/unskip.\nNotices for manually skipped segments may stay visible longer."
     },
     "shortCheck": {
-        "message": "以下的提交短于您的最小持续时间选项。这代表它们可能已经被提交，只是由于该选项被忽略了。您确定要提交吗？"
+        "message": "The following submissions are shorter than your minimum duration option. This means they may already have been submitted and were simply ignored by that setting. Are you sure you want to submit?"
     },
     "customServerAddress": {
-        "message": "空降助手服务器地址"
+        "message": "BiliSponsorBlock Server Address"
     },
     "customServerAddressDescription": {
-        "message": "小电视空降助手的服务器地址。\n不建议更改，除非您有自己的服务器。"
+        "message": "The server address used by BiliSponsorBlock.\nChanging this is not recommended unless you host your own server."
     },
     "mirrorServerAddresses": {
-        "message": "备用地址"
+        "message": "Mirror Addresses"
     },
     "officialMirrorServer": {
-        "message": "官方镜像"
+        "message": "Official Mirror"
     },
     "communityMirrorServer": {
-        "message": "社区镜像"
+        "message": "Community Mirror"
     },
     "expandMirrorServers": {
-        "message": "展开"
+        "message": "Expand"
     },
     "collapseMirrorServers": {
-        "message": "收起"
+        "message": "Collapse"
     },
     "mirrorServerAddressesDescription": {
-        "message": "节点状态来自实际请求或手动检测；新增镜像时检测一次，不会定时请求 ready 接口。"
+        "message": "Node status comes from actual requests or manual checks; newly added mirrors are checked once without periodic polling of the ready endpoint."
     },
     "serverNodeStatus": {
-        "message": "服务器连接"
+        "message": "Server Connection"
     },
     "serverNodeStatusDescription": {
-        "message": "本扩展默认不内置任何服务器地址。请在下方手动填写主站和备用地址，或直接粘贴节点配置文件链接（.json）或配置内容一键导入并授权。"
+        "message": "This extension comes with no built-in server addresses by default. Manually enter primary and mirror addresses below, or paste a node config URL (.json) or config content to import and authorize in one click."
     },
     "refreshServerStatus": {
-        "message": "刷新节点状态"
+        "message": "Refresh Node Status"
     },
     "checkServerStatus": {
-        "message": "检测"
+        "message": "Check"
     },
     "addAndCheckServer": {
-        "message": "添加并检测"
+        "message": "Add & Check"
     },
     "removeServer": {
-        "message": "移除"
+        "message": "Remove"
     },
     "mirrorServerAddressPlaceholder": {
-        "message": "输入镜像地址，例如 http://127.0.0.1:9876"
+        "message": "Enter mirror address, e.g. http://127.0.0.1:9876"
     },
     "serverNodeCount": {
-        "message": "$COUNT$ 个节点",
+        "message": "$COUNT$ nodes",
         "placeholders": {
             "count": {
                 "content": "$1"
@@ -717,37 +717,37 @@
         }
     },
     "serverNodeEmpty": {
-        "message": "尚未配置镜像站"
+        "message": "No mirror servers configured"
     },
     "serverAddressPlaceholder": {
-        "message": "输入主站服务器地址，例如 https://example.com"
+        "message": "Enter primary server address, e.g. https://example.com"
     },
     "serverNotConfigured": {
-        "message": "未配置"
+        "message": "Not configured"
     },
     "noServerConfiguredWarning": {
-        "message": "尚未配置片段服务器，点击前往设置页导入或填写"
+        "message": "No segment server configured yet. Click to go to Settings to import or enter one."
     },
     "serverImportPlaceholder": {
-        "message": "粘贴配置 JSON URL（如 https://.../servers.json）或直接粘贴地址/JSON"
+        "message": "Paste config JSON URL (e.g. https://.../servers.json) or paste address/JSON directly"
     },
     "serverImportAction": {
-        "message": "读取/导入"
+        "message": "Load / Import"
     },
     "serverImportApply": {
-        "message": "授权并应用"
+        "message": "Authorize & Apply"
     },
     "serverImportInvalid": {
-        "message": "无法识别服务器配置格式，请检查链接或地址是否有效"
+        "message": "Unrecognized server config format. Please check if the link or address is valid."
     },
     "serverImportFetchError": {
-        "message": "拉取远程配置文件失败，请检查网络、跨域权限或链接是否有效"
+        "message": "Failed to fetch remote config file. Please check your network, CORS permissions, or whether the URL is valid."
     },
     "serverImportSuccess": {
-        "message": "已导入服务器配置并申请访问权限"
+        "message": "Server config imported and access permission requested"
     },
     "serverImportPreviewSummary": {
-        "message": "即将导入 $COUNT$ 个节点：",
+        "message": "Ready to import $COUNT$ nodes:",
         "placeholders": {
             "count": {
                 "content": "$1"
@@ -755,37 +755,46 @@
         }
     },
     "communityServerPresetTitle": {
-        "message": "社区节点配置拉取"
+        "message": "Fetch Community Node Config"
     },
     "communityServerPresetDescription": {
-        "message": "从 nkbe.top 拉取公开节点配置并在确认授权后自动写入主站与备用地址。"
+        "message": "Fetch the public node config from nkbe.top and automatically populate primary and mirror addresses after authorization."
     },
     "fetchCommunityServerAction": {
-        "message": "从 nkbe.top 拉取节点配置"
+        "message": "Fetch Node Config from nkbe.top"
+    },
+    "languageSetting": {
+        "message": "Language"
+    },
+    "languageAuto": {
+        "message": "Follow browser"
+    },
+    "languageSettingDescription": {
+        "message": "Manually override the extension display language. The Options page reloads automatically; refresh open Bilibili tabs to apply."
     },
     "serverNodePreferred": {
-        "message": "主站"
+        "message": "Primary"
     },
     "serverNodeFallback": {
-        "message": "镜像"
+        "message": "Mirror"
     },
     "serverNodeAvailable": {
-        "message": "可用"
+        "message": "Available"
     },
     "serverNodeOpen": {
-        "message": "不可用"
+        "message": "Unavailable"
     },
     "serverNodeRecovering": {
-        "message": "等待探活"
+        "message": "Waiting for health check"
     },
     "serverNodeChecking": {
-        "message": "检测中"
+        "message": "Checking"
     },
     "serverNodeUnknown": {
-        "message": "状态未知"
+        "message": "Unknown status"
     },
     "serverNodeRetryAt": {
-        "message": "下次探活：$TIME$",
+        "message": "Next check: $TIME$",
         "placeholders": {
             "time": {
                 "content": "$1"
@@ -793,804 +802,804 @@
         }
     },
     "cacheManagement": {
-        "message": "缓存管理"
+        "message": "Cache Management"
     },
     "segmentResponseCache": {
-        "message": "视频片段缓存"
+        "message": "Segment Response Cache"
     },
     "videoLabelsCache": {
-        "message": "视频标签缓存"
+        "message": "Video Labels Cache"
     },
     "totalCacheSize": {
-        "message": "总缓存大小"
+        "message": "Total Cache Size"
     },
     "refreshCacheStats": {
-        "message": "刷新统计"
+        "message": "Refresh Stats"
     },
     "clearAllCache": {
-        "message": "清除所有缓存"
+        "message": "Clear All Cache"
     },
     "confirmClearAllCache": {
-        "message": "确定要清除所有缓存吗？此操作不可撤销。"
+        "message": "Are you sure you want to clear all cache? This action cannot be undone."
     },
     "clearAllCacheSuccess": {
-        "message": "所有缓存已成功清除"
+        "message": "All cache cleared successfully"
     },
     "clearAllCacheFailed": {
-        "message": "清除缓存失败"
+        "message": "Failed to clear cache"
     },
     "cacheManagementDescription": {
-        "message": "显示当前缓存使用情况。缓存可以加速视频加载，但会占用存储空间。"
+        "message": "Displays current cache usage. Caching speeds up video loading, but uses storage space."
     },
     "enableCache": {
-        "message": "启用缓存"
+        "message": "Enable Cache"
     },
     "enableCacheDescription": {
-        "message": "启用缓存可以提高视频片段和标签的加载速度。关闭时会清除所有已存储的缓存数据。"
+        "message": "Enabling cache speeds up loading of video segments and labels. Disabling it clears all stored cache data."
     },
     "cacheType": {
-        "message": "缓存类型"
+        "message": "Cache Type"
     },
     "cacheSize": {
-        "message": "缓存大小"
+        "message": "Cache Size"
     },
     "cacheEntries": {
-        "message": "缓存项数"
+        "message": "Cache Entries"
     },
     "dailyHits": {
-        "message": "今日缓存命中次数"
+        "message": "Daily Cache Hits"
     },
     "dailyDataRetrieved": {
-        "message": "今日缓存读取量"
+        "message": "Daily Data Retrieved"
     },
     "save": {
-        "message": "保存"
+        "message": "Save"
     },
     "reset": {
-        "message": "重置"
+        "message": "Reset"
     },
     "customAddressError": {
-        "message": "此地址格式不正确。请确保开头有 http:// 或 https:// ，结尾没有斜杠 / 。"
+        "message": "This address is not in the right format. Make sure it starts with http:// or https:// and has no trailing slash."
     },
     "areYouSureReset": {
-        "message": "您确定要重置吗？"
+        "message": "Are you sure you want to reset?"
     },
     "exportOptions": {
-        "message": "导入/导出所有选项"
+        "message": "Import/Export all options"
     },
     "exportOtherData": {
-        "message": "导入/导出所有其他数据"
+        "message": "Import/Export all other data"
     },
     "exportOptionsCopy": {
-        "message": "编辑/复制"
+        "message": "Edit/Copy"
     },
     "exportOptionsDownload": {
-        "message": "保存到文件"
+        "message": "Save to File"
     },
     "exportOptionsUpload": {
-        "message": "从文件加载"
+        "message": "Load from File"
     },
     "whatExportOptions": {
-        "message": "这是您所有设置的 JSON 格式。它包含了您的私人用户 ID ，所以您一定要谨慎的保管它。"
+        "message": "This is all your settings in JSON format. It includes your private user ID, so keep it safe."
     },
     "setOptions": {
-        "message": "设定选项"
+        "message": "Set Options"
     },
     "exportOptionsWarning": {
-        "message": "警告：更改选项是永久性的且可能破坏您安装的东西。您确定要这么做吗？请确保已备份旧文件以防万一。"
+        "message": "Warning: Changing options is permanent and may break your installation. Are you sure you want to do this? Make sure to back up your old file just in case."
     },
     "incorrectlyFormattedOptions": {
-        "message": "此 JSON 格式不正确。您的选项尚未更改。"
+        "message": "This JSON is not formatted properly. Your options have not been changed."
     },
     "confirmNoticeTitle": {
-        "message": "提交片段"
+        "message": "Submit segment"
     },
     "submit": {
-        "message": "提交"
+        "message": "Submit"
     },
     "cancel": {
-        "message": "取消"
+        "message": "Cancel"
     },
     "delete": {
-        "message": "删除"
+        "message": "Delete"
     },
     "preview": {
-        "message": "预览"
+        "message": "Preview"
     },
     "unsubmitted": {
-        "message": "未提交"
+        "message": "Unsubmitted"
     },
     "inspect": {
-        "message": "片段开头"
+        "message": "Inspect"
     },
     "edit": {
-        "message": "编辑"
+        "message": "Edit"
     },
     "copyDebugInformation": {
-        "message": "复制调试信息到剪贴板"
+        "message": "Copy Debug Information to Clipboard"
     },
     "copyDebugInformationFailed": {
-        "message": "复制到剪贴板失败"
+        "message": "Failed to copy to clipboard"
     },
     "copyDebugInformationOptions": {
-        "message": "复制信息到剪贴板，在提交错误时提供给开发者。 敏感信息如：您的用户ID、UP主白名单和自定义服务器地址等已被删除。然而，它仍然包含诸如您的useragent ，浏览器，操作系统和插件版本号等信息。 "
+        "message": "Copies information to the clipboard to provide to a developer when filing a bug. Sensitive information such as your user ID, whitelisted channels, and custom server address has been removed. However, it still contains information such as your useragent, browser, operating system, and extension version number."
     },
     "copyDebugInformationComplete": {
-        "message": "调试信息已复制到剪切板中。 您可以随意移除任何您不想分享的信息。请将其另存为 .txt 文件或粘贴到错误报告中。"
+        "message": "Debug information has been copied to the clipboard. Feel free to remove any information you prefer not to share. Save this as a .txt file or paste it into your bug report."
     },
     "keyAlreadyUsed": {
-        "message": "此快捷键已绑定到另一个动作。请选择其他快捷键。"
+        "message": "This keybind is already bound to another action. Please choose a different keybind."
     },
     "to": {
-        "message": "到",
+        "message": "to",
         "description": "Used between segments. Example: 1:20 to 1:30"
     },
     "CopiedExclamation": {
-        "message": "复制成功！",
+        "message": "Copied!",
         "description": "Used after something has been copied to the clipboard. Example: 'Copied!'"
     },
     "generic_guideline1": {
-        "message": "包括衔接转场"
+        "message": "Include transition animations"
     },
     "generic_guideline2": {
-        "message": "跳过后的视频仍然流畅，就好像跳过的片段不存在一样"
+        "message": "The video should flow smoothly after skipping, as if the skipped segment wasn't there"
     },
     "category_sponsor": {
-        "message": "赞助/恰饭"
+        "message": "Sponsor"
     },
     "category_sponsor_description": {
-        "message": "付费推广、推荐和直接广告。不是自我推广或免费提及他们喜欢的商品/创作者/网站/产品。"
+        "message": "Paid promotion, paid referrals, and direct advertisements. Not for self-promotion or free shoutouts to causes/creators/websites/products they like."
     },
     "category_sponsor_guideline1": {
-        "message": "付费推广"
+        "message": "Paid promotion"
     },
     "category_sponsor_guideline2": {
-        "message": "捐款或自制周边不属于此项"
+        "message": "Donations or creator merch do not belong here"
     },
     "category_selfpromo": {
-        "message": "无偿/自我推广"
+        "message": "Unpaid/Self Promotion"
     },
     "category_selfpromo_description": {
-        "message": "类似于 “赞助广告” ，但无报酬或是自我推广。包括有关商品、捐赠的部分或合作者的信息。"
+        "message": "Similar to \"Sponsor\", except for unpaid or self promotion. This includes sections about merchandise, donations, or information about who they collaborated with."
     },
     "category_selfpromo_guideline1": {
-        "message": "捐赠、会员和自制周边"
+        "message": "Donations, memberships, and creator merch"
     },
     "category_selfpromo_guideline2": {
-        "message": "与视频无关的免费推广"
+        "message": "Unpaid promotion unrelated to the video"
     },
     "category_selfpromo_guideline3": {
-        "message": "不是公司设计的产品和周边"
+        "message": "Not products or merch designed by another company"
     },
     "category_exclusive_access": {
-        "message": "独家访问/抢先体验"
+        "message": "Exclusive Access"
     },
     "category_exclusive_access_description": {
-        "message": "仅用于对整个视频进行标记。适用于展示UP主免费或获得补贴后使用的产品、服务或场地的视频。"
+        "message": "Used to label an entire video only. Used when the creator showcases a product, service, or location they received free or subsidized access to."
     },
     "category_exclusive_access_pill": {
-        "message": "此视频展示了UP主免费或获得补贴后使用的产品或者服务，包括软广、产品推广或者品牌推广",
+        "message": "This video showcases a product or service the creator received free or subsidized access to, including soft ads, product promotion, or brand promotion",
         "description": "此类别的简短描述"
     },
     "category_exclusive_access_guideline1": {
-        "message": "整个视频都在展示免费或获得补贴后使用的内容"
+        "message": "The entire video showcases content received with free or subsidized access"
     },
     "category_interaction": {
-        "message": "三连/互动提醒"
+        "message": "Interaction Reminder"
     },
     "category_interaction_description": {
-        "message": "视频中间简短提醒观众来一键三连或关注。 如果片段较长，或是有具体内容，则应分类为自我推广。"
+        "message": "When there is a short reminder to like, coin, favorite, or follow in the middle of content. If it is long or about something specific, it should be under self promotion instead."
     },
     "category_interaction_guideline1": {
-        "message": "短暂提醒要点赞、投币或关注"
+        "message": "Short reminder to like, coin, or follow"
     },
     "category_interaction_guideline2": {
-        "message": "包括间接提醒评论和弹幕"
+        "message": "Includes indirect reminders to comment or send danmaku"
     },
     "category_interaction_guideline3": {
-        "message": "不应包含有意义的内容"
+        "message": "Should not contain meaningful content"
     },
     "category_interaction_short": {
-        "message": "三连提醒"
+        "message": "Interaction Reminder"
     },
     "category_intro": {
-        "message": "过场/开场动画"
+        "message": "Intermission/Intro Animation"
     },
     "category_intro_description": {
-        "message": "没有实际内容的间隔片段。可以是暂停、静态帧或重复动画。不适用于包含内容的过场。"
+        "message": "An interval without actual content. Could be a pause, static frame, or repeating animation. This should not be used for transitions containing information."
     },
     "category_intro_short": {
-        "message": "开场动画"
+        "message": "Intro"
     },
     "category_intro_guideline1": {
-        "message": "不包含任何有意义的内容"
+        "message": "Does not contain any meaningful content"
     },
     "category_intro_guideline2": {
-        "message": "不包括含有内容的转场"
+        "message": "Does not include transitions with content"
     },
     "category_outro": {
-        "message": "鸣谢/结束画面"
+        "message": "Endcards/Credits"
     },
     "category_outro_description": {
-        "message": "致谢画面或片尾画面。不包含内容的结尾。"
+        "message": "Credits or when the endcards appear. Not for conclusions with information."
     },
     "category_outro_guideline1": {
-        "message": "不应包含有意义的内容，即使致谢或片尾已经出现。"
+        "message": "Should not contain meaningful content, even if credits or endcards have already appeared."
     },
     "category_preview": {
-        "message": "回顾/概要",
+        "message": "Preview/Recap",
         "description": "https://en.wikipedia.org/wiki/Narrative_hook"
     },
     "category_preview_description": {
-        "message": "展示此视频或同系列视频将出现的画面集锦，片段中所有内容都将在之后的正片中再次出现。"
+        "message": "Collection of clips that show what is coming up in this video or other videos in a series where all information is repeated later in the video."
     },
     "category_preview_guideline1": {
-        "message": "视频中稍后会出现的片段"
+        "message": "Clips that appear later in the video"
     },
     "category_preview_guideline2": {
-        "message": "往期视频的回顾总结"
+        "message": "Recap of previous videos"
     },
     "category_preview_guideline3": {
-        "message": "不含有新内容"
+        "message": "Contains no new information"
     },
     "category_filler": {
-        "message": "离题闲聊/玩笑"
+        "message": "Filler Tangent/Jokes"
     },
     "category_filler_description": {
-        "message": "仅作为填充内容或增添趣味而添加的离题片段，这些内容对理解视频的主要内容并非必需。这不包括提供背景信息或上下文的片段。这是一个非常激进的分类，适用于当你不想看'娱乐性'内容的时候。"
+        "message": "Tangential scenes added only for filler or humor that are not required to understand the main content of the video. This should not include segments providing background or context. This is an aggressive category intended for when you don't want to see 'entertainment' content."
     },
     "category_filler_short": {
-        "message": "离题"
+        "message": "Filler"
     },
     "category_filler_guideline1": {
-        "message": "拖时间/无意义笑话等离题片段"
+        "message": "Time-wasting tangents or pointless jokes"
     },
     "category_filler_guideline2": {
-        "message": "分心、花絮、重播"
+        "message": "Distractions, bloopers, replays"
     },
     "category_filler_guideline3": {
-        "message": "不需要理解主题的片段"
+        "message": "Segments not needed to understand the topic"
     },
     "category_music_offtopic": {
-        "message": "音乐:非音乐部分"
+        "message": "Music: Non-Music Section"
     },
     "category_music_offtopic_description": {
-        "message": "仅用于音乐视频。此分类只能用于音乐视频中未包括于其他分类的部分。"
+        "message": "Only for use in music videos. This only should be used for sections of music videos that aren't already covered by another category."
     },
     "category_music_offtopic_short": {
-        "message": "非音乐"
+        "message": "Non-Music"
     },
     "category_music_offtopic_guideline1": {
-        "message": "不在官方版本中的部分"
+        "message": "Sections not in the official release"
     },
     "category_music_offtopic_guideline2": {
-        "message": "现场表演中的非音乐片段"
+        "message": "Non-music parts of live performances"
     },
     "category_poi_highlight": {
-        "message": "精彩时刻/重点"
+        "message": "Highlight"
     },
     "category_poi_highlight_description": {
-        "message": "大部分人都在寻找的空降时间。类似于“封面在12:34”的评论。"
+        "message": "A part of the video that most people are looking for. Similar to comments like \"Thumbnail is at 12:34\"."
     },
     "category_poi_highlight_guideline1": {
-        "message": "大部分人想看的片段"
+        "message": "The part most people want to see"
     },
     "category_poi_highlight_guideline2": {
-        "message": "可以帮助略过之前的内容"
+        "message": "Helps skip past earlier content"
     },
     "category_poi_highlight_guideline3": {
-        "message": "可以跳到标题或封面"
+        "message": "Can jump to the title or thumbnail moment"
     },
     "category_padding": {
-        "message": "填充内容/前黑/后黑"
+        "message": "Padding / Black Screen"
     },
     "category_padding_description": {
-        "message": "搬运视频片头片尾的纯粹填充内容，如黑屏或无关画面，与视频主体内容无实际意义和关联。"
+        "message": "Purely filler content at the start or end of re-uploaded videos, such as black screens or unrelated footage with no relevance to the main video."
     },
     "category_padding_short": {
-        "message": "填充内容"
+        "message": "Padding"
     },
     "category_padding_guideline1": {
-        "message": "视频开头或结尾的黑屏或无意义内容"
+        "message": "Black screens or meaningless footage at the start or end of a video"
     },
     "category_padding_guideline2": {
-        "message": "搬运视频中与内容无关的填充画面"
+        "message": "Unrelated filler footage in re-uploaded videos"
     },
     "category_livestream_messages": {
-        "message": "直播：捐赠/消息阅读"
+        "message": "Livestream: Donations/Message Reading"
     },
     "category_livestream_messages_short": {
-        "message": "阅读消息"
+        "message": "Message Reading"
     },
     "autoSkip": {
-        "message": "自动跳过"
+        "message": "Auto Skip"
     },
     "manualSkip": {
-        "message": "手动跳过"
+        "message": "Manual Skip"
     },
     "showOverlay": {
-        "message": "在进度条中显示"
+        "message": "Show in Seek Bar"
     },
     "disable": {
-        "message": "禁用"
+        "message": "Disable"
     },
     "autoSkip_POI": {
-        "message": "自动跳至位置"
+        "message": "Auto Skip to Point"
     },
     "manualSkip_POI": {
-        "message": "视频加载时询问"
+        "message": "Ask on Video Load"
     },
     "showOverlay_POI": {
-        "message": "在进度条中显示"
+        "message": "Show in Seek Bar"
     },
     "showOverlay_full": {
-        "message": "显示标签"
+        "message": "Show Label"
     },
     "autoSkipOnMusicVideos": {
-        "message": "自动跳过所有音乐视频中的非音乐片段"
+        "message": "Auto-skip non-music segments on all music videos"
     },
     "clickableTimeDanmaku": {
-        "message": "点击弹幕跳转到对应时间"
+        "message": "Click timestamp danmaku to jump to time"
     },
     "danmakuSkip": {
-        "message": "匹配弹幕时间显示空降提示"
+        "message": "Show skip prompt when matching timestamp danmaku"
     },
     "autoSkipDanmakuSkip": {
-        "message": "匹配成功后自动跳过"
+        "message": "Auto-skip on match"
     },
     "menuDanmakuSkip": {
-        "message": "匹配成功后打开提交窗口"
+        "message": "Open submission popup on match"
     },
     "checkTimeDanmakuSkip": {
-        "message": "检查片段附近是否已有上传的跳过信息，已有则不触发此功能"
+        "message": "Check if an existing segment is nearby and do not trigger if found"
     },
     "danmakuOffsetMatchingRegexPattern": {
-        "message": "时间偏移匹配正则: "
+        "message": "Time offset matching regex: "
     },
     "danmakuOffsetRegexPatternPlaceholder": {
-        "message": "能匹配时间偏移指令的正则表达式"
+        "message": "Regex matching time offset commands"
     },
     "danmakuOffsetRegexTitle": {
-        "message": "请输入一个匹配时间偏移指令的正则表达式。如果不清楚如何写正则表达式，请勿修改此项"
+        "message": "Enter a regular expression matching time offset commands. Do not change this if you are unsure how regex works."
     },
     "danmakuOffsetRegexPatternDescription": {
-        "message": "时间偏移匹配类似“向右12下”“右方向34次”等格式的弹幕，并以此计算空降时间。"
+        "message": "Matches danmaku containing relative skip-forward instructions (e.g., pressing the right arrow N times) to calculate the skip target time."
     },
     "muteSegments": {
-        "message": "允许片段静音而不是跳过"
+        "message": "Allow muting segments instead of skipping"
     },
     "fullVideoSegments": {
-        "message": "当整个视频都是某一类别时显示图标",
+        "message": "Show category pill when an entire video is a category",
         "description": "Referring to the category pill that is now shown on videos that are entirely sponsor or entirely selfpromo"
     },
     "fullVideoLabelsOnThumbnailsMode": {
-        "message": "当整个视频都是某一类别时，在视频卡片上 ",
+        "message": "When an entire video is a category, on video thumbnails ",
         "description": "Referring to the category pill that is shown on videos that are entirely sponsor or entirely selfpromo on recommended videos, in searches or on the homepage."
     },
     "fullVideoLabelsOnThumbnailsMode0": {
-        "message": "无操作"
+        "message": "Do nothing"
     },
     "fullVideoLabelsOnThumbnailsMode1": {
-        "message": "显示标签"
+        "message": "Show label"
     },
     "fullVideoLabelsOnThumbnailsMode2": {
-        "message": "隐藏此视频卡片 - 不推荐"
+        "message": "Hide video card - Not recommended"
     },
     "fullVideoLabelsOnThumbnailsMode2_Warning": {
-        "message": "这会隐藏大量视频卡片，包括你想看的内容，同时还会影响排版, 请谨慎使用此选项。\n被隐藏的视频不会有任何标记，且无法手动查看。\n更推荐启用“模糊此视频卡片 - 鼠标悬浮可查看内容”。"
+        "message": "This will hide many video cards, including ones you may want to watch, and may affect page layout. Use this option with caution.\nHidden videos have no indicator and cannot be viewed manually.\n\"Blur video card - Reveal on hover\" is recommended instead."
     },
     "fullVideoLabelsOnThumbnailsMode3": {
-        "message": "模糊此视频卡片 - 鼠标悬浮可查看内容"
+        "message": "Blur video card - Reveal on hover"
     },
     "fullVideoLabelsOnThumbnailsMode4": {
-        "message": "模糊此视频卡片"
+        "message": "Blur video card"
     },
     "fullVideoLabelsOnThumbnailsMode5": {
-        "message": "遮挡此视频卡片 - 不推荐"
+        "message": "Cover video card - Not recommended"
     },
     "fullVideoBlock": {
         "message": ""
     },
     "previewColor": {
-        "message": "未提交颜色",
+        "message": "Unsubmitted Color",
         "description": "Referring to submissions that have not been sent to the server yet."
     },
     "seekBarColor": {
-        "message": "进度条颜色"
+        "message": "Seek Bar Color"
     },
     "category": {
-        "message": "类别"
+        "message": "Category"
     },
     "skipOption": {
-        "message": "跳过选项",
+        "message": "Skip Option",
         "description": "Used on the options page to describe the ways to skip the segment (auto skip, manual, etc.)"
     },
     "enableTestingServer": {
-        "message": "启用Beta测试服务器"
+        "message": "Enable Beta Testing Server"
     },
     "whatEnableTestingServer": {
-        "message": "您的提交和投票将不会计入主服务器。它只被用于测试。"
+        "message": "Your submissions and votes will not count toward the main server. This is only for testing."
     },
     "testingServerWarning": {
-        "message": "当连接到测试服务器时，所有的提交和投票将不会计入主服务器。当您想要进行真实提交时，请确保禁用了此选项。"
+        "message": "While connected to the testing server, all submissions and votes will not count toward the main server. Make sure to disable this when making real submissions."
     },
     "bracketNow": {
-        "message": "[设为当前]"
+        "message": "[Now]"
     },
     "moreCategories": {
-        "message": "更多类别"
+        "message": "More Categories"
     },
     "chooseACategory": {
-        "message": "选择类别"
+        "message": "Choose a category"
     },
     "enableThisCategoryFirst": {
-        "message": "要提交“{0}”类别的片段，您必须在选项中启用此类别。现在将重定向到选项。",
+        "message": "To submit segments of the category \"{0}\", you must enable it in the options. Redirecting to options now.",
         "description": "Used when submitting segments to only let them select a certain category if they have it enabled in the options."
     },
     "poiOnlyOneSegment": {
-        "message": "警告：此类型的片段一次最多只能使用一个。提交多个片段将随机显示。"
+        "message": "Warning: Only one segment of this type can be used at a time. Submitting multiple will display one at random."
     },
     "youMustSelectACategory": {
-        "message": "您必须为所有您要提交的片段选择类别！"
+        "message": "You must select a category for all segments you are submitting!"
     },
     "bracketStart": {
-        "message": "[视频开始]"
+        "message": "[Start]"
     },
     "bracketEnd": {
-        "message": "[视频结尾]"
+        "message": "[End]"
     },
     "End": {
-        "message": "片段结尾",
+        "message": "End",
         "description": "Button that skips to the end of a segment"
     },
     "hiddenDueToDownvote": {
-        "message": "隐藏：差评"
+        "message": "Hidden: downvoted"
     },
     "hiddenDueToDuration": {
-        "message": "隐藏：过短"
+        "message": "Hidden: too short"
     },
     "manuallyHidden": {
-        "message": "手动隐藏"
+        "message": "Manually hidden"
     },
     "channelDataNotFound": {
-        "message": "未检测到UP主ID。如果您正在使用嵌入式视频播放器，请到网站观看。也可能是网站更改了页面布局，如果您认为是此问题，请在此评论：",
+        "message": "Creator ID not detected. If you are using an embedded player, please watch on the main site. The site may also have changed its layout; if you think this is the issue, please comment here:",
         "description": "This error appears in an alert when they try to whitelist a channel and the extension is unable to determine what channel they are looking at."
     },
     "invidiousPermissionRefresh": {
-        "message": "浏览器已撤销在 Invidious 及其他第三方网站运行所需的权限。请点击下方按钮重新激活权限。"
+        "message": "Your browser has revoked the permissions required to run on Invidious and other third-party sites. Click the button below to reactivate permissions."
     },
     "acceptPermission": {
-        "message": "接受权限"
+        "message": "Accept Permission"
     },
     "permissionRequestSuccess": {
-        "message": "权限请求成功！"
+        "message": "Permission granted successfully!"
     },
     "permissionRequestFailed": {
-        "message": "权限请求失败，您是否点击拒绝？"
+        "message": "Permission request failed. Did you click deny?"
     },
     "forceChannelCheck": {
-        "message": "跳过前强制进行频道检查"
+        "message": "Force channel check before skipping"
     },
     "whatForceChannelCheck": {
-        "message": "默认情况下，即使还未检测出当前是什么频道，也会立即跳过片段。因此，在白名单中UP的视频，一些在开头的片段也可能被跳过。启用此选项将防止这种情况，但所有的跳过将会产生轻微的延迟，因为获取频道 ID 需要一点时间。如果您的网速很快，那延迟可能非常短。"
+        "message": "By default, segments are skipped immediately even before the channel is identified, so intro segments on whitelisted creators' videos might still be skipped. Enabling this prevents that, but adds a slight delay to all skips while fetching the channel ID. With a fast connection, this delay is barely noticeable."
     },
     "forceChannelCheckPopup": {
-        "message": "请考虑启用“跳过前强制进行频道检查”"
+        "message": "Please consider enabling \"Force channel check before skipping\""
     },
     "enableSpeedUp": {
-        "message": "将跳过替换为倍速快进"
+        "message": "Speed up instead of skipping"
     },
     "whatEnableSpeedUp": {
-        "message": "启用后，自动跳过的片段将不会被直接跳过，而是以设定的倍速快速播放。快进过程中可照常观看内容，适合不想完全错过但希望快速略过的场景。"
+        "message": "When enabled, auto-skipped segments are played at the configured speed instead of being skipped immediately, allowing you to skim through them without missing anything."
     },
     "speedUpPlaybackRate": {
-        "message": "快进倍速"
+        "message": "Speed-up Playback Rate"
     },
     "speedUpPlaybackRateDescription": {
-        "message": "设置快进时的播放倍速，范围 2x ~ 16x。例如 3x 表示以 3 倍速播放广告片段，结束后自动恢复原速。当前播放倍速与设置倍速相同时改为叠加快进（如当前 2x、设置 2x，则以 4x 快进）。拖动进度条或手动调整倍速会立即退出快进状态。"
+        "message": "Sets the playback speed for fast-forwarding segments (2x–16x). For example, 3x plays sponsor segments at 3x speed and restores normal speed afterward. If your current speed matches the configured rate, it multiplies (e.g., 2x current + 2x setting = 4x). Seeking or manually changing playback speed exits fast-forward immediately."
     },
     "downvoteDescription": {
-        "message": "不正确/错误的时间"
+        "message": "Incorrect/Wrong Time"
     },
     "incorrectVote": {
-        "message": "不正确"
+        "message": "Incorrect"
     },
     "harmfulVote": {
-        "message": "有害的",
+        "message": "Harmful",
         "description": "Used for chapter segments when the text is harmful/offensive to remove it faster"
     },
     "incorrectCategory": {
-        "message": "更改类别"
+        "message": "Change Category"
     },
     "nonMusicCategoryOnMusic": {
-        "message": "此视频的分类为音乐。 您确定其中包含赞助商广告吗？如果这是“非音乐片段”，请打开扩展选项并启用此类别。 之后，您可以以“非音乐”而不是赞助商广告类别提交此片段。如果您不太明白，请阅读指南。"
+        "message": "This video is categorized as Music. Are you sure it has a sponsor? If this is a \"Non-Music Section\", open the extension options and enable that category. You can then submit it as \"Non-Music\" instead of Sponsor. Please read the guidelines if you are unsure."
     },
     "multipleSegments": {
-        "message": "多个片段"
+        "message": "Multiple segments"
     },
     "guidelines": {
-        "message": "指南"
+        "message": "Guidelines"
     },
     "readTheGuidelines": {
-        "message": "阅读指南！！",
+        "message": "Read the guidelines!!",
         "description": "Show the first time they submit or if they are \"high risk\""
     },
     "skipFrameShortcutPopupLine1": {
-        "message": "无法精准定位？可以尝试使用 “,” 和 “.” 按键跳到上一帧或者下一帧！试试吧~"
+        "message": "Trouble lining it up? Try using \",\" and \".\" to jump to the previous or next frame!"
     },
     "skipFrameShortcutPopupLine2": {
-        "message": "（快捷键只有在打开弹窗时可用，按键绑定可以在{0}中修改）"
+        "message": "(Shortcuts only work while the popup is open; keybinds can be changed on the {0})"
     },
     "optionsPage": {
-        "message": "选项页面"
+        "message": "Options Page"
     },
     "categoryUpdate1": {
-        "message": "类别在这里！"
+        "message": "Categories are here!"
     },
     "categoryUpdate2": {
-        "message": "开启选项以跳过开头、结尾和商业等内容。"
+        "message": "Open options to skip intros, outros, sponsors, and more."
     },
     "help": {
-        "message": "帮助"
+        "message": "Help"
     },
     "GotIt": {
-        "message": "明白了",
+        "message": "Got it",
         "description": "Used as the button to dismiss a tooltip"
     },
     "fullVideoTooltipWarning": {
-        "message": "片段过长。如果整个视频都是关于同一个主题，请将“跳过”改成“整个视频”标签。查看指南了解详情。"
+        "message": "This segment is very long. If the entire video is about this topic, change the action from \"Skip\" to \"Full Video\". Check the guidelines for details."
     },
     "categoryPillTitleText": {
-        "message": "整个视频都被标记为此分类且内容过于紧凑，无法分开。"
+        "message": "This entire video is marked as this category and cannot be split into separate segments."
     },
     "chapterNameTooltipWarning": {
-        "message": "提交的章节名称与现有类别名称相似。如果已经存在分类，您应该优先使用它。"
+        "message": "The submitted chapter name is similar to an existing category. If a matching category exists, please use it instead."
     },
     "experimentOptOut": {
-        "message": "关闭所有实验性功能",
+        "message": "Opt out of all experiments",
         "description": "This is used in a popup about a new experiment to get a list of unlisted videos to back up since all unlisted videos uploaded before 2017 will be set to private."
     },
     "hideForever": {
-        "message": "永远隐藏"
+        "message": "Hide forever"
     },
     "warningChatInfo": {
-        "message": "我们注意到你犯了一些常见错误。我们非常赞赏你迄今所做的工作，但我们努力追求完美，所以即使是非常小的错误，也需要重视:)"
+        "message": "We've noticed some common mistakes in your submissions. We really appreciate your contributions so far, but we strive for accuracy, so even small mistakes matter :)"
     },
     "questionButton": {
-        "message": "我有疑问"
+        "message": "I have a question"
     },
     "askAQuestion": {
-        "message": "提问"
+        "message": "Ask a question"
     },
     "warningConfirmButton": {
-        "message": "我理解原因"
+        "message": "I understand"
     },
     "warningError": {
-        "message": "尝试确认警告时发生错误："
+        "message": "Error confirming warning:"
     },
     "deArrowMessageReceived": {
-        "message": "您收到了来自版主的提示"
+        "message": "You received a message from a moderator"
     },
     "darkModeOptionsPage": {
-        "message": "选项页面深色模式"
+        "message": "Dark Mode Options Page"
     },
     "LearnMore": {
-        "message": "了解详情"
+        "message": "Learn More"
     },
     "FullDetails": {
-        "message": "全部细节"
+        "message": "Full Details"
     },
     "CopyDownvoteButtonInfo": {
-        "message": "差评并创建本地副本供您再次提交"
+        "message": "Downvote and create a local copy for resubmission"
     },
     "OpenCategoryWikiPage": {
-        "message": "打开此类别的百科页面。"
+        "message": "Open the wiki page for this category."
     },
     "CopyAndDownvote": {
-        "message": "复制并差评"
+        "message": "Copy and Downvote"
     },
     "ContinueVoting": {
-        "message": "继续投票"
+        "message": "Continue Voting"
     },
     "ChangeCategoryTooltip": {
-        "message": "这会立即应用到您所有的片段"
+        "message": "This will immediately apply to all of your segments"
     },
     "downvote": {
-        "message": "点踩"
+        "message": "Downvote"
     },
     "upvote": {
-        "message": "点赞"
+        "message": "Upvote"
     },
     "hideSegment": {
-        "message": "隐藏片段"
+        "message": "Hide Segment"
     },
     "skipSegment": {
-        "message": "跳过片段"
+        "message": "Skip Segment"
     },
     "playChapter": {
-        "message": "播放章节"
+        "message": "Play Chapter"
     },
     "SponsorTimeEditScrollNewFeature": {
-        "message": "将鼠标悬停在编辑框上，操作鼠标滚轮可以快速调整时间。包含 Ctrl 和 Shift 的组合快捷键可以微调时间。"
+        "message": "Hover over an edit box and scroll the mouse wheel to quickly adjust the time. Hold Ctrl or Shift for finer adjustments."
     },
     "categoryPillNewFeature": {
-        "message": "新功能！知道视频是否完全是赞助广告或自我推广"
+        "message": "New! Know when a video is entirely a sponsor or self-promotion"
     },
     "yearAbbreviation": {
-        "message": "年",
+        "message": "y",
         "description": "100y"
     },
     "dayAbbreviation": {
-        "message": "天",
+        "message": "d",
         "description": "100d"
     },
     "hourAbbreviation": {
-        "message": "小时",
+        "message": "h",
         "description": "100h"
     },
     "optionsTabBehavior": {
-        "message": "行为",
+        "message": "Behavior",
         "description": "Appears in Options as a tab header for options related to categories and skipping behavior. To fit inside the button, it should not be longer than ~20-25 characters (depending on their width)."
     },
     "optionsTabInterface": {
-        "message": "界面",
+        "message": "Interface",
         "description": "Appears in Options as a tab header for options related to GUI and sounds. To fit inside the button, it should not be longer than ~20-25 characters (depending on their width)."
     },
     "optionsTabKeyBinds": {
-        "message": "快捷键",
+        "message": "Keybinds",
         "description": "Appears in Options as a tab header for keybinds. To fit inside the button, it should not be longer than ~20-25 characters (depending on their width)."
     },
     "optionsTabBackup": {
-        "message": "备份/恢复",
+        "message": "Backup/Restore",
         "description": "Appears in Options as a tab header for options related to saving/restoring your settings. To fit inside the button, it should not be longer than ~20-25 characters (depending on their width)."
     },
     "optionsTabAdvanced": {
-        "message": "其他",
+        "message": "Advanced",
         "description": "Appears in Options as a tab header for advanced/niche options. To fit inside the button, it should not be longer than ~20-25 characters (depending on their width)."
     },
     "optionsTabExperiment": {
-        "message": "实验功能"
+        "message": "Experiments"
     },
     "noticeCollapseLabel": {
-        "message": "折叠提醒"
+        "message": "Collapse Notice"
     },
     "noticeCollapseNever": {
-        "message": "不折叠"
+        "message": "Never"
     },
     "noticeFadeLabel": {
-        "message": "半透明提醒"
+        "message": "Fade Notice"
     },
     "noticeFadeNever": {
-        "message": "不透明"
+        "message": "Never"
     },
     "noticeAppearanceHandled": {
-        "message": "仅跳过或静音后"
+        "message": "Only after skip or mute"
     },
     "noticeAppearanceAll": {
-        "message": "所有提醒"
+        "message": "All notices"
     },
     "noticeVisibilityLabel": {
-        "message": "空降提醒外观",
+        "message": "Skip Notice Appearance",
         "description": "Option label"
     },
     "unbind": {
-        "message": "解除绑定",
+        "message": "Unbind",
         "description": "Unbind keyboard shortcut"
     },
     "notSet": {
-        "message": "未设置"
+        "message": "Not Set"
     },
     "change": {
-        "message": "更改"
+        "message": "Change"
     },
     "bilibiliKeybindWarning": {
-        "message": "这是网站内置的快捷方式。您确定要使用吗？"
+        "message": "This is a built-in website shortcut. Are you sure you want to use it?"
     },
     "betaServerWarning": {
-        "message": "测试服务器已启用！"
+        "message": "Beta server is enabled!"
     },
     "openOptionsPage": {
-        "message": "打开选项页面"
+        "message": "Open Options Page"
     },
     "resetToDefault": {
-        "message": "重置所有设置"
+        "message": "Reset All Settings"
     },
     "confirmResetToDefault": {
-        "message": "您确定要将所有设置重置为默认值吗？此操作无法撤销。"
+        "message": "Are you sure you want to reset all settings to default? This action cannot be undone."
     },
     "exportSegments": {
-        "message": "导出片段"
+        "message": "Export Segments"
     },
     "importSegments": {
-        "message": "导入片段"
+        "message": "Import Segments"
     },
     "Import": {
-        "message": "导入",
+        "message": "Import",
         "description": "Button to initiate importing segments. Appears under the textbox where they paste in the data"
     },
     "disclaimer": {
-        "message": "所有片段均由用户提交，由用户投票排序"
+        "message": "All segments are user-submitted and ranked by user votes"
     },
     "hideNewFeatureUpdates": {
-        "message": "隐藏新功能提示"
+        "message": "Hide new feature notifications"
     },
     "unsubmittedSegmentCounts": {
-        "message": "您在 {1} 中有 {0}",
+        "message": "You currently have {0} on {1}",
         "description": "Example: You currently have 12 unsubmitted segments on 5 videos"
     },
     "unsubmittedSegmentCountsZero": {
-        "message": "您目前没有未提交的片段",
+        "message": "You currently have no unsubmitted segments",
         "description": "Replaces 'unsubmittedSegmentCounts' string when there are no unsubmitted segments"
     },
     "unsubmittedSegmentsSingular": {
-        "message": "未提交的片段",
+        "message": "unsubmitted segment",
         "description": "Example: You currently have 1 *unsubmitted segment* on 1 video"
     },
     "unsubmittedSegmentsPlural": {
-        "message": "未提交的片段",
+        "message": "unsubmitted segments",
         "description": "Example: You currently have 12 *unsubmitted segments* on 5 videos"
     },
     "videosSingular": {
-        "message": "视频",
+        "message": "video",
         "description": "Example: You currently have 3 unsubmitted segments on 1 *video*"
     },
     "videosPlural": {
-        "message": "视频",
+        "message": "videos",
         "description": "Example: You currently have 12 unsubmitted segments on 5 *videos*"
     },
     "clearUnsubmittedSegments": {
-        "message": "清除所有片段",
+        "message": "Clear All Segments",
         "description": "Label for a button in settings"
     },
     "clearUnsubmittedSegmentsConfirm": {
-        "message": "您确定要清除所有未提交的片段吗？",
+        "message": "Are you sure you want to clear all unsubmitted segments?",
         "description": "Confirmation message for the Clear unsubmitted segments button"
     },
     "showUnsubmittedSegments": {
-        "message": "显示片段",
+        "message": "Show Segments",
         "description": "Show/hide button for the unsubmitted segments list"
     },
     "hideUnsubmittedSegments": {
-        "message": "隐藏片段",
+        "message": "Hide Segments",
         "description": "Show/hide button for the unsubmitted segments list"
     },
     "videoID": {
-        "message": "视频ID",
+        "message": "Video ID",
         "description": "Header of the unsubmitted segments list"
     },
     "segmentCount": {
-        "message": "片段数",
+        "message": "Segment Count",
         "description": "Header of the unsubmitted segments list"
     },
     "actions": {
-        "message": "操作",
+        "message": "Actions",
         "description": "Header of the unsubmitted segments list"
     },
     "exportSegmentsAsURL": {
-        "message": "分享链接"
+        "message": "Share Link"
     },
     "segmentFetchFailureWarning": {
-        "message": "警告：服务器未响应。片段可能已提交，只是由于服务器问题您未收到回应。"
+        "message": "Warning: The server did not respond. Your segment may have been submitted, even though no response was received due to a server issue."
     },
     "allowScrollingToEdit": {
-        "message": "允许滚轮编辑时间"
+        "message": "Allow mouse wheel to edit time"
     },
     "showPreviewYoutubeButton": {
-        "message": "搬运视频区域显示“预览YouTube视频”按钮"
+        "message": "Show \"Preview YouTube Video\" button in reposted video section"
     },
     "showPortVideoButton": {
-        "message": "显示绑定搬运视频按钮"
+        "message": "Show \"Bind Reposted Video\" button"
     },
     "NoticeTimeAfterSkip": {
-        "message": "{seconds}秒",
+        "message": "{seconds}s",
         "description": "This is used on the popup to show how much time left. It will look like \"5s\". The word {seconds} will be replaced, so keep it here. Translations should only change the \"s\""
     },
     "FillerWarning": {
-        "message": "警告：这是一个非常激进的分类。 您很可能会需要取消跳过某些内容，或者有时候需要禁用它。 请注意，许多视频的跳过率超过50%甚至更多！ 但是请记住，在提交时仍需遵守特定的指导原则。",
+        "message": "Warning: This is a very aggressive category. You may frequently need to unskip some content or disable it at times. Note that many videos may have over 50% skipped! Please remember to still follow the specific submission guidelines.",
         "description": "Warning that appears when enabling the filler tangent category"
     },
     "cleanPopup": {
-        "message": "简化弹出窗口内容"
+        "message": "Simplify popup content"
     },
     "syncDisabledWarning": {
         "message": "Warning: Extension storage has been disabled in your browser. Settings will not be saved if you try saving them."
@@ -1605,68 +1614,68 @@
         "message": "Extension storage is full. Please delete some unsubmitted segments in the options."
     },
     "storageWriteFailed": {
-        "message": "扩展本地数据保存失败，您的修改可能未保存。浏览器错误："
+        "message": "Failed to save extension local data; your changes may not be saved. Browser error: "
     },
     "previewSegmentRequired": {
-        "message": "请在提交前预览您的片段，你可以使用快捷键预览：",
+        "message": "Please preview your segment before submitting. You can preview using the shortcut: ",
         "description": "Appears when trying to submit a segment without previewing it first. After the colon, the shortcut will appear"
     },
     "hasBoundPortVideo": {
-        "message": "已绑定视频："
+        "message": "Bound video: "
     },
     "enterPortVideoURL": {
-        "message": "请输入搬运视频地址"
+        "message": "Please enter the reposted video URL"
     },
     "previewYoutubeVideoButton": {
-        "message": "预览YouTube视频"
+        "message": "Preview YouTube Video"
     },
     "bindPortVideoButton": {
-        "message": "绑定搬运视频"
+        "message": "Bind Reposted Video"
     },
     "refreshPortedSegments": {
-        "message": "更新来自绑定视频的片段"
+        "message": "Refresh segments from bound video"
     },
     "refreshSuccess": {
-        "message": "更新成功！"
+        "message": "Updated successfully!"
     },
     "refreshFailed": {
-        "message": "更新失败！"
+        "message": "Update failed!"
     },
     "bindPortVideo": {
-        "message": "同步搬运视频"
+        "message": "Sync Reposted Video"
     },
     "dynamicAndCommentSponsorBlocker": {
-        "message": "隐藏 动态主页/评论区 的商品链接"
+        "message": "Hide product links in feeds and comments"
     },
     "dynamicAndCommentSponsorBlockerDescription": {
-        "message": "商品链接即 动态主页/评论区 包含推广内容的动态/评论"
+        "message": "Product links are posts or comments containing promotional content in feeds or comment sections"
     },
     "dynamicSpaceSponsorBlocker": {
-        "message": "隐藏UP主主页动态的内容"
+        "message": "Hide content in creator profile feeds"
     },
     "dynamicSpaceSponsorBlockerDescription": {
-        "message": "UP主主页动态的商品链接也会隐藏。不推荐开启，以方便查看UP主的完整动态"
+        "message": "Product links in creator profile feeds will also be hidden. Not recommended, so you can view the creator's full feed."
     },
     "dynamicAndCommentSponsorWhitelistedChannels": {
-        "message": "无视您的白名单"
+        "message": "Ignore your whitelist"
     },
     "dynamicAndCommentSponsorWhitelistedChannelsDescription": {
-        "message": "即使是您白名单中的UP主，也会隐藏相应的内容"
+        "message": "Hide matching content even for creators on your whitelist"
     },
     "dynamicSponsorShow": {
-        "message": "显示链接内容"
+        "message": "Show link content"
     },
     "dynamicSponsorHide": {
-        "message": "隐藏链接内容"
+        "message": "Hide link content"
     },
     "dynamicAndCommentSponsorRegexPattern": {
-        "message": "屏蔽匹配正则: "
+        "message": "Block matching regex: "
     },
     "dynamicAndCommentSponsorRegexPatternDescription": {
-        "message": "支持在线 OTA 更新（每 24 小时自动检查一次，也可手动检查）；\n改过的词条会存下你的版本并优先使用，重置后恢复跟随在线配置"
+        "message": "Supports online OTA updates (auto-checks every 24 hours, or check manually);\nModified rules are saved as your custom version and take priority; resetting restores the online config"
     },
     "dynamicSponsorRegexConfigSourceBuiltin": {
-        "message": "默认词条：扩展内置（$DATE$）",
+        "message": "Default rules: Built-in ($DATE$)",
         "placeholders": {
             "date": {
                 "content": "$1"
@@ -1674,7 +1683,7 @@
         }
     },
     "dynamicSponsorRegexConfigSourceRemote": {
-        "message": "默认词条：在线配置（$DATE$ 更新）",
+        "message": "Default rules: Online config (updated $DATE$)",
         "placeholders": {
             "date": {
                 "content": "$1"
@@ -1682,13 +1691,13 @@
         }
     },
     "dynamicSponsorRegexConfigCheck": {
-        "message": "检查正则更新"
+        "message": "Check for Regex Updates"
     },
     "dynamicSponsorRegexConfigChecking": {
-        "message": "检查中…"
+        "message": "Checking…"
     },
     "dynamicSponsorRegexConfigUpdated": {
-        "message": "已应用在线更新（$COUNT$ 个默认词条）",
+        "message": "Applied online update ($COUNT$ default rules)",
         "placeholders": {
             "count": {
                 "content": "$1"
@@ -1696,73 +1705,73 @@
         }
     },
     "dynamicSponsorRegexConfigUpToDate": {
-        "message": "正则词条已是最新"
+        "message": "Regex rules are up to date"
     },
     "dynamicSponsorRegexConfigFailed": {
-        "message": "正则词条更新失败，请检查网络后重试"
+        "message": "Failed to update regex rules. Please check your network and try again"
     },
     "dynamicAndCommentSponsorRegexFlags": {
-        "message": "匹配模式: "
+        "message": "Match flags: "
     },
     "dynamicAndCommentSponsorRegexFlagsDescription": {
-        "message": "正则 flags，作用于所有词条。g 表示收集全部命中(关闭时只取第一个命中)，i 忽略大小写，m 多行，s 点号匹配换行，u Unicode 模式"
+        "message": "Regex flags applied to all rules. g: collect all matches (only first match when off), i: case-insensitive, m: multiline, s: dot matches newline, u: Unicode mode"
     },
     "dynamicSponsorRegexFlag_g": {
-        "message": "g 全部命中"
+        "message": "g Global"
     },
     "dynamicSponsorRegexFlag_i": {
-        "message": "i 忽略大小写"
+        "message": "i Case-insensitive"
     },
     "dynamicSponsorRegexFlag_m": {
-        "message": "m 多行"
+        "message": "m Multiline"
     },
     "dynamicSponsorRegexFlag_s": {
-        "message": "s 点号跨行"
+        "message": "s Dotall"
     },
     "dynamicSponsorRegexFlag_u": {
         "message": "u Unicode"
     },
     "dynamicSponsorRuleName_legacyCustom": {
-        "message": "自定义正则"
+        "message": "Custom Regex"
     },
     "dynamicSponsorRegexRulePatternPlaceholder": {
-        "message": "例如 淘宝|京东"
+        "message": "e.g. promo|coupon"
     },
     "dynamicSponsorRegexRuleEnabled": {
-        "message": "启用"
+        "message": "Enabled"
     },
     "dynamicSponsorRegexRuleName": {
-        "message": "词条"
+        "message": "Rule"
     },
     "dynamicSponsorRegexRulePattern": {
-        "message": "匹配内容"
+        "message": "Pattern"
     },
     "dynamicSponsorRegexRuleUpdateDate": {
-        "message": "更新日期"
+        "message": "Updated"
     },
     "dynamicSponsorRegexRuleActions": {
-        "message": "操作"
+        "message": "Actions"
     },
     "dynamicSponsorRegexRulePatternInvalid": {
-        "message": "正则表达式无效，该词条会被跳过"
+        "message": "Invalid regular expression; this rule will be skipped"
     },
     "dynamicSponsorRegexRuleDelete": {
-        "message": "删除"
+        "message": "Delete"
     },
     "dynamicSponsorRegexRuleAdd": {
-        "message": "添加自定义词条"
+        "message": "Add Custom Rule"
     },
     "dynamicSponsorRegexRuleResetAll": {
-        "message": "恢复默认词条"
+        "message": "Restore Defaults"
     },
     "dynamicSponsorRegexRuleEmpty": {
-        "message": "当前没有词条，点击下方按钮添加"
+        "message": "No rules yet. Click the button below to add one"
     },
     "dynamicSponsorRegexRuleNamePlaceholder": {
-        "message": "词条名称"
+        "message": "Rule name"
     },
     "dynamicSponsorRegexRuleEnabledCount": {
-        "message": "已启用 $COUNT$ 个词条",
+        "message": "$COUNT$ rules enabled",
         "placeholders": {
             "count": {
                 "content": "$1"
@@ -1770,1108 +1779,1107 @@
         }
     },
     "dynamicSponsorRegexRuleConfirmDelete": {
-        "message": "确定删除该词条吗？"
+        "message": "Are you sure you want to delete this rule?"
     },
     "dynamicSponsorRegexRuleConfirmReset": {
-        "message": "确定恢复默认吗？内置词条的启用状态会全部还原，自定义词条会被删除"
+        "message": "Are you sure you want to restore defaults? Built-in rule states will be reset and custom rules will be deleted"
     },
     "category_dynamicSponsor_sponsor": {
-        "message": "商品链接"
+        "message": "Product Link"
     },
     "category_dynamicSponsor_sponsor_description": {
-        "message": "即包含商品链接，目前阶段无法完全屏蔽，因为部分软广可能不附带链接或链接不是规范的"
+        "message": "Posts containing product links. Cannot be blocked 100% yet, as some soft promos may lack links or use non-standard ones"
     },
     "category_dynamicSponsor_forward_sponsor": {
-        "message": "转发商品链接"
+        "message": "Reposted Product Link"
     },
     "category_dynamicSponsor_forward_sponsor_description": {
-        "message": "当转发动态是包含商品链接的UP主动态时，该动态会被视为“转发商品链接”"
+        "message": "When a reposted feed item comes from a creator post containing a product link, it is classified as \"Reposted Product Link\""
     },
     "category_dynamicSponsor_suspicion_sponsor": {
-        "message": "疑似商品链接"
+        "message": "Suspected Product Link"
     },
     "category_dynamicSponsor_suspicion_sponsor_description": {
-        "message": "使用正则表达式对内容进行匹配来额外屏蔽柔性推广，是对“商品链接”的补充，可能会误屏蔽或漏屏蔽部分内容\n可能会频繁误屏蔽游戏官方相关动态"
+        "message": "Uses regex matching to block soft promotions as a supplement to \"Product Link\". May cause false positives or miss some content\nMay frequently false-positive on official game posts"
     },
     "showOverlay_DynamicSponsor": {
-        "message": "仅添加标签"
+        "message": "Show Label Only"
     },
     "Hide_DynamicSponsor": {
-        "message": "隐藏内容"
+        "message": "Hide Content"
     },
     "skipOptionDynamicSponsor": {
-        "message": "选项"
+        "message": "Option"
     },
     "colorDynamicSponsor": {
-        "message": "标签颜色"
+        "message": "Label Color"
     },
     "DynamicSponsorMatch": {
-        "message": " 关键字: ",
-        "tip": "空格是用来间隔的"
+        "message": " Keyword: "
     },
     "dynamicSponsorBlockerDebug": {
-        "message": "显示疑似商品链接匹配到的文字 / 正则表达式调试模式"
+        "message": "Show matched text for suspected product links / Regex debug mode"
     },
     "dynamicSponsorBlockerDebugDescription": {
-        "message": "把鼠标悬浮到标签时显示匹配到的文字"
+        "message": "Show matched text when hovering over the label"
     },
     "commentSponsorBlock": {
-        "message": "启用评论区隐藏"
+        "message": "Enable hiding in comments"
     },
     "commentSponsorBlockDescription": {
-        "message": "评论区目前仅支持“商品链接”类别"
+        "message": "Comments currently only support the \"Product Link\" category"
     },
     "dynamicSponsorBlock": {
-        "message": "启用动态主页隐藏"
+        "message": "Enable hiding in feeds"
     },
     "dynamicSponsorBlockDescription": {
-        "message": "动态主页支持全部类别 (不包含视频)"
+        "message": "Feeds support all categories (excluding videos)"
     },
     "commentSponsorReplyBlock": {
-        "message": "隐藏“商品链接”评论下的热门子评论"
+        "message": "Hide top replies under \"Product Link\" comments"
     },
     "commentSponsorReplyBlockDescription": {
-        "message": "启用后将会隐藏“商品链接”评论下默认显示的子评论\n您仍可以使用展开全部评论的方法查看全部评论 (即使是被隐藏的子评论)"
+        "message": "When enabled, default replies shown under \"Product Link\" comments will be hidden\nYou can still expand all comments to view them (including hidden replies)"
     },
     "requestVote": {
-        "message": "片段标记准确吗？"
+        "message": "Was this segment accurate?"
     },
     "whitelistManagement": {
-        "message": "白名单管理"
+        "message": "Whitelist Management"
     },
     "whitelistCount": {
-        "message": "白名单中有 {0} 个UP主"
+        "message": "{0} creator(s) on whitelist"
     },
     "whitelistCountZero": {
-        "message": "白名单为空"
+        "message": "Whitelist is empty"
     },
     "showWhitelist": {
-        "message": "显示白名单"
+        "message": "Show Whitelist"
     },
     "hideWhitelist": {
-        "message": "隐藏白名单"
+        "message": "Hide Whitelist"
     },
     "clearWhitelist": {
-        "message": "清空白名单"
+        "message": "Clear Whitelist"
     },
     "clearWhitelistConfirm": {
-        "message": "确定要清空所有白名单吗？"
+        "message": "Are you sure you want to clear the entire whitelist?"
     },
     "removeFromWhitelistConfirm": {
-        "message": "确定要将此UP主移出白名单吗？"
+        "message": "Are you sure you want to remove this creator from the whitelist?"
     },
     "whitelistUploaderName": {
-        "message": "UP主名称"
+        "message": "Creator Name"
     },
     "whitelistUploaderId": {
         "message": "UID"
     },
     "whitelistActions": {
-        "message": "操作"
+        "message": "Actions"
     },
     "whitelistRemove": {
-        "message": "移除"
+        "message": "Remove"
     },
     "whitelistEmptyHint": {
-        "message": "白名单为空，可以在视频页面添加UP主到白名单"
+        "message": "Whitelist is empty. You can add creators to the whitelist on video pages"
     },
     "whitelistUnknownUploader": {
-        "message": "未知UP主"
+        "message": "Unknown Creator"
     },
     "danmakuMatchingTitle": {
-        "message": "弹幕匹配"
+        "message": "Danmaku Matching"
     },
     "cacheManagementTitle": {
-        "message": "缓存管理"
+        "message": "Cache Management"
     },
     "dynamicAndCommentSponsorRegexPatternKeywordNumber": {
-        "message": "当匹配到多少个关键词时才隐藏:"
+        "message": "Minimum keyword matches to hide:"
     },
     "dynamicAndCommentSponsorRegexPatternKeywordNumberDescription": {
-        "message": "命中的关键词数量达到该值时才执行隐藏，否则仅添加标签\n默认为1，即匹配到任意关键词就隐藏"
+        "message": "Hide only when matched keywords reach this count; otherwise only add a label\nDefault is 1, hiding when any keyword matches"
     },
     "lifecycleDebug": {
-        "message": "调试日志输出到控制台"
+        "message": "Output debug logs to console"
     },
     "lifecycleDebugDescription": {
-        "message": "关闭时仅在页面内存中保留日志；开启后会额外把生命周期和调试日志输出到控制台。"
+        "message": "When off, logs are kept only in page memory; when on, lifecycle and debug logs are also printed to the console."
     },
     "copyPageLogs": {
-        "message": "复制页面日志"
+        "message": "Copy Page Logs"
     },
     "copyPageLogsSuccess": {
-        "message": "已复制当前页面日志"
+        "message": "Copied current page logs"
     },
     "copyPageLogsFailed": {
-        "message": "复制页面日志失败"
+        "message": "Failed to copy page logs"
     },
     "previewIncludeOtherSegments": {
-        "message": "编辑预览时包含其他片段"
+        "message": "Include other segments during edit preview"
     },
     "rules_title": {
-        "message": "片段规则引擎"
+        "message": "Segment Rules Engine"
     },
     "rules_enableLegacy": {
-        "message": "启用老版片段规则引擎"
+        "message": "Enable Legacy Segment Rules Engine"
     },
     "rules_enableLegacyDescription": {
-        "message": "开启后使用老版片段处理逻辑和设置页面，关闭则使用新版。已有设置会保留。"
+        "message": "When on, uses legacy segment handling logic and settings page; when off, uses the new engine. Existing settings are preserved."
     },
     "rules_inactive": {
-        "message": "规则引擎未启用。以下设置仍会保存，对照与测试展示规则引擎启用后的行为。"
+        "message": "Rules engine is inactive. Settings below are still saved, and the matrix and simulator preview behavior when enabled."
     },
     "rules_shadow": {
-        "message": "当前为仅对照模式，不接管视频播放。"
+        "message": "Shadow mode active; not controlling video playback."
     },
     "rules_active": {
-        "message": "已启用"
+        "message": "Active"
     },
     "rules_tab_segments": {
-        "message": "片段设置"
+        "message": "Segment Settings"
     },
     "rules_tab_matrix": {
-        "message": "播放行为"
+        "message": "Playback Behavior"
     },
     "rules_tab_simulator": {
-        "message": "操作测试"
+        "message": "Simulator"
     },
     "rules_tab_rules": {
-        "message": "规则说明"
+        "message": "Rules Reference"
     },
     "rules_segmentDescription": {
-        "message": "设置各类片段的处理方式及进度条颜色。切换新旧引擎时保留这些设置。"
+        "message": "Configure handling and seekbar colors for each category. These settings are preserved when switching engines."
     },
     "rules_previewSwitch": {
-        "message": "提前显示提醒弹窗"
+        "message": "Show advance notice popup"
     },
     "rules_previewSeconds": {
-        "message": "预告提前时间（秒）"
+        "message": "Advance notice lead time (s)"
     },
     "rules_duration": {
-        "message": "跳过后提醒时长（秒）"
+        "message": "Post-skip notice duration (s)"
     },
     "rules_showCards": {
-        "message": "显示提醒弹窗"
+        "message": "Show notice popup"
     },
     "rules_entry": {
-        "message": "拖入片段时的处理"
+        "message": "When seeking into a segment"
     },
     "rules_entry_follow": {
-        "message": "按片段设置处理"
+        "message": "Follow segment setting"
     },
     "rules_entry_ask": {
-        "message": "不自动处理"
+        "message": "Do not handle automatically"
     },
     "rules_exampleMode": {
-        "message": "示例片段处理方式"
+        "message": "Example segment handling"
     },
     "rules_exampleDescription": {
-        "message": "这里选择的是示例，不会修改真实设置。测试快进时，示例会临时启用快进；实际播放需在“片段设置”中开启。"
+        "message": "This selection is an example only and does not modify your actual settings. When testing fast-forward, it is temporarily enabled here; for real playback, enable it in \"Segment Settings\"."
     },
     "rules_resumeNote": {
-        "message": "恢复偏好仅影响当前经过；明确点击跳过仍立即执行，缓冲结束不受影响。"
+        "message": "Resume preferences only affect the current pass; explicit skip clicks still execute immediately, and buffering completion is unaffected."
     },
     "rules_matrixTitle": {
-        "message": "状态与操作"
+        "message": "States & Actions"
     },
     "rules_matrixHint": {
-        "message": "修改上方设置后，下方对照结果会立即更新。点击格子查看处理结果和生效规则，也可展开“修改真实设置”。"
+        "message": "Results below update immediately when you change the settings above. Click any cell to inspect the outcome and matched rules, or expand \"Edit Actual Settings\"."
     },
     "rules_stateAxis": {
-        "message": "本次状态"
+        "message": "Current State"
     },
     "rules_operationAxis": {
-        "message": "视频操作"
+        "message": "Video Action"
     },
     "rules_notApplicable": {
-        "message": "此状态不适用该操作"
+        "message": "Not applicable in this state"
     },
     "rules_matrixNote": {
-        "message": "默认待处理表示尚未执行判断。段内拖动保留本次状态；离开后重新进入将重新判断。"
+        "message": "Pending means no decision has been made yet. Seeking within a segment preserves the current state; leaving and re-entering re-evaluates it."
     },
     "rules_result": {
-        "message": "处理结果"
+        "message": "Outcome"
     },
     "rules_video": {
-        "message": "视频"
+        "message": "Video"
     },
     "rules_card": {
-        "message": "卡片"
+        "message": "Card"
     },
     "rules_countdown": {
-        "message": "倒计时"
+        "message": "Countdown"
     },
     "rules_matched": {
-        "message": "生效规则"
+        "message": "Matched Rules"
     },
     "rules_continueTest": {
-        "message": "在操作测试中继续"
+        "message": "Continue in Simulator"
     },
     "rules_noCards": {
-        "message": "无操作卡片"
+        "message": "No action cards"
     },
     "rules_noClock": {
-        "message": "不计时"
+        "message": "No timer"
     },
     "rules_mediaStart": {
-        "message": "视频时间 · 至开头"
+        "message": "Media time · to start"
     },
     "rules_mediaEnd": {
-        "message": "视频时间 · 至结尾"
+        "message": "Media time · to end"
     },
     "rules_displayTime": {
-        "message": "实际显示时间"
+        "message": "Display timer"
     },
     "rules_seconds": {
-        "message": "$1 秒"
+        "message": "$1s"
     },
     "rules_jumpTo": {
-        "message": "跳至 $1 秒"
+        "message": "Jump to $1s"
     },
     "rules_returnTo": {
-        "message": "回到 $1 秒"
+        "message": "Return to $1s"
     },
     "rules_playing": {
-        "message": "继续播放"
+        "message": "Playing"
     },
     "rules_paused": {
-        "message": "视频暂停"
+        "message": "Paused"
     },
     "rules_buffering": {
-        "message": "等待缓冲"
+        "message": "Buffering"
     },
     "rules_fastRate": {
-        "message": "$1 倍快进"
+        "message": "Fast-forward $1x"
     },
     "rules_keepRate": {
-        "message": "保持 $1 倍"
+        "message": "Keep $1x"
     },
     "rules_simulationDescription": {
-        "message": "模拟播放、拖动及卡片操作，查看连续操作的处理结果。模拟操作不修改分类设置或影响视频。"
+        "message": "Simulate playback, seeking, and card actions to observe outcomes across sequential operations. Simulation does not modify category settings or affect video playback."
     },
     "rules_reset": {
-        "message": "重置测试"
+        "message": "Reset Test"
     },
     "rules_preset": {
-        "message": "预设场景"
+        "message": "Preset Scenario"
     },
     "rules_loadPreset": {
-        "message": "载入场景"
+        "message": "Load Preset"
     },
     "rules_preset_pause": {
-        "message": "暂停后拖入片段"
+        "message": "Seek into segment while paused"
     },
     "rules_preset_pauseSpeed": {
-        "message": "快进暂停后恢复"
+        "message": "Pause and resume during fast-forward"
     },
     "rules_preset_rate": {
-        "message": "快进时调整倍速"
+        "message": "Adjust speed during fast-forward"
     },
     "rules_preset_close": {
-        "message": "关闭提醒后继续播放"
+        "message": "Close notice and continue playing"
     },
     "rules_preset_adjacent": {
-        "message": "连续快进片段"
+        "message": "Consecutive fast-forward segments"
     },
     "rules_preset_merge": {
-        "message": "合并跳过相连片段"
+        "message": "Merge and skip adjacent segments"
     },
     "rules_layout": {
-        "message": "片段关系"
+        "message": "Segment Layout"
     },
     "rules_secondMode": {
-        "message": "B 的处理方式"
+        "message": "Handling for B"
     },
     "rules_fail": {
-        "message": "模拟跳转失败"
+        "message": "Simulate seek failure"
     },
     "rules_failed": {
-        "message": "跳转未成功，片段未标记为已完成。"
+        "message": "Seek failed; segment was not marked as completed."
     },
     "rules_run": {
-        "message": "连续播放"
+        "message": "Play Continuously"
     },
     "rules_stop": {
-        "message": "停止测试"
+        "message": "Stop Test"
     },
     "rules_advance": {
-        "message": "播放 1 秒"
+        "message": "Advance 1s"
     },
     "rules_wall": {
-        "message": "显示计时前进 1 秒"
+        "message": "Display timer +1s"
     },
     "rules_timeline": {
-        "message": "视频进度"
+        "message": "Timeline"
     },
     "rules_rate": {
-        "message": "播放器倍速"
+        "message": "Playback Speed"
     },
     "rules_ownedRate": {
-        "message": "插件控制倍速"
+        "message": "Extension-controlled speed"
     },
     "rules_userRate": {
-        "message": "播放器控制倍速"
+        "message": "Player-controlled speed"
     },
     "rules_cardsEmpty": {
-        "message": "当前没有操作卡片"
+        "message": "No active action cards"
     },
     "rules_action_skip": {
-        "message": "跳过"
+        "message": "Skip"
     },
     "rules_action_cancel": {
-        "message": "取消本次处理"
+        "message": "Cancel Current"
     },
     "rules_action_allow": {
-        "message": "恢复处理"
+        "message": "Resume Handling"
     },
     "rules_action_undo": {
-        "message": "撤销"
+        "message": "Undo"
     },
     "rules_action_close": {
-        "message": "关闭卡片"
+        "message": "Close Card"
     },
     "rules_action_pause": {
-        "message": "暂停视频"
+        "message": "Pause Video"
     },
     "rules_action_resume": {
-        "message": "恢复播放"
+        "message": "Resume Playback"
     },
     "rules_action_buffer": {
-        "message": "进入缓冲"
+        "message": "Start Buffering"
     },
     "rules_action_playing": {
-        "message": "缓冲结束"
+        "message": "Finish Buffering"
     },
     "rules_action_data": {
-        "message": "刷新片段数据"
+        "message": "Refresh Segment Data"
     },
     "rules_history": {
-        "message": "操作记录"
+        "message": "Action History"
     },
     "rules_historyHint": {
-        "message": "保留最近 30 条，选择记录查看生效规则。"
+        "message": "Keeps the last 30 entries. Select an entry to view matched rules."
     },
     "rules_historyEmpty": {
-        "message": "操作后显示处理结果和生效规则。"
+        "message": "Outcomes and matched rules appear here after actions."
     },
     "rules_initial": {
-        "message": "初始状态"
+        "message": "Initial State"
     },
     "rules_boundary": {
-        "message": "播放进度更新"
+        "message": "Playback progress update"
     },
     "rules_timingHelp": {
-        "message": "提醒计时说明"
+        "message": "Notice Timer Info"
     },
     "rules_timingDescription": {
-        "message": "悬停时暂停提醒的隐藏计时；媒体倒计时仍随视频进度变化。视频暂停不影响已完成提醒的显示计时。"
+        "message": "Hovering pauses the notice auto-hide timer, while media countdowns still track video progress. Pausing the video does not affect the display timer of completed notices."
     },
     "rules_rulesDescription": {
-        "message": "查看规则的适用条件和处理结果。点击“相关设置”可直接前往修改；固定规则不能配置。"
+        "message": "View rule conditions and outcomes. Click \"Related Settings\" to jump directly to configuration; fixed rules cannot be configured."
     },
     "rules_search": {
-        "message": "搜索规则"
+        "message": "Search Rules"
     },
     "rules_searchPlaceholder": {
-        "message": "搜索名称、说明或设置"
+        "message": "Search name, description, or setting"
     },
     "rules_filter": {
-        "message": "规则类型"
+        "message": "Rule Type"
     },
     "rules_filter_all": {
-        "message": "全部规则"
+        "message": "All Rules"
     },
     "rules_filter_configurable": {
-        "message": "可配置规则"
+        "message": "Configurable Rules"
     },
     "rules_filter_fixed": {
-        "message": "固定规则"
+        "message": "Fixed Rules"
     },
     "rules_ruleCount": {
-        "message": "$1 条规则"
+        "message": "$1 rules"
     },
     "rules_emptyRules": {
-        "message": "未找到匹配的规则。"
+        "message": "No matching rules found."
     },
     "rules_relatedSettings": {
-        "message": "相关设置"
+        "message": "Related Settings"
     },
     "rules_fixed": {
-        "message": "固定行为，无需配置。"
+        "message": "Fixed behavior; no configuration needed."
     },
     "rules_configurable": {
-        "message": "对应现有设置"
+        "message": "Maps to existing setting"
     },
     "rules_identifier": {
-        "message": "规则标识"
+        "message": "Rule ID"
     },
     "rules_returnMatrix": {
-        "message": "返回播放行为"
+        "message": "Back to Playback Behavior"
     },
     "rules_returnTest": {
-        "message": "返回操作测试"
+        "message": "Back to action test"
     },
     "rules_scope": {
-        "message": "适用范围"
+        "message": "Scope"
     },
     "rules_scopeDescription": {
-        "message": "操作测试使用示例片段，不连接真实视频。可测试跳过、快进和静音；精彩点和编辑预览未在模拟器中展示。快进使用全局设置，暂不支持逐类独立快进。"
+        "message": "Action tests use sample segments and do not affect real videos. Skipping, fast-forward, and muting can be tested; highlights and edit previews are not shown in the simulator. Fast-forward uses global settings and does not yet support per-category speeds."
     },
     "rules_phase_preview": {
-        "message": "准备处理"
+        "message": "Preparing"
     },
     "rules_phase_cancelledPreview": {
-        "message": "已取消预告"
+        "message": "Preview cancelled"
     },
     "rules_phase_pending": {
-        "message": "等待跳过"
+        "message": "Pending skip"
     },
     "rules_phase_waiting": {
-        "message": "等待手动跳过"
+        "message": "Waiting for manual skip"
     },
     "rules_phase_speeding": {
-        "message": "正在快进"
+        "message": "Fast-forwarding"
     },
     "rules_phase_custom": {
-        "message": "按用户倍速播放"
+        "message": "Playing at user speed"
     },
     "rules_phase_cancelled": {
-        "message": "本次已取消"
+        "message": "Cancelled for this visit"
     },
     "rules_phase_undo": {
-        "message": "正在回看"
+        "message": "Reviewing"
     },
     "rules_phase_completed": {
-        "message": "已完成"
+        "message": "Completed"
     },
     "rules_phase_muted": {
-        "message": "已静音"
+        "message": "Muted"
     },
     "rules_mode_auto": {
-        "message": "自动跳过"
+        "message": "Auto-skip"
     },
     "rules_mode_manual": {
-        "message": "手动跳过"
+        "message": "Manual skip"
     },
     "rules_mode_fast": {
-        "message": "快进"
+        "message": "Fast-forward"
     },
     "rules_mode_mark": {
-        "message": "仅展示标记"
+        "message": "Show marker only"
     },
     "rules_mode_ignore": {
-        "message": "忽略"
+        "message": "Ignore"
     },
     "rules_group_movement": {
-        "message": "进入与移动"
+        "message": "Entry & Seeking"
     },
     "rules_group_playback": {
-        "message": "暂停与恢复"
+        "message": "Pause & Resume"
     },
     "rules_group_exit": {
-        "message": "离开与跨越"
+        "message": "Exit & Crossing"
     },
     "rules_group_controls": {
-        "message": "卡片与倍速"
+        "message": "Card & Speed"
     },
     "rules_state_preview": {
-        "message": "片段开始前"
+        "message": "Before segment starts"
     },
     "rules_state_ready": {
-        "message": "默认待处理"
+        "message": "Ready (default)"
     },
     "rules_state_active": {
-        "message": "插件正在快进"
+        "message": "Fast-forwarding"
     },
     "rules_state_custom": {
-        "message": "用户已调整倍速"
+        "message": "User changed speed"
     },
     "rules_state_cancelled": {
-        "message": "本次已取消"
+        "message": "Cancelled for this visit"
     },
     "rules_state_undo": {
-        "message": "撤销后回看"
+        "message": "Reviewing after undo"
     },
     "rules_state_completed": {
-        "message": "处理已完成"
+        "message": "Action completed"
     },
     "rules_state_closed": {
-        "message": "用户已关闭卡片"
+        "message": "Card closed by user"
     },
     "rules_positionBefore": {
-        "message": "开始前 8 秒"
+        "message": "8s before start"
     },
     "rules_positionAfter": {
-        "message": "结束后 20 秒"
+        "message": "20s after end"
     },
     "rules_positionStart": {
-        "message": "片段开头 10 秒"
+        "message": "10s (segment start)"
     },
     "rules_positionInside": {
-        "message": "段内 15 秒"
+        "message": "15s (inside segment)"
     },
     "rules_stage_eligibility": {
-        "message": "执行资格"
+        "message": "Eligibility"
     },
     "rules_stage_visit": {
-        "message": "本次经过"
+        "message": "Current visit"
     },
     "rules_stage_intent": {
-        "message": "用户意图"
+        "message": "User intent"
     },
     "rules_stage_playback": {
-        "message": "播放动作"
+        "message": "Playback action"
     },
     "rules_stage_card": {
-        "message": "卡片与时钟"
+        "message": "Card & clock"
     },
     "rules_saved": {
-        "message": "设置自动保存"
+        "message": "Settings auto-saved"
     },
     "rules_op_natural": {
-        "message": "自然播放"
+        "message": "Natural playback"
     },
     "rules_hint_natural": {
-        "message": "在当前位置继续播放；未进入时到达片段开头。"
+        "message": "Continue playing at the current position; reaches the segment start if not yet entered."
     },
     "rules_op_front": {
-        "message": "从前方拖入"
+        "message": "Seek in from before"
     },
     "rules_hint_front": {
-        "message": "从片段开始前拖入。已处理过的片段会开启新一次经过。"
+        "message": "Seek in from before the segment starts. Already-handled segments begin a new visit."
     },
     "rules_op_back": {
-        "message": "从后方拖回"
+        "message": "Seek back from after"
     },
     "rules_hint_back": {
-        "message": "从片段结束后拖回内部；同样视为进入。"
+        "message": "Seek back inside from after the segment ends; also counts as entry."
     },
     "rules_op_within": {
-        "message": "段内拖动"
+        "message": "Seek within segment"
     },
     "rules_hint_within": {
-        "message": "起点和终点都在当前片段内，保留本次意图。"
+        "message": "Both start and target positions are inside the current segment; preserves current-visit intent."
     },
     "rules_op_keyboard": {
-        "message": "方向键进入"
+        "message": "Arrow-key entry"
     },
     "rules_hint_keyboard": {
-        "message": "视频方向键快进进入，按位置变化判断，与拖入相同。"
+        "message": "Enter via video arrow-key seek; evaluated by position change, same as dragging."
     },
     "rules_op_pause": {
-        "message": "暂停视频"
+        "message": "Pause video"
     },
     "rules_hint_pause": {
-        "message": "暂停期间不启动自动跳转或快进。"
+        "message": "Do not trigger auto-skip or fast-forward while paused."
     },
     "rules_op_resume": {
-        "message": "恢复播放"
+        "message": "Resume playback"
     },
     "rules_hint_resume": {
-        "message": "只判断最终位置，不执行暂停期间积累的操作。"
+        "message": "Evaluate only the final position without replaying actions accumulated while paused."
     },
     "rules_op_buffer": {
-        "message": "视频缓冲"
+        "message": "Video buffering"
     },
     "rules_hint_buffer": {
-        "message": "等待视频恢复；媒体时钟停止。"
+        "message": "Wait for playback to recover; media clock stops."
     },
     "rules_op_data": {
-        "message": "刷新片段数据"
+        "message": "Refresh segment data"
     },
     "rules_hint_data": {
-        "message": "边界不变时，保留本次取消、回看或关闭状态。"
+        "message": "When boundaries are unchanged, preserve the current cancelled, review, or closed state."
     },
     "rules_op_exitNatural": {
-        "message": "播放到结尾"
+        "message": "Play to end"
     },
     "rules_hint_exitNatural": {
-        "message": "快进完成时保留完成卡片；自然看完不伪装成跳过。"
+        "message": "Keep the completion card when fast-forward finishes; watching naturally is not counted as a skip."
     },
     "rules_op_exitSeek": {
-        "message": "向后拖出"
+        "message": "Seek past end"
     },
     "rules_hint_exitSeek": {
-        "message": "直接拖到片段后方，结束本次经过，不记为处理完成。"
+        "message": "Seek directly past the segment end; ends this visit without marking it completed."
     },
     "rules_op_keyboardExit": {
-        "message": "方向键移出"
+        "message": "Arrow-key exit"
     },
     "rules_hint_keyboardExit": {
-        "message": "键盘快进使位置离开片段，与直接拖出一样，不算插件完成。"
+        "message": "Arrow-key seek moves playback out of the segment; like dragging out, not counted as completed by the extension."
     },
     "rules_op_exitBack": {
-        "message": "向前拖出"
+        "message": "Seek before start"
     },
     "rules_hint_exitBack": {
-        "message": "拖回片段前方，离开当前经过；再次进入可重新处理。"
+        "message": "Seek back before the segment start, leaving this visit; re-entering can trigger handling again."
     },
     "rules_op_cross": {
-        "message": "一次跨过整段"
+        "message": "Seek across segment"
     },
     "rules_hint_cross": {
-        "message": "用户从片段外直接跳到另一侧，不算插件跳过。"
+        "message": "User jumps straight from outside one side to the other; not counted as an extension skip."
     },
     "rules_op_skip": {
-        "message": "点击跳过"
+        "message": "Click Skip"
     },
     "rules_hint_skip": {
-        "message": "明确跳到选中片段的结尾；暂停时点击仍可跳转。"
+        "message": "Explicitly jump to the end of the selected segment; works even while paused."
     },
     "rules_op_cancel": {
-        "message": "取消本次处理"
+        "message": "Cancel this action"
     },
     "rules_hint_cancel": {
-        "message": "保留卡片，停止自动处理；离开后再进入才重置。"
+        "message": "Keep the card and stop automatic handling; resets only after leaving and re-entering."
     },
     "rules_op_close": {
-        "message": "关闭卡片"
+        "message": "Close card"
     },
     "rules_hint_close": {
-        "message": "本次不再展示卡片或自动处理。"
+        "message": "Do not show the card or auto-handle for this visit."
     },
     "rules_op_undo": {
-        "message": "撤销 / 回看"
+        "message": "Undo / Review"
     },
     "rules_hint_undo": {
-        "message": "仅在处理完成时提供，回到该片段开头。"
+        "message": "Available only after handling completes; jumps back to the start of the segment."
     },
     "rules_op_rate": {
-        "message": "改成 2×"
+        "message": "Set speed to 2×"
     },
     "rules_hint_rate": {
-        "message": "使用播放器菜单修改倍速；插件不抢回快进速率。"
+        "message": "Change speed via the player menu; the extension will not override your speed."
     },
     "rules_op_allow": {
-        "message": "恢复自动处理"
+        "message": "Resume auto-handling"
     },
     "rules_hint_allow": {
-        "message": "清除取消状态；自动跳过和快进遵循原来的处理方式。"
+        "message": "Clear the cancelled state; auto-skip and fast-forward follow the original policy."
     },
     "rules_rule_SOURCE_MUSIC_name": {
-        "message": "音乐视频自动策略"
+        "message": "Music video auto-policy"
     },
     "rules_rule_SOURCE_MUSIC_description": {
-        "message": "符合现有音乐视频设置时覆盖原策略。"
+        "message": "Overrides the default policy when matching existing music video settings."
     },
     "rules_rule_SOURCE_FULL_VIDEO_name": {
-        "message": "全片标签改为手动"
+        "message": "Force full-video labels to manual"
     },
     "rules_rule_SOURCE_FULL_VIDEO_description": {
-        "message": "按现有优先级，在音乐策略之后判断。"
+        "message": "Evaluated after the music policy per existing priority."
     },
     "rules_rule_SOURCE_EXCLUDED_name": {
-        "message": "排除隐藏或不支持的来源"
+        "message": "Exclude hidden or unsupported sources"
     },
     "rules_rule_SOURCE_EXCLUDED_description": {
-        "message": "隐藏片段和外部来源不参与自动处理。"
+        "message": "Hidden segments and external sources do not participate in auto-handling."
     },
     "rules_rule_POLICY_INVALID_name": {
-        "message": "无效区间不参与处理"
+        "message": "Ignore invalid time ranges"
     },
     "rules_rule_POLICY_INVALID_description": {
-        "message": "先过滤非法时间范围；精彩点与全片标签由专用路径处理。"
+        "message": "Filter out invalid ranges first; highlights and full-video labels use dedicated paths."
     },
     "rules_rule_USER_EXCLUDED_name": {
-        "message": "用户关闭，本次不再处理"
+        "message": "Closed by user for this visit"
     },
     "rules_rule_USER_EXCLUDED_description": {
-        "message": "只排除当前经过；离开后重新进入再判断。"
+        "message": "Excludes only the current visit; re-evaluated after leaving and re-entering."
     },
     "rules_rule_EDIT_TARGET_name": {
-        "message": "编辑时是否包含其他片段"
+        "message": "Include other segments while editing"
     },
     "rules_rule_EDIT_TARGET_description": {
-        "message": "由现有编辑预览开关决定。"
+        "message": "Controlled by the existing edit preview toggle."
     },
     "rules_rule_EDIT_PREVIEW_name": {
-        "message": "草稿只按明确预览执行"
+        "message": "Run drafts only with explicit preview"
     },
     "rules_rule_EDIT_PREVIEW_description": {
-        "message": "未选择预览的草稿不自动处理。"
+        "message": "Drafts without preview selected are not handled automatically."
     },
     "rules_rule_POLICY_DISABLED_name": {
-        "message": "检查禁用、白名单与展示策略"
+        "message": "Check disabled, whitelist, and display modes"
     },
     "rules_rule_POLICY_DISABLED_description": {
-        "message": "禁用、仅标记和忽略都不产生自动播放动作。"
+        "message": "Disabled, mark-only, and ignored policies trigger no automatic playback action."
     },
     "rules_rule_USER_CANCELLED_name": {
-        "message": "保留本次取消或回看意图"
+        "message": "Preserve visit cancel or review intent"
     },
     "rules_rule_USER_CANCELLED_description": {
-        "message": "段内移动、暂停或刷新都不会自动清除。"
+        "message": "Seeking within the segment, pausing, or refreshing data will not clear it."
     },
     "rules_rule_VISIT_MANUAL_name": {
-        "message": "本次等待明确操作"
+        "message": "Wait for manual action on this visit"
     },
     "rules_rule_VISIT_MANUAL_description": {
-        "message": "拖入未授权、编辑结束或已经完成时，不立即重新自动处理。"
+        "message": "Do not immediately re-trigger auto-handling when seeking in is disallowed, after editing, or when already completed."
     },
     "rules_rule_POLICY_AUTO_name": {
-        "message": "本次允许自动处理"
+        "message": "Auto-handling allowed this visit"
     },
     "rules_rule_POLICY_AUTO_description": {
-        "message": "后续仍需满足暂停限制，再决定跳转或快进。"
+        "message": "Still respects pause constraints before deciding to skip or fast-forward."
     },
     "rules_rule_POLICY_MANUAL_name": {
-        "message": "手动片段等待点击"
+        "message": "Manual segment awaits click"
     },
     "rules_rule_POLICY_MANUAL_description": {
-        "message": "不自动跳转或提速。"
+        "message": "Does not automatically skip or speed up."
     },
     "rules_rule_ENTER_OUTSIDE_IN_name": {
-        "message": "从片段外进入，判断本次权限"
+        "message": "Entered from outside; check visit permission"
     },
     "rules_rule_ENTER_OUTSIDE_IN_description": {
-        "message": "前方、后方进入都遵守同一个拖入设置。"
+        "message": "Entering from before or after follows the same seek-in setting."
     },
     "rules_rule_ENTER_INSIDE_IN_name": {
-        "message": "段内移动保留本次状态"
+        "message": "In-segment seek preserves visit state"
     },
     "rules_rule_ENTER_INSIDE_IN_description": {
-        "message": "不因为段内 seek 重新开始已取消的处理。"
+        "message": "Seeking inside a segment does not restart a cancelled action."
     },
     "rules_rule_EXIT_SEGMENT_name": {
-        "message": "离开结束本次经过"
+        "message": "Exiting ends current visit"
     },
     "rules_rule_EXIT_SEGMENT_description": {
-        "message": "快进自然完成会保留完成卡片；直接拖出不记为处理完成。"
+        "message": "Natural fast-forward completion keeps the completion card; seeking straight out does not count as completed."
     },
     "rules_rule_RESUME_ENTRY_name": {
-        "message": "暂停时进入片段后的处理"
+        "message": "After entering while paused"
     },
     "rules_rule_RESUME_ENTRY_description": {
-        "message": "恢复播放后可按片段设置处理，或等待手动跳过。只影响本次经过。"
+        "message": "On resume, either apply the segment policy or wait for manual skip. Affects only this visit."
     },
     "rules_rule_RESUME_SPEED_name": {
-        "message": "快进暂停后的处理"
+        "message": "After pausing during fast-forward"
     },
     "rules_rule_RESUME_SPEED_description": {
-        "message": "恢复播放后可继续快进，或恢复原倍速并保留卡片。缓冲结束不触发此规则。"
+        "message": "On resume, either continue fast-forwarding or restore normal speed and keep the card. Buffering recovery does not trigger this rule."
     },
     "rules_rule_PLAY_PAUSED_name": {
-        "message": "暂停或缓冲时等待"
+        "message": "Wait while paused or buffering"
     },
     "rules_rule_PLAY_PAUSED_description": {
-        "message": "不执行自动动作；明确点击跳过仍可执行。"
+        "message": "Do not perform automatic actions; clicking Skip still works."
     },
     "rules_rule_USER_EXPLICIT_name": {
-        "message": "执行用户明确操作"
+        "message": "Apply explicit user action"
     },
     "rules_rule_USER_EXPLICIT_description": {
-        "message": "跳过、取消、恢复、关闭和撤销分别更新本次意图。"
+        "message": "Skip, cancel, resume, close, and undo each update the current visit's intent."
     },
     "rules_rule_USER_RATE_name": {
-        "message": "保留用户选择的速度"
+        "message": "Keep user-selected speed"
     },
     "rules_rule_USER_RATE_description": {
-        "message": "所有受控快进成员一起交还控制权，保留用户设置的倍速。"
+        "message": "All controlled fast-forward segments yield control together and preserve the user's playback speed."
     },
     "rules_rule_UNDO_OVERLAP_name": {
-        "message": "回看期间保护重叠片段"
+        "message": "Protect overlapping segments during review"
     },
     "rules_rule_UNDO_OVERLAP_description": {
-        "message": "撤销后，在本次回看片段内暂时阻止直接重叠的自动片段执行同类动作：回看阻止跳转和快进，撤销静音阻止自动静音。到达回看片段末尾或离开后解除保护，其他片段按自身配置和本次状态继续处理。明确点击跳过仍立即执行；保护不会通过其他片段继续传递。"
+        "message": "After undoing, directly overlapping auto segments are temporarily blocked from the same type of automatic action while reviewing the segment: review blocks skipping and fast-forwarding, and undoing mute blocks auto-muting. Protection ends upon reaching the end of or leaving the reviewed segment, and other segments resume according to their own config and visit state. Clicking Skip still runs immediately; protection does not chain through other segments."
     },
     "rules_rule_EXEC_APPLIED_name": {
-        "message": "实际跳转成功后才记为完成"
+        "message": "Mark complete only after actual seek"
     },
     "rules_rule_EXEC_APPLIED_description": {
-        "message": "模拟执行失败时，不向真实引擎发送成功确认。"
+        "message": "If simulated execution fails, do not report success to the real engine."
     },
     "rules_rule_PLAN_MERGED_name": {
-        "message": "合并相连的自动跳过成员"
+        "message": "Merge adjacent auto-skip members"
     },
     "rules_rule_PLAN_MERGED_description": {
-        "message": "只合并授权成员，不跨越普通内容间隙。"
+        "message": "Only merges authorized members without crossing normal content gaps."
     },
     "rules_rule_PLAN_POINT_name": {
-        "message": "精彩点导航"
+        "message": "Highlight navigation"
     },
     "rules_rule_PLAN_POINT_description": {
-        "message": "与普通区间跳过独立。"
+        "message": "Handled independently from regular segment skipping."
     },
     "rules_rule_METHOD_SEEK_name": {
-        "message": "采用直接跳过"
+        "message": "Use direct skip"
     },
     "rules_rule_METHOD_SEEK_description": {
-        "message": "全局快进关闭、片段不足 0.5 秒或草稿预览时直接跳转。"
+        "message": "Jumps directly when global fast-forward is off, segment is under 0.5s, or previewing a draft."
     },
     "rules_rule_METHOD_SPEED_name": {
-        "message": "采用全局快进方式"
+        "message": "Use global fast-forward"
     },
     "rules_rule_METHOD_SPEED_description": {
-        "message": "这是自动策略与全局快进开关的组合，不是独立分类选项。"
+        "message": "Combines the auto policy with the global fast-forward toggle rather than being a separate category option."
     },
     "rules_rule_METHOD_MUTE_name": {
-        "message": "执行静音片段"
+        "message": "Execute mute segment"
     },
     "rules_rule_METHOD_MUTE_description": {
-        "message": "静音与跳转分开。"
+        "message": "Muting is handled separately from skipping."
     },
     "rules_rule_CARD_PREVIEW_name": {
-        "message": "提前展示预告"
+        "message": "Show advance preview"
     },
     "rules_rule_CARD_PREVIEW_description": {
-        "message": "使用实际预告开关和提前视频时间。"
+        "message": "Uses the active preview toggle and lead video time."
     },
     "rules_rule_CARD_MEDIA_name": {
-        "message": "卡片计时跟随视频边界"
+        "message": "Card timer tracks video boundaries"
     },
     "rules_rule_CARD_MEDIA_description": {
-        "message": "预告到开头，进行中到结尾；除以当前倍速，暂停不前进。"
+        "message": "Counts to start during preview and to end while active; divided by playback speed and paused when playback stops."
     },
     "rules_rule_CARD_DISPLAY_name": {
-        "message": "完成卡片按实际停留时间退出"
+        "message": "Completion card closes after display duration"
     },
     "rules_rule_CARD_DISPLAY_description": {
-        "message": "使用跳过提示持续时间；悬停不重置剩余时间。"
+        "message": "Uses the skip notice duration; hovering does not reset remaining time."
     },
     "rules_rule_CARD_HIDDEN_name": {
-        "message": "全局隐藏仅影响展示"
+        "message": "Global hide affects display only"
     },
     "rules_rule_CARD_HIDDEN_description": {
-        "message": "播放决定和统计仍保留，重新开启展示可以重新发布卡片。"
+        "message": "Playback decisions and stats are preserved; re-enabling display can re-emit the card."
     },
     "rules_result_manual_for_this_visit": {
-        "message": "本次改为手动处理，保留操作卡片"
+        "message": "Switch to manual for this visit and keep action card"
     },
     "rules_result_follow_segment_policy": {
-        "message": "恢复后按片段原有设置处理"
+        "message": "Follow original segment policy after resuming"
     },
     "rules_result_manual": {
-        "message": "本次等待用户操作"
+        "message": "Wait for user action this visit"
     },
     "rules_result_automatic": {
-        "message": "允许继续判断自动动作"
+        "message": "Allow evaluating automatic action"
     },
     "rules_result_excluded": {
-        "message": "当前不处理这个片段"
+        "message": "Do not handle this segment right now"
     },
     "rules_result_preserve_visit": {
-        "message": "保留本次状态"
+        "message": "Preserve current visit state"
     },
     "rules_result_evaluate_policy": {
-        "message": "进入后按策略判断"
+        "message": "Evaluate policy on entry"
     },
     "rules_result_manual_entry": {
-        "message": "拖入后等待点击"
+        "message": "Wait for click after seeking in"
     },
     "rules_result_keep_user_rate": {
-        "message": "使用用户选择的速度，不再接管"
+        "message": "Keep user-selected speed and stop taking over"
     },
     "rules_result_configured_display_duration": {
-        "message": "按提示持续时间退出"
+        "message": "Dismiss after notice duration"
     },
     "rules_result_until_start": {
-        "message": "跟随视频，到片段开始"
+        "message": "Track video until segment start"
     },
     "rules_result_until_end": {
-        "message": "跟随视频，到片段结束"
+        "message": "Track video until segment end"
     },
     "rules_result_before_start": {
-        "message": "进入预告范围"
+        "message": "In preview window"
     },
     "rules_result_wait_for_playback": {
-        "message": "等待视频恢复播放"
+        "message": "Wait for playback to resume"
     },
     "rules_result_display_only_hidden": {
-        "message": "隐藏卡片，播放决定不变"
+        "message": "Hide card; keep playback decision unchanged"
     },
     "rules_result_completed": {
-        "message": "实际处理完成"
+        "message": "Completed"
     },
     "rules_result_left_without_completion": {
-        "message": "离开片段，不记为跳过"
+        "message": "Left segment without counting as skipped"
     },
     "rules_result_protect_return_position": {
-        "message": "暂时停止自动处理，不改变片段自身状态"
+        "message": "Temporarily pause auto-handling without changing the segment's own state"
     },
     "rules_result_seek": {
-        "message": "直接跳过"
+        "message": "Direct skip"
     },
     "rules_result_speed": {
-        "message": "全局快进"
+        "message": "Global fast-forward"
     },
     "rules_result_mute": {
-        "message": "静音"
+        "message": "Mute"
     },
     "rules_result_dismiss": {
-        "message": "关闭本次卡片"
+        "message": "Close card for this visit"
     },
     "rules_result_deny": {
-        "message": "取消本次预告"
+        "message": "Cancel this preview"
     },
     "rules_result_allow": {
-        "message": "恢复预告中的自动处理"
+        "message": "Resume auto-handling in preview"
     },
     "rules_result_skip": {
-        "message": "立即跳过"
+        "message": "Skip now"
     },
     "rules_result_undo": {
-        "message": "撤销回看"
+        "message": "Undo & review"
     },
     "rules_result_pause_speed": {
-        "message": "取消本次快进"
+        "message": "Cancel this fast-forward"
     },
     "rules_result_resume_speed": {
-        "message": "恢复本次快进"
+        "message": "Resume this fast-forward"
     },
     "rules_result_auto": {
-        "message": "自动跳过"
+        "message": "Auto-skip"
     },
     "rules_result_mark": {
-        "message": "仅标记"
+        "message": "Mark only"
     },
     "rules_result_ignore": {
-        "message": "忽略"
+        "message": "Ignore"
     },
     "rules_result_navigate_to_point": {
-        "message": "跳转至精彩点"
+        "message": "Jump to highlight"
     },
     "rules_categoryDescription": {
-        "message": "类别说明"
+        "message": "Category description"
     },
     "rules_tab_community": {
-        "message": "标签与评论"
+        "message": "Labels & Comments"
     },
     "rules_videoLabels": {
-        "message": "视频标签"
+        "message": "Video Labels"
     },
     "rules_feedAndComments": {
-        "message": "动态与评论"
+        "message": "Feed & Comments"
     },
     "rules_whitelistSettings": {
-        "message": "频道白名单"
+        "message": "Channel Whitelist"
     },
     "rules_enableSkipping": {
-        "message": "启用片段跳过"
+        "message": "Enable segment skipping"
     },
     "rules_rule_POLICY_SHORT_name": {
-        "message": "片段短于最短时长"
+        "message": "Segment shorter than minimum duration"
     },
     "rules_rule_POLICY_SHORT_description": {
-        "message": "片段短于设定时长时，不自动处理或显示提醒。修改时长后重新判断，不保留为用户关闭状态。"
+        "message": "Segments shorter than the minimum duration are not auto-handled or shown a notice. Re-evaluated after changing the minimum without staying closed."
     },
     "rules_rule_POLICY_MUTE_DISABLED_name": {
-        "message": "未启用静音片段"
+        "message": "Mute segments disabled"
     },
     "rules_rule_POLICY_MUTE_DISABLED_description": {
-        "message": "不执行标记为静音的片段。普通跳过片段不受这个开关影响。"
+        "message": "Segments marked as mute are not executed. Regular skip segments are unaffected by this toggle."
     },
     "rules_exampleContext": {
-        "message": "示例条件"
+        "message": "Example condition"
     },
     "rules_context_ordinary": {
-        "message": "普通视频 · 跳过片段"
+        "message": "Regular video · Skip segment"
     },
     "rules_context_music": {
-        "message": "音乐视频 · 跳过片段"
+        "message": "Music video · Skip segment"
     },
     "rules_context_full": {
-        "message": "同类全片标记 · 跳过片段"
+        "message": "Full-video label · Skip segment"
     },
     "rules_context_music_full": {
-        "message": "音乐视频＋同类全片标记"
+        "message": "Music video + Full-video label"
     },
     "rules_context_mute": {
-        "message": "静音片段"
+        "message": "Mute segment"
     },
     "rules_settingsGuide": {
-        "message": "这里设置片段的默认处理方式。拖动、暂停恢复等选项在“播放行为”，提醒开关和计时在“卡片提醒”。修改后自动保存。"
+        "message": "Configure default segment handling here. Seek, pause, and resume options are in \"Playback Behavior\", while notice toggles and timers are in \"Card Prompts\". Changes save automatically."
     },
     "rules_speedHelp": {
-        "message": "开启快进后，设为自动跳过的片段将按所选倍速播放，结束后恢复原倍速。仅修改倍速不会开启快进；手动跳过仍立即跳至片段结尾。"
+        "message": "When fast-forward is enabled, segments set to auto-skip play at the chosen speed and restore the original speed afterward. Changing the speed alone does not enable fast-forward; manual skip still jumps straight to the end of the segment."
     },
     "rules_tab_cards": {
-        "message": "卡片提醒"
+        "message": "Card Prompts"
     },
     "rules_settings_segments": {
-        "message": "默认处理方式"
+        "message": "Default Handling"
     },
     "rules_settings_matrix": {
-        "message": "播放操作设置"
+        "message": "Playback Settings"
     },
     "rules_settings_cards": {
-        "message": "提醒设置"
+        "message": "Prompt Settings"
     },
     "rules_resetSection": {
-        "message": "恢复本组默认值"
+        "message": "Reset section to defaults"
     },
     "rules_editRelatedSettings": {
-        "message": "修改真实设置"
+        "message": "Edit real settings"
     },
     "rules_realSettingsNote": {
-        "message": "这里修改的是实际配置，自动保存并影响视频播放。上方示例条件不会保存为配置。"
+        "message": "Changes here modify your real configuration, save automatically, and affect video playback. The example conditions above are not saved."
     },
     "rules_matrixExamples": {
-        "message": "行为对照示例"
+        "message": "Behavior Matrix"
     },
     "rules_simulatorExamples": {
-        "message": "操作测试示例"
+        "message": "Action Test Examples"
     },
     "rules_cardExamples": {
-        "message": "卡片状态示例"
+        "message": "Card State Examples"
     },
     "rules_cardExamplesNote": {
-        "message": "外观随上方设置更新。切换状态可查看展开、收起及半透明效果；鼠标移入可展开卡片并恢复不透明。"
+        "message": "Appearance updates with the settings above. Switch states to inspect expanded, collapsed, and translucent views; hover to expand and restore full opacity."
     },
     "rules_protectionSources": {
-        "message": "回看保护来源：$1"
+        "message": "Review protection source: $1"
     },
     "rules_phase_protected": {
-        "message": "受其他片段的回看保护"
+        "message": "Protected by another segment's review"
     },
     "rules_peerContext": {
-        "message": "其他片段的影响"
+        "message": "Other segments"
     },
     "rules_peer_single": {
-        "message": "没有其他片段"
+        "message": "No other segments"
     },
     "rules_peer_overlap_auto": {
-        "message": "B（5–25 秒）：自动处理"
+        "message": "B (5–25s): Auto-handling"
     },
     "rules_peer_overlap_review": {
-        "message": "B（5–25 秒）：正在回看"
+        "message": "B (5–25s): Reviewing"
     },
     "rules_peer_overlap_closed": {
-        "message": "B（5–25 秒）：已关闭卡片"
+        "message": "B (5–25s): Card closed"
     },
     "rules_peer_adjacent_review": {
-        "message": "B（0–10 秒）：回看后进入 A"
+        "message": "B (0–10s): Entering A after review"
     },
     "rules_peerHint": {
-        "message": "表格查看 A（10–20 秒）的行为。重叠片段的回看会暂时限制自动处理，不改变 A 自身的设置或取消状态。离开回看片段后解除保护；相邻片段不受保护。"
+        "message": "This table shows how A (10–20s) behaves. Reviewing an overlapping segment temporarily restricts auto-handling without changing A's own settings or cancel state. Protection ends once you leave the reviewed segment; adjacent segments are not protected."
     },
     "rules_preset_overlapReview": {
-        "message": "重叠快进后撤销回看"
+        "message": "Undo & review after overlapping fast-forward"
     },
     "rules_relation_single": {
-        "message": "单个片段"
+        "message": "Single segment"
     },
     "rules_relation_adjacent": {
-        "message": "相邻片段"
+        "message": "Adjacent segments"
     },
     "rules_relation_overlap": {
-        "message": "重叠片段"
+        "message": "Overlapping segments"
     },
     "category_jumpscare": {
-        "message": "惊吓片段"
+        "message": "Jumpscare"
     },
     "category_jumpscare_short": {
-        "message": "惊吓"
+        "message": "Jumpscare"
     },
     "category_jumpscare_description": {
-        "message": "突发大音量、跳脸、恐怖音效及意外惊吓。"
+        "message": "Sudden loud noises, jump scares, horror sound effects, and unexpected shocks."
     },
     "category_jumpscare_guideline1": {
-        "message": "仅标注实际发生惊吓的区间，准确设置起止时间。"
+        "message": "Mark only the exact range where the jumpscare occurs, with accurate start and end times."
     },
     "category_jumpscare_guideline2": {
-        "message": "不要将整段恐怖题材视频笼统标记为惊吓片段。"
+        "message": "Do not mark an entire horror video broadly as a jumpscare segment."
     },
     "dynamicSponsorRegexRuleReset": {
-        "message": "重置"
+        "message": "Reset"
     }
 }

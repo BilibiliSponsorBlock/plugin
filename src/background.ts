@@ -14,6 +14,7 @@ import { submitVote } from "./requests/background/voteRequest";
 import { CacheStats, NewVideoID, Registration } from "./types";
 import { chromeP } from "./utils/browserApi";
 import { getHash } from "./utils/hash";
+import { initI18n, isExplicitLocale, loadLocaleCatalog } from "./utils/i18n";
 import { generateUserID } from "./utils/setup";
 import { setupTabUpdates } from "./utils/tab-updates";
 
@@ -29,6 +30,7 @@ if (!isStoreBuild()) {
 setupTabUpdates(Config);
 
 // 后台唤醒不保证持续运行，检查间隔由持久化的时间戳控制。
+void initI18n().catch((error) => console.warn("[BSB] i18n init failed", error));
 void Config.ready
     .then(() => checkSponsorRegexConfigUpdate())
     .catch((error) => console.warn("[BSB] OTA config check failed", error));
@@ -215,6 +217,16 @@ async function unregisterFirefoxContentScript(id: string) {
 
 function setupBackgroundRequestProxy() {
     chrome.runtime.onMessage.addListener((request, sender, callback) => {
+        if (request.message === "getLocaleMessages") {
+            if (!isExplicitLocale(request.locale)) {
+                callback({ catalog: null });
+                return false;
+            }
+            loadLocaleCatalog(request.locale)
+                .then((catalog) => callback({ catalog }))
+                .catch(() => callback({ catalog: null }));
+            return true;
+        }
         if (request.message === "checkExtensionUpdate") {
             if (isStoreBuild()) {
                 callback({ status: "unpublished" });

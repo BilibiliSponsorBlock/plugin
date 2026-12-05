@@ -5,6 +5,7 @@ import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { createPortal } from "react-dom";
 import Config from "../config";
+import { initI18n } from "../utils/i18n";
 import { getHash } from "../utils/hash";
 import { shortCategoryName } from "../utils/categoryUtils";
 import { asyncRequestToServer } from "../requests/requests";
@@ -473,4 +474,8 @@ function App() {
         </main>
     );
 }
-createRoot(document.getElementById("app")).render(<App />);
+void Config.ready
+    .then(() => initI18n())
+    .finally(() => {
+        createRoot(document.getElementById("app")).render(<App />);
+    });

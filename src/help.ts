@@ -1,4 +1,5 @@
 import Config from "./config";
+import { initI18n } from "./utils/i18n";
 import { waitFor } from "./utils/";
 import { localizeHtmlPage } from "./utils/setup";
 
@@ -9,6 +10,8 @@ if (document.readyState === "complete") {
 }
 
 async function init() {
+    await Config.ready;
+    await initI18n();
     localizeHtmlPage();
 
     await waitFor(() => Config.config !== null);

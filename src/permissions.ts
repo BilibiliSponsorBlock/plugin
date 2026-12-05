@@ -1,4 +1,5 @@
 import Config from "./config";
+import { initI18n } from "./utils/i18n";
 import { localizeHtmlPage } from "./utils/setup";
 
 // This is needed, if Config is not imported before Utils, things break.
@@ -12,5 +13,7 @@ if (document.readyState === "complete") {
 }
 
 async function init() {
+    await Config.ready;
+    await initI18n();
     localizeHtmlPage();
 }

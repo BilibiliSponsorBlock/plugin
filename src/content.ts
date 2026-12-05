@@ -45,6 +45,7 @@ import { getPlayerSurfaces, observePlayerSurfaces } from "./player/PlayerSurface
 import * as contentStyles from "../public/content.css";
 import * as sharedStyles from "../public/shared.css";
 import { GenericUtils } from "./utils/genericUtils";
+import { initI18n } from "./utils/i18n";
 import { logDebug, logUiLifecycle } from "./utils/logger";
 import {
     detectPageType,
@@ -64,7 +65,10 @@ syncContentStateStore("content.bootstrap");
 if (getPageType() === PageType.Unsupported || getPageType() === PageType.Live) {
     logDebug(`Skipping content initialization on unsupported page: ${window.location.href}`);
 } else {
-    void Config.ready.then(init).catch(error => console.error("[SponsorBlock] Content initialization failed", error));
+    void Config.ready
+        .then(() => initI18n())
+        .then(init)
+        .catch(error => console.error("[SponsorBlock] Content initialization failed", error));
 }
 
 
