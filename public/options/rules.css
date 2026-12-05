@@ -9,7 +9,7 @@
 
 /* Shared tokens, typography and accessibility. Keep visual constants here. */
 
-:is(.rule-page, #rule-engine-entry) {
+:is(.rule-page, #rule-engine-entry, .extension-update-settings) {
     --rules-font-page: 24px;
     --rules-font-section: 16px;
     --rules-font-subheading: 14px;
@@ -17,10 +17,14 @@
     --rules-font-note: 12px;
 }
 
+:is(.rule-page, .extension-update-settings) {
+    --rules-control-height: 32px;
+    --rules-control-background: color-mix(in srgb, var(--background) 92%, var(--white));
+}
+
 .rule-page {
     --rules-row-gap: 4px;
     --rules-column-gap: 24px;
-    --rules-control-height: 32px;
     line-height: 1.5;
     --rules-space-tab: 20px;
     --rules-space-group: 24px;
@@ -29,7 +33,6 @@
     font-size: var(--rules-font-body);
     min-width: 0;
     --rules-surface-background: color-mix(in srgb, var(--background) 96%, var(--white));
-    --rules-control-background: color-mix(in srgb, var(--background) 92%, var(--white));
     --rules-settings-background: var(--background);
     --rules-settings-text: var(--white);
     --rules-settings-border: var(--border-color);
@@ -135,7 +138,8 @@
 .rule-page button:where(:not(.rules-categories *, .rules-native *)):focus-visible,
 .rule-page select:where(:not(.rules-categories *, .rules-native *)):focus-visible,
 .rule-page input:where(:not(.rules-categories *, .rules-native *)):focus-visible,
-.rule-page summary:focus-visible {
+.rule-page summary:focus-visible,
+.extension-update-settings select.optionsSelector:focus-visible {
     outline: 2px solid var(--server-node-active);
     outline-offset: 2px;
 }
@@ -186,20 +190,23 @@
     outline-offset: 4px;
 }
 
-.rule-page select.optionsSelector,
-.rule-page select option {
+:is(.rule-page, .extension-update-settings) select.optionsSelector,
+:is(.rule-page, .extension-update-settings) select option {
     color: var(--white);
     background: var(--rules-control-background);
 }
 
-.rule-page select.optionsSelector {
+:is(.rule-page, .extension-update-settings) select.optionsSelector {
     height: var(--rules-control-height);
     min-height: var(--rules-control-height);
     max-width: 100%;
+    min-width: 0;
     border: 1px solid var(--border-color);
     border-radius: 4px;
     padding: 5px 8px;
+    font-family: inherit;
     font-size: var(--rules-font-body);
+    line-height: 1.5;
 }
 
 /* Settings groups and field layout */
@@ -295,7 +302,8 @@
     line-height: 1.6;
 }
 
-.rules-setting-grid > label > select {
+.rules-setting-grid > label > select,
+.extension-update-row > select.optionsSelector {
     width: 160px;
     flex-shrink: 0;
 }
