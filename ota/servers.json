@@ -1,21 +1,16 @@
 {
     "schemaVersion": 1,
     "data": {
-        "version": 1,
+        "version": 2,
         "nodes": [
             {
                 "id": "official-primary",
-                "address": "https://bsbsb.top",
+                "address": "https://bsb.prts.cc",
                 "kind": "primary"
             },
             {
-                "id": "official-alias",
-                "address": "https://bsbsb.cc",
-                "kind": "alias"
-            },
-            {
                 "id": "official-mirror",
-                "address": "http://103.236.70.57:9876",
+                "address": "https://bsb.mugendaimewtype.com",
                 "kind": "mirror"
             }
         ]

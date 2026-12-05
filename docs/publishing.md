@@ -1,6 +1,39 @@
 # 发布浏览器扩展
 
-仓库的 `Publish extension stores` GitHub Actions 工作流可以一次构建、测试并提交 Chrome、Firefox 和 Edge 商店。工作流只支持更新已有商店项目，不创建新的商店条目。
+Chrome、Firefox 和 Edge 商店发布流程目前已禁用。原工作流保留在 `.github/workflows/publish-stores.yml.disabled`，GitHub Actions 不会加载该文件。恢复时将文件名改回 `publish-stores.yml`，提交并推送到默认分支即可。
+
+下方商店配置和发布步骤保留供恢复后使用。该工作流只支持更新已有商店项目，不创建新的商店条目。
+
+## 自动构建 GitHub Release
+
+`Upload Release Build`（`.github/workflows/release.yml`）会在推送任意新 tag 时自动运行，检出该 tag 对应的代码，安装依赖并构建插件。每种浏览器构建前都会清空 `dist`，生成的 ZIP 根目录直接包含 `manifest.json`。
+
+四种浏览器构建全部成功后，工作流会创建与 tag 同名的 GitHub Release，并自动生成发布说明；如果 Release 已存在，则保留其说明和发布状态，只上传或替换同名附件：
+
+- `ChromeExtension.zip`
+- `FirefoxExtension.zip`
+- `EdgeExtension.zip`
+- `SafariExtension.zip`
+
+Safari macOS 应用独立构建，成功后还会上传 `Safari-macOS-universal.zip`。该应用构建失败不影响上述四个 ZIP 的发布。
+
+发布步骤：
+
+1. 先提交工作流和功能变更，再修改 `manifest/manifest.json` 中的版本号，以 `Bump Version X.Y.Z` 单独提交。
+2. 确认版本提交的 CI 通过，在该提交上创建同名 tag 并推送。例如发布 `0.19.0`：
+
+   ```bash
+   git tag 0.19.0
+   git push origin 0.19.0
+   ```
+
+3. 在 `Actions > Upload Release Build` 查看构建结果，完成后从对应 Release 下载附件。自动生成的发布说明可以在 Release 页面编辑。
+
+tag 指向的提交必须包含这份工作流。扩展版本号仍来自 `manifest/manifest.json`，不会自动根据 tag 改写，也不使用 `package.json` 的版本号。
+
+工作流使用 GitHub 自动提供的 `GITHUB_TOKEN` 和 `contents: write` 权限，无需新增 Secret。它也保留了手动发布 Release 的触发方式；同一 tag 的运行会串行执行，失败后可以在 Actions 页面重新运行，已有同名附件会被替换。自动创建 Release 使用 `GITHUB_TOKEN`，不会再次触发 Release 事件产生重复构建。
+
+此工作流只发布 GitHub Release 附件，不受商店发布流程禁用的影响。提交浏览器商店需要先恢复 `Publish extension stores` 工作流，再按下文操作。
 
 ## 首次配置
 

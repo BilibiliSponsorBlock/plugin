@@ -32,7 +32,7 @@ beforeEach(() => {
 });
 
 const servers = {
-    version: 2,
+    version: builtinServers.version + 1,
     nodes: [
         { id: "official-primary", address: "https://new-primary.test", kind: "primary" },
         { id: "official-alias", address: "https://new-alias.test", kind: "alias" },
@@ -81,14 +81,14 @@ test("OTA addresses are normalized before saving and deleting a displayed addres
     expect(Config.config.serverPreferences.excludedIds).toEqual(["official-alias"]);
     expect(getEffectiveServers().mirrors).toEqual([]);
     Config.local.lastSponsorRegexConfigCheck = 0;
-    serveConfig({ servers: { schemaVersion: 1, data: { ...feed, version: 3 } } });
+    serveConfig({ servers: { schemaVersion: 1, data: { ...feed, version: servers.version + 1 } } });
     await checkSponsorRegexConfigUpdate();
     expect(getEffectiveServers().mirrors).toEqual([]);
 });
 
 test("OTA 可清空全部官方地址，保留手动地址且不恢复随包节点", async () => {
     Config.config.serverPreferences.added = ["https://user.test"];
-    serveConfig({ servers: { schemaVersion: 1, data: { version: 2, nodes: [] } } });
+    serveConfig({ servers: { schemaVersion: 1, data: { version: servers.version, nodes: [] } } });
     expect(await checkSponsorRegexConfigUpdate()).toEqual({ status: "updated" });
     expect(getEffectiveServers()).toEqual({ primary: "", mirrors: ["https://user.test"] });
 });

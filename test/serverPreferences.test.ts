@@ -12,11 +12,11 @@ jest.mock("../src/config", () => ({
 }));
 
 const defaults = () => migrateServerPreferences(builtinServers.nodes[0].address, [], false);
-const remote = (version = 2) => ({
+const remote = (version = builtinServers.version + 1) => ({
     version,
     nodes: [
         { id: "official-primary", address: "https://primary.example", kind: "primary" as const },
-        { id: "official-alias", address: "https://alias.example", kind: "alias" as const },
+        { id: "official-mirror", address: "https://alias.example", kind: "alias" as const },
         { id: "new-mirror", address: "https://mirror.example", kind: "mirror" as const },
     ],
 });
@@ -27,9 +27,10 @@ beforeEach(() => {
 });
 
 test.each([
-    ["https://bsbsb.top", "primary"],
-    ["http://103.236.70.57:9876", "mirror"],
-    ["https://bsbsb.cc/", "alias"],
+    ["https://bsb.prts.cc", "primary"],
+    ["https://bsb.mugendaimewtype.com/", "mirror"],
+    ["http://103.236.70.57:9876", "custom"],
+    ["https://bsbsb.cc/", "custom"],
     ["https://user.example", "custom"],
     ["https://bsbsb.cc.example", "custom"],
 ])("classifies %s as %s", (address, kind) => {
@@ -37,9 +38,9 @@ test.each([
 });
 
 test("manual selection and primary position do not change the server role", () => {
-    setPrimaryServer("https://bsbsb.cc");
-    expect(getServerKind(getEffectiveServers().primary, getOfficialServers())).toBe("alias");
-    expect(Config.config.serverPreferences.primary).toBe("https://bsbsb.cc");
+    setPrimaryServer("https://bsb.mugendaimewtype.com");
+    expect(getServerKind(getEffectiveServers().primary, getOfficialServers())).toBe("mirror");
+    expect(Config.config.serverPreferences.primary).toBe("https://bsb.mugendaimewtype.com");
     setPrimaryServer("https://user.example");
     expect(getServerKind(getEffectiveServers().primary, getOfficialServers())).toBe("custom");
 });
@@ -52,10 +53,10 @@ test("classification follows the OTA snapshot rather than hardcoded domains", ()
 });
 
 test.each(["https://www.bsbsb.xyz", "https://bsbsb.xyz", "https://www.bsbsb.cc"])(
-    "migrates legacy alias spelling %s to the canonical address", (address) => {
+    "recognizes retired legacy alias %s without reintroducing it as a custom fallback", (address) => {
         const migrated = migrateServerPreferences("https://www.bsbsb.top", [address], true);
         expect(resolveServers(builtinServers, migrated)).toEqual({
-            primary: "https://bsbsb.top", mirrors: ["https://bsbsb.cc"],
+            primary: "https://bsb.prts.cc", mirrors: [],
         });
     }
 );
@@ -75,7 +76,7 @@ test("preserves explicit empty lists, custom additions and removed official IDs"
     const empty = migrateServerPreferences(builtinServers.nodes[0].address, [], true);
     expect(resolveServers(builtinServers, empty).mirrors).toEqual([]);
     const mixed = migrateServerPreferences(builtinServers.nodes[0].address, ["https://www.bsbsb.xyz", "https://custom.example/"], true);
-    expect(resolveServers(builtinServers, mixed).mirrors).toEqual(["https://bsbsb.cc", "https://custom.example"]);
+    expect(resolveServers(builtinServers, mixed).mirrors).toEqual(["https://custom.example"]);
     expect(mixed.excludedIds).toEqual(["official-mirror"]);
 });
 
@@ -137,9 +138,9 @@ test.each(["https://alias.example", " https://alias.example/ "])(
         snapshot.nodes[1].address += "/";
         Config.local.officialServers = snapshot;
         removeServer(address);
-        expect(Config.config.serverPreferences.excludedIds).toEqual(["official-alias"]);
+        expect(Config.config.serverPreferences.excludedIds).toEqual(["official-mirror"]);
         expect(getEffectiveServers().mirrors).toEqual(["https://mirror.example"]);
-        const updated = remote(3);
+        const updated = remote(builtinServers.version + 2);
         updated.nodes[1].address = "https://replacement-alias.example/";
         Config.local.officialServers = updated;
         expect(getEffectiveServers().mirrors).toEqual(["https://mirror.example"]);
