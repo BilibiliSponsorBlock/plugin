@@ -149,6 +149,7 @@
   ],
   "browser_specific_settings": {
     "gecko": {
+      "id": "{a5d2d894-e83a-4cee-b842-0a5f1cb85ee9}",
       "strict_min_version": "103.0",
       "data_collection_permissions": {
         "required": [
