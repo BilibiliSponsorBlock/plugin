@@ -239,6 +239,47 @@
 	width: 100%;
 }
 
+.bsbExtensionUpdateNotice.sponsorSkipNoticeTableContainer {
+	position: fixed;
+	right: 16px;
+	bottom: 16px;
+	z-index: 1000;
+	box-sizing: border-box;
+	width: 330px;
+	max-width: calc(100vw - 32px);
+	min-width: 0;
+	padding: 16px;
+	color: #fff;
+	background-color: rgba(28, 28, 28, 0.96);
+	box-shadow: 0 4px 20px #0004;
+	font: 14px/1.5 system-ui, sans-serif;
+	overflow-wrap: anywhere;
+}
+.bsbExtensionUpdateNotice[hidden] { display: none !important; }
+.bsbExtensionUpdateNotice > strong { display: block; padding-right: 24px; }
+.bsbExtensionUpdateNotice > p { margin: 10px 0; }
+.bsbExtensionUpdateClose {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	padding: 2px 8px;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font-size: 24px;
+	cursor: pointer;
+}
+.bsbExtensionUpdateActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.bsbExtensionUpdateActions .sponsorSkipNoticeButton {
+	margin: 0;
+	padding: 6px 9px;
+	color: inherit;
+	font: inherit;
+	text-decoration: none;
+	white-space: normal;
+}
+.bsbExtensionUpdateNotice :focus-visible { outline: 2px solid #80cfff; outline-offset: 2px; }
+
 .sponsorSkipNoticeTableContainer {
 	color: white;
 	background-color: rgba(28, 28, 28, 0.9);

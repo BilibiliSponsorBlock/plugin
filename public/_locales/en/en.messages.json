@@ -1,4 +1,13 @@
 {
+    "extensionUpdateNoticeTitle": {
+        "message": "Extension update available: $1"
+    },
+    "extensionUpdateNoticeDescription": {
+        "message": "Open the release page to download and install the new version. Closing this reminder allows it to appear again tomorrow."
+    },
+    "extensionUpdateNoticeIgnore": {
+        "message": "Don't show this version again"
+    },
     "extensionUpdateTitle": {
         "message": "Extension updates"
     },

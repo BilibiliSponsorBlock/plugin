@@ -3,6 +3,7 @@ import { contributionValidator } from "./contributions/model";
 import "content-scripts-register-polyfill";
 import Config from "./config";
 import { reportCidReplacement } from "./requests/background/cidReplacement";
+import { claimExtensionUpdateNotice, ignoreExtensionUpdateNotice } from "./requests/background/extensionUpdateNotice";
 import { checkExtensionUpdate, setupExtensionUpdates } from "./requests/background/extensionUpdate";
 import { checkSponsorRegexConfigUpdate } from "./requests/background/sponsorRegexConfigUpdate";
 import { callAPI, serverRouter } from "./requests/background-request-proxy";
@@ -212,6 +213,15 @@ async function unregisterFirefoxContentScript(id: string) {
 
 function setupBackgroundRequestProxy() {
     chrome.runtime.onMessage.addListener((request, sender, callback) => {
+        if (request.message === "claimExtensionUpdateNotice") {
+            claimExtensionUpdateNotice(request.version, sender).then(callback).catch(() => callback(null));
+            return true;
+        }
+        if (request.message === "ignoreExtensionUpdateNotice") {
+            ignoreExtensionUpdateNotice(request.version, sender).then(ignored => callback({ ignored }))
+                .catch(() => callback({ ignored: false }));
+            return true;
+        }
         if (request.message === "checkExtensionUpdate") {
             checkExtensionUpdate(true).then(callback).catch(() => callback({ status: "failed" }));
             return true;

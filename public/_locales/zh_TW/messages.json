@@ -1,4 +1,13 @@
 {
+    "extensionUpdateNoticeTitle": {
+        "message": "空降助手有新版本：$1"
+    },
+    "extensionUpdateNoticeDescription": {
+        "message": "可前往發布頁下載並安裝新版。關閉後，明天仍可收到此版本提醒。"
+    },
+    "extensionUpdateNoticeIgnore": {
+        "message": "此版本不再顯示"
+    },
     "extensionUpdateTitle": {
         "message": "擴充功能更新"
     },

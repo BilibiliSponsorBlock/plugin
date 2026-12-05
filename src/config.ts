@@ -30,6 +30,7 @@ import {
 } from "./utils/sponsorRegex";
 import type { SponsorRegexRemoteConfig } from "./config/sponsorRegexOTA";
 import { ExtensionUpdateState, UpdateChannel, UpdateFrequency, normalizeUpdateFrequency } from "./config/extensionUpdate";
+import { ExtensionUpdateNotices } from "./config/extensionUpdateNotice";
 import * as shippedSponsorRegexConfig from "../ota/sponsorRegex.json";
 
 export interface Permission {
@@ -198,6 +199,7 @@ export type VideoDownvotes = { segments: { uuid: HashedValue; hidden: SponsorHid
 
 interface SBStorage {
     extensionUpdate: ExtensionUpdateState;
+    extensionUpdateNotices: ExtensionUpdateNotices;
     contributionCalendarNewDismissed: boolean;
     officialServers: OfficialServers | null;
     /* VideoID prefixes to UUID prefixes */
@@ -705,6 +707,7 @@ const syncDefaults = {
 };
 
 const localDefaults = {
+    extensionUpdateNotices: {} as ExtensionUpdateNotices,
     extensionUpdate: { lastCheck: 0, status: "never", release: null } as ExtensionUpdateState,
     contributionCalendarNewDismissed: false,
     officialServers: null,
