@@ -894,6 +894,7 @@ function setupServerImport(): void {
 
         const configUrl = isServerConfigUrl(raw);
         if (configUrl) {
+            if (!(await requestServerPermissions([configUrl]))) return;
             importButton.disabled = true;
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), SERVER_IMPORT_TIMEOUT_MS);

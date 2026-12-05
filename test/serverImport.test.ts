@@ -18,8 +18,8 @@ describe("normalizeImportServerUrl", () => {
 
 describe("isServerConfigUrl", () => {
     test("detects remote .json config URLs", () => {
-        expect(isServerConfigUrl(" https://www.nkbe.top/bilisponsorblock/servers.json ")).toBe(
-            "https://www.nkbe.top/bilisponsorblock/servers.json"
+        expect(isServerConfigUrl(" https://nkbe.top/bilisponsorblock/servers.json ")).toBe(
+            "https://nkbe.top/bilisponsorblock/servers.json"
         );
         expect(isServerConfigUrl("https://example.com/servers.JSON?v=1")).toBe(
             "https://example.com/servers.JSON?v=1"
