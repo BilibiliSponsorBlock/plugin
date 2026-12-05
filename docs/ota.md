@@ -59,7 +59,7 @@ CI 同样执行该检查。后端从固定仓库 `BilibiliSponsorBlock/plugin` �
 
 `data` 包含递增整数 `version` 和统一地址列表 `nodes`，主站也作为一条地址记录存放其中，不再单独设 `primary` 字段。每次变更地址、类型或删除节点，都要递增 `version`；客户端不会回退到旧版本。新地址在下载完成后的请求中生效。离线时使用缓存或随包清单。
 
-运行时用 `ServerKind` 统一区分 `primary`（主站）、`mirror`（官方镜像）、`alias`（官方别名）和 `custom`（自定义镜像）。界面按当前官方清单判定角色，独立显示官方下发或用户手动配置的来源；手动选择官方别名作为首选地址时，仍标记为官方别名。默认主站为 `https://bsb.prts.cc`。
+运行时用 `ServerKind` 统一区分 `primary`（主站）、`mirror`（官方镜像）、`alias`（官方别名）和 `custom`（自定义镜像）。界面按当前官方清单判定角色，独立显示官方下发或用户手动配置的来源；手动选择官方别名作为首选地址时，仍标记为官方别名。仓库随包的默认清单为空（`nodes: []`），需由用户在设置页手动配置或导入服务器配置。
 
 节点包含稳定的 `id`、`address` 和 `kind`。地址按列表顺序参与路由，过滤用户排除项后，第一条作为默认首选，其余作为备用；用户手动设置的首选地址优先。`kind` 只描述该地址的身份，不决定排序，也不要求某个分类必须存在。同一类型可以有多条记录。
 
@@ -71,8 +71,8 @@ CI 同样执行该检查。后端从固定仓库 `BilibiliSponsorBlock/plugin` �
     "data": {
         "version": 2,
         "nodes": [
-            { "id": "official-primary", "address": "https://bsb.prts.cc", "kind": "primary" },
-            { "id": "official-mirror", "address": "https://bsb.mugendaimewtype.com", "kind": "mirror" }
+            { "id": "official-primary", "address": "https://api.example.com", "kind": "primary" },
+            { "id": "official-mirror", "address": "https://mirror.example.com", "kind": "mirror" }
         ]
     }
 }
@@ -83,7 +83,7 @@ CI 同样执行该检查。后端从固定仓库 `BilibiliSponsorBlock/plugin` �
 换域名时保留 ID，避免用户删除的节点重新出现；新增独立节点使用新 ID。地址只包含协议、主机和可选端口，不含账号、路径、查询参数或片段。
 
 - `alias` 表示官方别名，在 DNS 层直接解析主站，不是独立镜像。
-- `mirror` 表示独立镜像。目前为 `https://bsb.mugendaimewtype.com`。HTTP 镜像仅参与普通 API 路由，不参与 OTA 下载。
+- `mirror` 表示独立镜像（例如 `https://mirror.example.com`）。HTTP 镜像仅参与普通 API 路由，不参与 OTA 下载。
 
 官方快照只写入 local storage 的 `officialServers`。用户主站、手动地址和删除的官方节点 ID 单独保存在 sync storage 的 `serverPreferences`。手动保存主站会固定该地址，即使它等于官方地址；重置主站恢复跟随 OTA。重置备用地址清除手动列表和删除记录，使用最新官方清单。自定义主站默认停用官方备用节点，避免把自定义服务器的请求发送到官方服务。
 

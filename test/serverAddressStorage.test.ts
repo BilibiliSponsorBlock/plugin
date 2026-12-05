@@ -42,18 +42,18 @@ async function loadConfig(sync: Record<string, unknown>, local: Record<string, u
 
 afterEach(() => { jest.clearAllTimers(); jest.useRealTimers(); });
 
-test("fresh installs follow the new default primary instead of treating it as a custom server", async () => {
+test("fresh installs start with an empty server list until configured by the user", async () => {
     const { Config, servers } = await loadConfig({});
-    expect(servers.getEffectiveServers().primary).toBe("https://bsb.prts.cc");
+    expect(builtinServers.nodes).toEqual([]);
+    expect(servers.getEffectiveServers()).toEqual({ primary: "", mirrors: [] });
     expect(Config.config.serverPreferences.primary).toBeNull();
     expect(Config.config.serverPreferences.followOfficial).toBe(true);
-    expect(servers.getEffectiveServers().mirrors).toEqual(builtinServers.nodes.slice(1).map(node => node.address));
 });
 
 test.each([
     { serverAddress: "https://bsbsb.top" },
     { serverPreferences: { migratedFrom: "0.16.0", primary: null, followOfficial: true, excludedIds: [], added: [] } },
-])("default preferences replace the old cached primary and fallback servers: %j", async (sync) => {
+])("default preferences clear retired cached primary and fallback servers: %j", async (sync) => {
     const { servers } = await loadConfig(sync, {
         officialServers: {
             version: 1, nodes: [
@@ -64,7 +64,7 @@ test.each([
         },
     });
     expect(servers.getEffectiveServers()).toEqual({
-        primary: "https://bsb.prts.cc", mirrors: ["https://bsb.mugendaimewtype.com"],
+        primary: "", mirrors: [],
     });
 });
 

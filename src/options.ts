@@ -10,8 +10,15 @@ import {
 
 import {
     getEffectiveServers, getOfficialServers, setPrimaryServer, addServer as addConfiguredServer,
-    removeServer, resetServerList,
+    removeServer, resetServerList, applyImportedServers,
 } from "./config/serverPreferences";
+import {
+    isServerConfigUrl,
+    parseServerImportText,
+    ParsedServerImport,
+    SERVER_IMPORT_MAX_BYTES,
+    SERVER_IMPORT_TIMEOUT_MS,
+} from "./config/serverImport";
 
 import { getServerKind, SERVER_KIND_MESSAGE } from "./config/officialServers";
 
@@ -27,6 +34,7 @@ import { setMessageNotice, showMessage } from "./render/MessageNotice";
 import UnsubmittedVideos from "./render/UnsubmittedVideos";
 import WhitelistManager from "./render/WhitelistManager";
 import { asyncRequestToServer } from "./requests/requests";
+import { readResponseText } from "./requests/readResponseText";
 import type { ServerAddressCheckResult, ServerRouterStatus } from "./requests/serverRouter";
 import { CacheStats } from "./types";
 import { waitFor } from "./utils/";
@@ -813,7 +821,126 @@ function setupServerList(element: HTMLElement): void {
         }
     });
 
+    setupServerImport();
     refreshServerStatus();
+}
+
+function setupServerImport(): void {
+    const input = document.getElementById("serverImportInput") as HTMLInputElement | null;
+    const importButton = document.getElementById("serverImportButton") as HTMLButtonElement | null;
+    const preview = document.getElementById("serverImportPreview");
+    const previewList = document.getElementById("serverImportPreviewList");
+    const applyButton = document.getElementById("serverImportApplyButton") as HTMLButtonElement | null;
+    const cancelButton = document.getElementById("serverImportCancelButton") as HTMLButtonElement | null;
+    if (!input || !importButton || !preview || !previewList || !applyButton || !cancelButton) return;
+
+    let pendingImport: ParsedServerImport | null = null;
+
+    const clearPreview = (): void => {
+        pendingImport = null;
+        preview.hidden = true;
+        previewList.replaceChildren();
+    };
+
+    const showPreview = (parsed: ParsedServerImport): void => {
+        pendingImport = parsed;
+        previewList.replaceChildren();
+
+        const summary = document.createElement("div");
+        summary.textContent = chrome.i18n.getMessage("serverImportPreviewSummary", [
+            String(1 + parsed.mirrors.length),
+        ]);
+        previewList.append(summary);
+
+        const primaryLine = document.createElement("div");
+        primaryLine.textContent = `${chrome.i18n.getMessage("serverNodePreferred")}: ${parsed.primary}`;
+        previewList.append(primaryLine);
+
+        for (const mirror of parsed.mirrors) {
+            const mirrorLine = document.createElement("div");
+            mirrorLine.textContent = `${chrome.i18n.getMessage("serverNodeFallback")}: ${mirror}`;
+            previewList.append(mirrorLine);
+        }
+
+        preview.hidden = false;
+    };
+
+    const applyImport = async (parsed: ParsedServerImport): Promise<void> => {
+        const granted = await requestServerPermissions([parsed.primary, ...parsed.mirrors]);
+        if (!granted) return;
+
+        applyImportedServers(parsed.primary, parsed.mirrors);
+        input.value = "";
+        clearPreview();
+
+        const primaryInput = document.querySelector<HTMLInputElement>("#primaryServerRow .server-address-input");
+        const saveButton = document.querySelector<HTMLButtonElement>("#primaryServerRow .text-change-set");
+        if (primaryInput) {
+            primaryInput.value = parsed.primary;
+            primaryInput.dataset.resolvedAddress = parsed.primary;
+            if (saveButton) updatePrimaryServerSaveButton(primaryInput, saveButton);
+        }
+
+        showMessage(chrome.i18n.getMessage("serverImportSuccess"), "success");
+        setTimeout(() => probeServerNode(parsed.primary), 100);
+    };
+
+    const handleImport = async (): Promise<void> => {
+        const raw = input.value.trim();
+        if (!raw) {
+            showMessage(chrome.i18n.getMessage("serverImportInvalid"), "error");
+            return;
+        }
+
+        const configUrl = isServerConfigUrl(raw);
+        if (configUrl) {
+            importButton.disabled = true;
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), SERVER_IMPORT_TIMEOUT_MS);
+            try {
+                const response = await fetch(configUrl, {
+                    cache: "no-store",
+                    signal: controller.signal,
+                });
+                if (!response.ok) {
+                    showMessage(chrome.i18n.getMessage("serverImportFetchError"), "error");
+                    return;
+                }
+                const text = await readResponseText(response, SERVER_IMPORT_MAX_BYTES);
+                const parsed = parseServerImportText(text);
+                if (!parsed) {
+                    showMessage(chrome.i18n.getMessage("serverImportInvalid"), "error");
+                    return;
+                }
+                showPreview(parsed);
+            } catch {
+                showMessage(chrome.i18n.getMessage("serverImportFetchError"), "error");
+            } finally {
+                clearTimeout(timer);
+                importButton.disabled = false;
+            }
+            return;
+        }
+
+        const parsed = parseServerImportText(raw);
+        if (!parsed) {
+            showMessage(chrome.i18n.getMessage("serverImportInvalid"), "error");
+            return;
+        }
+
+        await applyImport(parsed);
+    };
+
+    importButton.addEventListener("click", () => {
+        void handleImport();
+    });
+    input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") void handleImport();
+    });
+    applyButton.addEventListener("click", () => {
+        if (pendingImport) void applyImport(pendingImport);
+    });
+    cancelButton.addEventListener("click", clearPreview);
 }
 
 function checkPrimaryServerAddress(
@@ -891,13 +1018,23 @@ function renderServerStatus(status: ServerRouterStatus): void {
     const primaryInput = primaryRow.querySelector<HTMLInputElement>(".server-address-input");
     const primaryAddress = normalizeServerAddress(getEffectiveServers().primary);
     const primaryRole = primaryRow.querySelector<HTMLElement>(".server-node-role");
-    const primaryKind = getServerKind(primaryAddress, getOfficialServers());
+    const primaryKind = primaryAddress ? getServerKind(primaryAddress, getOfficialServers()) : "custom";
     primaryRow.dataset.serverKind = primaryKind;
-    if (primaryRole) primaryRole.textContent = chrome.i18n.getMessage(SERVER_KIND_MESSAGE[primaryKind]);
+    if (primaryRole) {
+        primaryRole.textContent = chrome.i18n.getMessage(
+            primaryAddress ? SERVER_KIND_MESSAGE[primaryKind] : "serverNodePreferred"
+        );
+    }
     const primarySource = document.getElementById("primaryServerSource");
-    if (primarySource) primarySource.textContent = chrome.i18n.getMessage(
-        Config.config.serverPreferences.primary === null ? "serverSourceOfficial" : "serverSourceManual"
-    );
+    if (primarySource) {
+        primarySource.textContent = chrome.i18n.getMessage(
+            !primaryAddress
+                ? "serverNotConfigured"
+                : Config.config.serverPreferences.primary === null
+                  ? "serverSourceOfficial"
+                  : "serverSourceManual"
+        );
+    }
     if (primaryInput && primaryInput.dataset.resolvedAddress !== primaryAddress &&
         document.activeElement !== primaryInput &&
         (!primaryInput.dataset.resolvedAddress || primaryInput.value === primaryInput.dataset.resolvedAddress)) {
@@ -905,9 +1042,14 @@ function renderServerStatus(status: ServerRouterStatus): void {
         const save = primaryRow.querySelector<HTMLButtonElement>(".text-change-set");
         if (save) updatePrimaryServerSaveButton(primaryInput, save);
     }
-    const primary = status.nodes.find((node) => node.address === primaryAddress);
+    const primary = primaryAddress ? status.nodes.find((node) => node.address === primaryAddress) : undefined;
     if (primaryInput) primaryInput.dataset.resolvedAddress = primaryAddress;
-    if (primaryInput && isPrimaryServerAddressChanged(primaryInput)) {
+    if (!primaryAddress) {
+        primaryHealth.className = "server-node-state";
+        primaryHealth.textContent = chrome.i18n.getMessage("serverNotConfigured");
+        setServerRowState(primaryRow, null);
+        primaryRow.classList.remove("active");
+    } else if (primaryInput && isPrimaryServerAddressChanged(primaryInput)) {
         setPrimaryServerDisplayState(null, false);
     } else if (primary) {
         setServerNodeState(primaryHealth, primary.healthState);

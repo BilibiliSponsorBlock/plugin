@@ -58,7 +58,7 @@
     </ul>
 
     <h2>2. 与片段 API 服务器通信的数据</h2>
-    <p>默认情况下，扩展会连接社区提供的片段 API 服务器（如 <code>https://bsb.prts.cc</code> 及其备用镜像，或您在设置中自行配置的服务器）：</p>
+    <p>本扩展默认不内置任何片段 API 服务器地址。仅在您在扩展设置页手动输入或导入兼容的 SponsorBlock API 服务器地址（自建或社区维护的服务器）并授予浏览器对应站点的访问权限后，扩展才会与您配置的服务器通信：</p>
     <ul>
         <li><strong>查询片段</strong>：为保护浏览隐私，扩展默认采用 k-匿名（k-anonymity）机制，仅发送当前视频 ID 哈希值的前缀以拉取对应片段，而不直接上传完整浏览记录。</li>
         <li><strong>主动提交与投票</strong>：仅当您主动点击提交片段、投票、设置昵称或查看个人贡献时，扩展才会向服务器发送该视频 ID、片段起止时间、分类以及您的匿名 User ID（或哈希后的公开 ID）。</li>
@@ -102,7 +102,7 @@
     </ul>
 
     <h2>2. Data Sent to the Segment API Server</h2>
-    <p>By default, the extension communicates with community segment API servers (such as <code>https://bsb.prts.cc</code> and configured fallback mirrors, or any custom server you specify):</p>
+    <p>By default, this extension does not include any preconfigured segment API server addresses. Only after you manually enter or import a SponsorBlock-compatible API server URL (self-hosted or community-run) in the Options page and grant browser host permission for that origin does the extension communicate with your configured server(s):</p>
     <ul>
         <li><strong>Fetching Segments</strong>: By default, the extension uses k-anonymity and sends only a short hash prefix of the video ID to retrieve matching segments rather than your full browsing history.</li>
         <li><strong>Voluntary Submissions &amp; Votes</strong>: Only when you explicitly submit a segment, vote on a segment, update your public username, or open your contribution dashboard does the extension transmit the relevant video ID, segment timestamps/category, and your anonymous User ID (or its public hash).</li>

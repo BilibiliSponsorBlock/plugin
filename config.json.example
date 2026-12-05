@@ -1,8 +1,8 @@
 {
-    "serverAddress": "https://bsb.prts.cc",
-    "mirrorServerAddresses": ["https://bsb.mugendaimewtype.com"],
+    "serverAddress": "",
+    "mirrorServerAddresses": [],
     "testingServerAddress": "http://127.0.0.1:9876",
-    "serverAddressComment": "This specifies the default SponsorBlock server to connect to",
+    "serverAddressComment": "Default server address is empty; configure or import servers in Options",
     "categoryList": ["sponsor", "selfpromo", "exclusive_access", "interaction", "poi_highlight", "intro", "outro", "preview", "padding", "filler", "jumpscare", "music_offtopic"],
     "categorySupport": {
         "sponsor": ["skip", "mute", "full"],

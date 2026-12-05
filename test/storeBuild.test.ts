@@ -51,6 +51,7 @@ function readGeneratedManifest(options: { browser: string; store?: boolean }) {
     return JSON.parse(fs.readFileSync(distManifest, "utf8")) as {
         permissions: string[];
         optional_permissions?: string[];
+        host_permissions?: string[];
         action?: { default_title?: string };
         browser_action?: { default_title?: string };
         browser_specific_settings?: { gecko?: { id?: string } };
@@ -61,16 +62,20 @@ test("store manifest strips sideload-only alarms and Safari-only webNavigation p
     const sideload = readGeneratedManifest({ browser: "chrome", store: false });
     expect(sideload.permissions).toContain("alarms");
     expect(sideload.optional_permissions).toContain("webNavigation");
+    expect(sideload.host_permissions).toEqual(["https://*.bilibili.com/*"]);
 
     const store = readGeneratedManifest({ browser: "chrome", store: true });
     expect(store.permissions).not.toContain("alarms");
     expect(store.optional_permissions).toBeUndefined();
+    expect(store.host_permissions).toEqual(["https://*.bilibili.com/*"]);
     expect(store.action?.default_title).toBe("__MSG_fullName__");
 });
 
 test("Firefox store manifest strips alarms and uses the independent Gecko add-on ID", () => {
     const store = readGeneratedManifest({ browser: "firefox", store: true });
     expect(store.permissions).not.toContain("alarms");
+    expect(store.permissions).not.toContain("https://bsb.prts.cc/*");
+    expect(store.permissions).not.toContain("https://bsb.mugendaimewtype.com/*");
     expect(store.browser_action?.default_title).toBe("__MSG_fullName__");
     expect(store.browser_specific_settings?.gecko?.id).toBe("bilisponsorblock-flash@hsskyboy.github.io");
 });

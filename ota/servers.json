@@ -2,17 +2,6 @@
     "schemaVersion": 1,
     "data": {
         "version": 2,
-        "nodes": [
-            {
-                "id": "official-primary",
-                "address": "https://bsb.prts.cc",
-                "kind": "primary"
-            },
-            {
-                "id": "official-mirror",
-                "address": "https://bsb.mugendaimewtype.com",
-                "kind": "mirror"
-            }
-        ]
+        "nodes": []
     }
 }

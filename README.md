@@ -64,7 +64,7 @@ npm run build:firefox:store
 
 - 服务端文档：[BilibiliSponsorBlock/server](https://github.com/BilibiliSponsorBlock/server/tree/master/doc)
 - 原项目文档：[SponsorBlock API Docs](https://wiki.sponsor.ajay.app/w/API_Docs)
-- 隐私政策：[PrivacyPolicy.html](PrivacyPolicy.html)
+- 隐私政策：[https://www.nkbe.top/bilisponsorblock/privacy.html](https://www.nkbe.top/bilisponsorblock/privacy.html)
 
 # 致谢
 

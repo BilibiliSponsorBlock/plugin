@@ -21,6 +21,10 @@ const EXTENSION_AND_REPO_FILES = [
     "README.md",
     "CONTRIBUTING.md",
     "PrivacyPolicy.html",
+    "ota/servers.json",
+    "manifest/chrome-manifest-extra.json",
+    "manifest/firefox-manifest-extra.json",
+    "manifest/safari-manifest-extra.json",
     "scripts/build-safari-macos.sh",
     "docs/ota.md",
     "docs/content-bus-and-events.md",
@@ -36,6 +40,8 @@ const RETIRED_PATTERNS = [
     /creator\.png/i,
     /sbDonate/,
     /showDonationLink/,
+    /bsb\.prts\.cc/i,
+    /bsb\.mugendaimewtype\.com/i,
 ];
 
 test("extension pages and repository metadata have no retired upstream author or donation links", () => {
@@ -51,6 +57,17 @@ test("extension pages and repository metadata have no retired upstream author or
     }
     expect(existsSync(resolve(".github/FUNDING.yml"))).toBe(false);
     expect(existsSync(resolve("public/icons/creator.png"))).toBe(false);
+
+    for (const file of [...EXTENSION_AND_REPO_FILES, "src/config/officialServers.ts"]) {
+        const content = readFileSync(resolve(file), "utf8");
+        for (const pattern of [/bsb\.prts\.cc/i, /bsb\.mugendaimewtype\.com/i]) {
+            expect({ file, matched: pattern.test(content), pattern: pattern.source }).toEqual({
+                file,
+                matched: false,
+                pattern: pattern.source,
+            });
+        }
+    }
 });
 
 test("config.json.example and locale files remain valid JSON with updated wiki links", () => {

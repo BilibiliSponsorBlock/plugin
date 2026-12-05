@@ -48,6 +48,19 @@ export function removeServer(address: string): void {
     });
 }
 
+export function applyImportedServers(primary: string, mirrors: string[]): void {
+    const normalizedPrimary = normalizeServerAddress(primary);
+    const uniqueMirrors = [...new Set(mirrors.map(normalizeServerAddress))].filter(
+        (address) => address && address !== normalizedPrimary
+    );
+    Config.config.serverPreferences = normalizeServerPreferences({
+        ...Config.config.serverPreferences,
+        primary: normalizedPrimary,
+        followOfficial: false,
+        added: uniqueMirrors,
+    });
+}
+
 export function resetServerList(): void {
     Config.config.serverPreferences = {
         ...Config.config.serverPreferences, followOfficial: true, excludedIds: [], added: [],

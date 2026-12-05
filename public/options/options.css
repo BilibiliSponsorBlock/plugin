@@ -688,6 +688,54 @@ input[type="number"] {
 	flex: 1;
 }
 
+.server-import-box {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 8px 0 14px;
+	border-bottom: 1px solid var(--border-color);
+	margin-bottom: 6px;
+}
+
+.server-import-row {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+}
+
+.server-import-row .server-address-input {
+	flex: 1;
+}
+
+.server-import-preview {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 10px 12px;
+	border: 1px solid var(--border-color);
+	border-radius: 6px;
+	background: var(--secondary-bg-color, rgba(255, 255, 255, 0.03));
+}
+
+.server-import-preview[hidden] {
+	display: none;
+}
+
+.server-import-preview-list {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	font-size: 13px;
+	color: var(--white);
+	word-break: break-all;
+}
+
+.server-import-preview-actions {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+}
+
 @media only screen and (max-width: 800px) {
 	.server-primary-row,
 	.server-node-row {
@@ -749,7 +797,8 @@ input[type="number"] {
 		justify-content: flex-start;
 	}
 
-	.server-add-row {
+	.server-add-row,
+	.server-import-row {
 		align-items: stretch;
 		flex-direction: column;
 	}

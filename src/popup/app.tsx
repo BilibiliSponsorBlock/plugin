@@ -3,6 +3,7 @@ import * as React from "react";
 import ExtensionUpdate from "../components/ExtensionUpdate";
 import Config from "../config";
 import { StorageChangesObject } from "../config/config";
+import { getEffectiveServers } from "../config/serverPreferences";
 import { IsChannelWhitelistedResponse, IsInfoFoundMessageResponse, Message, PageLogsResponse, PopupMessage } from "../messageTypes";
 import { NewVideoID, PortVideo, SponsorTime } from "../types";
 import { waitFor } from "../utils/index";
@@ -13,6 +14,38 @@ import { PortVideoSection } from "./PortVideoSection";
 import SubmitBox from "./SubmitBox";
 import UserWork from "./UserWork";
 import VideoInfo from "./VideoInfo/VideoInfo";
+
+function NoServerWarning({ openOptionsAt }: { openOptionsAt: (location: string) => void }) {
+    const [hasServer, setHasServer] = React.useState(() => Boolean(getEffectiveServers().primary));
+
+    React.useEffect(() => {
+        const update = (changes: StorageChangesObject) => {
+            if ("serverPreferences" in changes || "officialServers" in changes) {
+                setHasServer(Boolean(getEffectiveServers().primary));
+            }
+        };
+        Config.configSyncListeners.push(update);
+        Config.configLocalListeners.push(update);
+        return () => {
+            const syncIndex = Config.configSyncListeners.indexOf(update);
+            if (syncIndex >= 0) Config.configSyncListeners.splice(syncIndex, 1);
+            const localIndex = Config.configLocalListeners.indexOf(update);
+            if (localIndex >= 0) Config.configLocalListeners.splice(localIndex, 1);
+        };
+    }, []);
+
+    if (hasServer) return null;
+
+    return (
+        <div
+            id="sbNoServerWarning"
+            title={chrome.i18n.getMessage("openOptionsPage")}
+            onClick={() => openOptionsAt("advanced")}
+        >
+            {chrome.i18n.getMessage("noServerConfiguredWarning")}
+        </div>
+    );
+}
 
 function app() {
     const videoInfoRef = React.createRef<VideoInfo>();
@@ -284,6 +317,8 @@ function app() {
                         {chrome.i18n.getMessage("betaServerWarning")}
                     </div>
                 )}
+
+                {!Config.config.testingServer && <NoServerWarning openOptionsAt={openOptionsAt} />}
 
                 {!Config.config.cleanPopup && (
                     <header className={"sbPopupLogo"}>

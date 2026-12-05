@@ -691,7 +691,7 @@
         "message": "伺服器連線"
     },
     "serverNodeStatusDescription": {
-        "message": "請求優先使用主站，必要時自動切換備用位址。官方位址自動更新；官方別名連接主站，官方鏡像運行於獨立伺服器。保留手動位址與已刪除節點的選擇；重設後跟隨最新官方清單。"
+        "message": "本擴充功能預設不內建任何伺服器位址。請在下方手動填寫主站與備用位址，或直接貼上節點設定檔連結（.json）或設定內容一鍵匯入並授權。"
     },
     "refreshServerStatus": {
         "message": "重新整理節點狀態"
@@ -718,6 +718,41 @@
     },
     "serverNodeEmpty": {
         "message": "尚未設定鏡像站"
+    },
+    "serverAddressPlaceholder": {
+        "message": "輸入主站伺服器位址，例如 https://example.com"
+    },
+    "serverNotConfigured": {
+        "message": "未設定"
+    },
+    "noServerConfiguredWarning": {
+        "message": "尚未設定片段伺服器，點擊前往設定頁匯入或填寫"
+    },
+    "serverImportPlaceholder": {
+        "message": "貼上設定 JSON URL（如 https://.../servers.json）或直接貼上位址/JSON"
+    },
+    "serverImportAction": {
+        "message": "讀取/匯入"
+    },
+    "serverImportApply": {
+        "message": "授權並套用"
+    },
+    "serverImportInvalid": {
+        "message": "無法識別伺服器設定格式，請檢查連結或位址是否有效"
+    },
+    "serverImportFetchError": {
+        "message": "擷取遠端設定檔失敗，請檢查網路、跨來源權限或連結是否有效"
+    },
+    "serverImportSuccess": {
+        "message": "已匯入伺服器設定並申請存取權限"
+    },
+    "serverImportPreviewSummary": {
+        "message": "即將匯入 $COUNT$ 個節點：",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
     },
     "serverNodePreferred": {
         "message": "主站"

@@ -691,7 +691,7 @@
         "message": "服务器连接"
     },
     "serverNodeStatusDescription": {
-        "message": "请求优先使用主站，必要时自动切换备用地址。官方地址自动更新；官方别名连接主站，官方镜像运行于独立服务器。保留手动地址和已删除节点的选择；重置后跟随最新官方清单。"
+        "message": "本扩展默认不内置任何服务器地址。请在下方手动填写主站和备用地址，或直接粘贴节点配置文件链接（.json）或配置内容一键导入并授权。"
     },
     "refreshServerStatus": {
         "message": "刷新节点状态"
@@ -718,6 +718,41 @@
     },
     "serverNodeEmpty": {
         "message": "尚未配置镜像站"
+    },
+    "serverAddressPlaceholder": {
+        "message": "输入主站服务器地址，例如 https://example.com"
+    },
+    "serverNotConfigured": {
+        "message": "未配置"
+    },
+    "noServerConfiguredWarning": {
+        "message": "尚未配置片段服务器，点击前往设置页导入或填写"
+    },
+    "serverImportPlaceholder": {
+        "message": "粘贴配置 JSON URL（如 https://.../servers.json）或直接粘贴地址/JSON"
+    },
+    "serverImportAction": {
+        "message": "读取/导入"
+    },
+    "serverImportApply": {
+        "message": "授权并应用"
+    },
+    "serverImportInvalid": {
+        "message": "无法识别服务器配置格式，请检查链接或地址是否有效"
+    },
+    "serverImportFetchError": {
+        "message": "拉取远程配置文件失败，请检查网络、跨域权限或链接是否有效"
+    },
+    "serverImportSuccess": {
+        "message": "已导入服务器配置并申请访问权限"
+    },
+    "serverImportPreviewSummary": {
+        "message": "即将导入 $COUNT$ 个节点：",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
     },
     "serverNodePreferred": {
         "message": "主站"

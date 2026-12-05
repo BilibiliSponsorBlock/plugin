@@ -4,9 +4,7 @@
     "storage",
     "alarms",
     "scripting",
-    "https://*.bilibili.com/*",
-    "https://bsb.prts.cc/*",
-    "https://bsb.mugendaimewtype.com/*"
+    "https://*.bilibili.com/*"
   ],
   "optional_permissions": [
     "*://*/*"

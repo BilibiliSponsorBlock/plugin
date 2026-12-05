@@ -112,6 +112,15 @@ select {
 	cursor: pointer;
 }
 
+#sbNoServerWarning {
+	padding: 8px;
+	font-size: 0.95em;
+	font-weight: 700;
+	color: #ffffff;
+	background-color: #b45309;
+	cursor: pointer;
+}
+
 /*
  * Disable popup max height when displayed in-page (content.ts)
  */

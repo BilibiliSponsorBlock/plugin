@@ -21,7 +21,7 @@ const requestApi = callAPI as jest.Mock;
 beforeEach(() => {
     jest.clearAllMocks();
     Config.local.officialServers = null;
-    Config.config.serverPreferences = migrateServerPreferences(builtinServers.nodes[0].address, [], false);
+    Config.config.serverPreferences = migrateServerPreferences("", [], false);
     Config.local.sponsorRegexRemoteConfig = { rules: [{ ...rule, version: 1 }] };
     Config.local.lastSponsorRegexConfigCheck = 0;
     Config.local.lastSponsorRegexConfigCheckFailed = false;
