@@ -78,12 +78,11 @@
   "engines": {
     "node": ">=20"
   },
-  "funding": "https://bsbsb.top/donate/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/hanydd/BilibiliSponsorBlock.git"
+    "url": "git+https://github.com/BilibiliSponsorBlock/plugin.git"
   },
-  "author": "hanydd",
+  "author": "BilibiliSponsorBlock Contributors",
   "license": "GPL-3.0",
   "private": true
 }

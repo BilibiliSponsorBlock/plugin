@@ -48,9 +48,9 @@ EDGE_API_KEY
 Chrome Item ID 和 Firefox Add-on ID 在 workflow 中有当前项目的默认值。检查名称而非值：
 
 ```bash
-gh api repos/hanydd/BilibiliSponsorBlock/environments/browser-stores/variables \
+gh api repos/BilibiliSponsorBlock/plugin/environments/browser-stores/variables \
   --jq '.variables[] | {name,updated_at}'
-gh api repos/hanydd/BilibiliSponsorBlock/environments/browser-stores/secrets \
+gh api repos/BilibiliSponsorBlock/plugin/environments/browser-stores/secrets \
   --jq '.secrets[] | {name,updated_at}'
 ```
 
@@ -101,7 +101,7 @@ gh run watch RUN_ID --exit-status
 即使总 workflow 失败，也要分别检查 jobs，因为其他商店可能已经成功：
 
 ```bash
-gh api repos/hanydd/BilibiliSponsorBlock/actions/runs/RUN_ID/jobs \
+gh api repos/BilibiliSponsorBlock/plugin/actions/runs/RUN_ID/jobs \
   --jq '.jobs[] | {id,name,status,conclusion}'
 gh run view RUN_ID --job JOB_ID --log
 ```

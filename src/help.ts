@@ -1,5 +1,4 @@
 import Config from "./config";
-import { showDonationLink } from "./config/configUtils";
 import { waitFor } from "./utils/";
 import { localizeHtmlPage } from "./utils/setup";
 
@@ -16,9 +15,5 @@ async function init() {
 
     if (!Config.config.darkMode) {
         document.documentElement.setAttribute("data-theme", "light");
-    }
-
-    if (!showDonationLink()) {
-        document.getElementById("sbDonate").style.display = "none";
     }
 }

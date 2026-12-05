@@ -99,10 +99,7 @@ interface SBConfig {
     testingServer: boolean;
     ytInfoPermissionGranted: boolean;
     allowExperiments: boolean;
-    showDonationLink: boolean;
-    showPopupDonationCount: number;
     showNewFeaturePopups: boolean;
-    donateClicked: number;
     autoHideInfoButton: boolean;
     autoSkipOnMusicVideos: boolean;
     colorPalette: {
@@ -475,10 +472,7 @@ const syncDefaults = {
     testingServer: false,
     ytInfoPermissionGranted: false,
     allowExperiments: true,
-    showDonationLink: true,
-    showPopupDonationCount: 0,
     showNewFeaturePopups: true,
-    donateClicked: 0,
     autoHideInfoButton: true,
     autoSkipOnMusicVideos: false,
     scrollToEditTimeUpdate: false, // false means the tooltip will be shown

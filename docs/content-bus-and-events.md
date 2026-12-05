@@ -51,7 +51,7 @@ content 启动入口统一等待 `Config.ready`，页面 hydration 信号的监�
 
 时间轴长度由 [getPlayerTimelineDuration()](../src/utils/playerDuration.ts) 从当前播放器读取。大会员和充电试看可能只有几分钟媒体，但原生进度条显示整片时长；标记和剩余时长使用整片时间轴。原生刻度也可能短于媒体或接口时长，不能取两者的最大值。普通视频保留媒体的小数精度，原生标签的一秒取整差异不会改变时间轴。媒体 durationchange 或原生时长文本变化都由生命周期层转为 `player/timelineChanged`，渲染模块不再单独监听时长文本。
 
-[#326](https://github.com/hanydd/BilibiliSponsorBlock/issues/326) 中的媒体时长在加载后重新计算，标记跟随最终的原生刻度。跨越末尾的区间裁剪，完全超出刻度的区间和点隐藏；原始片段时间保留，刻度恢复时可以重新显示。YouTube 匹配继续用媒体时长做源校验，与显示刻度分开。标记覆盖层不接收鼠标事件，原生进度条继续处理悬停预览和点击跳转。
+历史问题 #326 中的媒体时长在加载后重新计算，标记跟随最终的原生刻度。跨越末尾的区间裁剪，完全超出刻度的区间和点隐藏；原始片段时间保留，刻度恢复时可以重新显示。YouTube 匹配继续用媒体时长做源校验，与显示刻度分开。标记覆盖层不接收鼠标事件，原生进度条继续处理悬停预览和点击跳转。
 
 媒体事件由 [videoListeners.ts](../src/content/videoListeners.ts) 绑定。视频身份模块订阅媒体就绪事实，在复用 video 的 Next.js 页面上于新元数据到达后重新读取 manifest，处理路由先变化、manifest 后变化的情况。
 

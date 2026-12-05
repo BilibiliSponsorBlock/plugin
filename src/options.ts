@@ -21,7 +21,6 @@ window.SB = Config;
 import ExtensionUpdate from "./components/ExtensionUpdate";
 import KeybindComponent from "./components/options/KeybindComponent";
 import { StorageChangesObject } from "./config/config";
-import { showDonationLink } from "./config/configUtils";
 import { CategoryChooser, DynamicSponsorChooser } from "./render/CategoryChooser";
 import DynamicSponsorRegexManager from "./render/DynamicSponsorRegexManager";
 import { setMessageNotice, showMessage } from "./render/MessageNotice";
@@ -108,12 +107,6 @@ async function init() {
         document.documentElement.setAttribute("data-theme", "light");
     }
 
-    const donate = document.getElementById("sbDonate");
-    donate.addEventListener("click", () => (Config.config.donateClicked = Config.config.donateClicked + 1));
-    if (!showDonationLink()) {
-        donate.classList.add("hidden");
-    }
-
     // Set all of the toggle options to the correct option
     const optionsContainer = document.getElementById("options");
     const optionsElements = optionsContainer.querySelectorAll("*");
@@ -175,10 +168,6 @@ async function init() {
                                 );
                                 showNoticeSwitch.checked = true;
                             }
-                            break;
-                        case "showDonationLink":
-                            if (checkbox.checked) document.getElementById("sbDonate").classList.add("hidden");
-                            else document.getElementById("sbDonate").classList.remove("hidden");
                             break;
                         case "darkMode":
                             if (checkbox.checked) {

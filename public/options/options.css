@@ -1112,10 +1112,6 @@ svg {
 	border: none;
 }
 
-#sbDonate {
-	font-size: 10px;
-}
-
 /* Top bar navigation for smaller screens */
 @media only screen and (max-height: 765px), only screen and (max-width: 1200px) {
 	#options-container {
@@ -1183,12 +1179,6 @@ svg {
 
 	#createdBy > div {
 		display: inline-block;
-	}
-
-	#sbDonate {
-		position: absolute;
-		right: 30px;
-		margin-top: 10px;
 	}
 
 	#version {

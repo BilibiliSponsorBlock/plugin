@@ -10,7 +10,7 @@ if ! command -v xcrun >/dev/null 2>&1; then
 fi
 
 APP_NAME="${BSB_SAFARI_APP_NAME:-BilibiliSponsorBlock}"
-BUNDLE_ID="${BSB_SAFARI_BUNDLE_ID:-top.bsbsb.BilibiliSponsorBlock}"
+BUNDLE_ID="${BSB_SAFARI_BUNDLE_ID:-org.bilibilisponsorblock.plugin}"
 PROJECT_DIR="${BSB_SAFARI_PROJECT_DIR:-safari}"
 
 npm run build:safari

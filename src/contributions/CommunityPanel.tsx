@@ -74,7 +74,6 @@ export default function CommunityPanel({ refreshToken }: { refreshToken: number 
                     {!(ranking === "saved" ? data.topSaved : ranking === "submissions" ? data.topSubmissions : data.topSegments).length && <p className="community-empty">今日暂无数据</p>}
                 </>
             ) : loading ? <div className="community-placeholder" aria-label="社区榜单加载中"><div className="skeleton skeleton-number" />{Array.from({length:ranking === "segments" ? 10 : 5},(_,i)=><div className="skeleton skeleton-row" key={i} />)}</div> : null}
-            <a className="community-support" href="https://bsbsb.top/donate/" target="_blank" rel="noopener noreferrer">支持项目 ↗</a>
         </section>
     );
 }

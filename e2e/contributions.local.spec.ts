@@ -94,7 +94,7 @@ test("@local-server contribution page uses real backend without new permissions"
     await expect(community).toBeVisible();
     await expect(community.locator(".community-total strong")).not.toBeEmpty();
     await expect(community.locator(".community-ranking li")).toHaveCount(5);
-    await expect(community.getByRole("link", { name: "支持项目 ↗" })).toHaveAttribute("href", "https://bsbsb.top/donate/");
+    await expect(community.locator(".community-support")).toHaveCount(0);
     await page.getByLabel("社区榜单").selectOption("submissions");
     await expect(community.getByRole("list", { name: "今日贡献榜" })).toBeVisible();
     await expect(community.locator(".community-value strong").first()).toContainText("片段");
@@ -167,7 +167,7 @@ test("@local-server contribution page uses real backend without new permissions"
     await expect(popup.locator(".sbContributionNew")).toHaveCount(0);
     await popup.locator(".sbYourWorkBox").screenshot({ path: path.resolve("ignored/contributions/popup-calendar-dismissed.png") });
     // A short name must stay at the left edge, with actions immediately after it.
-    await popup.locator("#usernameValue").evaluate((el) => { el.textContent = "hanyd"; });
+    await popup.locator("#usernameValue").evaluate((el) => { el.textContent = "alice"; });
     const nameBox = await popup.locator("#usernameValue").boundingBox();
     const labelBox = await popup.locator("#usernameElement > p").boundingBox();
     const editBox = await popup.locator("#setUsernameButton").boundingBox();

@@ -33,6 +33,8 @@ test("community segment tab displays all ten ranked segments with safe part link
         expect(rows[1].querySelector("a").getAttribute("href")).toBe("https://www.bilibili.com/video/BV1xx411c7mD/");
         expect(rows[1].querySelector("a").textContent).toContain("BV1xx411c7mD");
         expect(container.querySelector("[role='alert']")).toBeNull();
+        expect(container.querySelector(".community-support")).toBeNull();
+        expect(container.querySelector("a[href*='bsbsb.top']")).toBeNull();
     } finally {
         await act(async () => root?.unmount());
         container.remove();

@@ -27,7 +27,7 @@
 npx ts-node scripts/validate-ota.ts
 ```
 
-CI 同样执行该检查。后端从固定仓库 `hanydd/BilibiliSponsorBlock` 的 `master` 分支读取 `ota/`，文件按同一份 Git tree 的对象 SHA 下载。合并配置目录改动后，无需为已有类型单独发布扩展。
+CI 同样执行该检查。后端从固定仓库 `BilibiliSponsorBlock/plugin` 的 `master` 分支读取 `ota/`，文件按同一份 Git tree 的对象 SHA 下载。合并配置目录改动后，无需为已有类型单独发布扩展。
 
 主站和 HTTPS 镜像分别启用后端的 `ota.enabled`。后端启动时在后台预热缓存，文件最多并发下载 4 个，整轮下载预算为 12 秒。请求共用预热或触发刷新，成功后缓存一小时；已有缓存时立即响应并在后台刷新，失败后十五分钟才允许再次刷新。扩展自动检查间隔为 24 小时，失败后 6 小时重试。手动检查有 5 分钟最小间隔，并发检查共用一次请求。扩展在开始下载前保存检查时间，后台中途退出后也不会立即重复拉取。
 
@@ -59,7 +59,7 @@ CI 同样执行该检查。后端从固定仓库 `hanydd/BilibiliSponsorBlock` �
 
 `data` 包含递增整数 `version` 和统一地址列表 `nodes`，主站也作为一条地址记录存放其中，不再单独设 `primary` 字段。每次变更地址、类型或删除节点，都要递增 `version`；客户端不会回退到旧版本。新地址在下载完成后的请求中生效。离线时使用缓存或随包清单。
 
-运行时用 `ServerKind` 统一区分 `primary`（主站）、`mirror`（官方镜像）、`alias`（官方别名）和 `custom`（自定义镜像）。界面按当前官方清单判定角色，独立显示官方下发或用户手动配置的来源；手动选择官方别名作为首选地址时，仍标记为官方别名。默认主站为 `https://bsbsb.top`。
+运行时用 `ServerKind` 统一区分 `primary`（主站）、`mirror`（官方镜像）、`alias`（官方别名）和 `custom`（自定义镜像）。界面按当前官方清单判定角色，独立显示官方下发或用户手动配置的来源；手动选择官方别名作为首选地址时，仍标记为官方别名。默认主站为 `https://bsb.prts.cc`。
 
 节点包含稳定的 `id`、`address` 和 `kind`。地址按列表顺序参与路由，过滤用户排除项后，第一条作为默认首选，其余作为备用；用户手动设置的首选地址优先。`kind` 只描述该地址的身份，不决定排序，也不要求某个分类必须存在。同一类型可以有多条记录。
 
@@ -69,11 +69,10 @@ CI 同样执行该检查。后端从固定仓库 `hanydd/BilibiliSponsorBlock` �
 {
     "schemaVersion": 1,
     "data": {
-        "version": 1,
+        "version": 2,
         "nodes": [
-            { "id": "official-primary", "address": "https://bsbsb.top", "kind": "primary" },
-            { "id": "official-alias", "address": "https://bsbsb.cc", "kind": "alias" },
-            { "id": "official-mirror", "address": "http://103.236.70.57:9876", "kind": "mirror" }
+            { "id": "official-primary", "address": "https://bsb.prts.cc", "kind": "primary" },
+            { "id": "official-mirror", "address": "https://bsb.mugendaimewtype.com", "kind": "mirror" }
         ]
     }
 }
@@ -83,8 +82,8 @@ CI 同样执行该检查。后端从固定仓库 `hanydd/BilibiliSponsorBlock` �
 
 换域名时保留 ID，避免用户删除的节点重新出现；新增独立节点使用新 ID。地址只包含协议、主机和可选端口，不含账号、路径、查询参数或片段。
 
-- `alias` 表示官方别名。目前 `https://bsbsb.cc` 在 DNS 层直接解析主站，不是独立镜像。
-- `mirror` 表示独立镜像。目前为 `http://103.236.70.57:9876`。HTTP 镜像参与普通 API 路由，但不参与 OTA 下载。
+- `alias` 表示官方别名，在 DNS 层直接解析主站，不是独立镜像。
+- `mirror` 表示独立镜像。目前为 `https://bsb.mugendaimewtype.com`。HTTP 镜像仅参与普通 API 路由，不参与 OTA 下载。
 
 官方快照只写入 local storage 的 `officialServers`。用户主站、手动地址和删除的官方节点 ID 单独保存在 sync storage 的 `serverPreferences`。手动保存主站会固定该地址，即使它等于官方地址；重置主站恢复跟随 OTA。重置备用地址清除手动列表和删除记录，使用最新官方清单。自定义主站默认停用官方备用节点，避免把自定义服务器的请求发送到官方服务。
 

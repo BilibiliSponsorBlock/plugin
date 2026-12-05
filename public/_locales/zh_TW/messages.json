@@ -595,7 +595,7 @@
         "message": "項目程式碼"
     },
     "statusReminder": {
-        "message": "在 status.bsbsb.top 檢查伺服器狀態。"
+        "message": "請稍後重試，或在擴充功能設定中檢查伺服器連線狀態。"
     },
     "changeUserID": {
         "message": "匯入/匯出您的私人使用者ID"
@@ -1325,15 +1325,6 @@
     },
     "deArrowMessageReceived": {
         "message": "您收到了來自版主的提示"
-    },
-    "Donate": {
-        "message": "捐贈"
-    },
-    "considerDonating": {
-        "message": "資助開發"
-    },
-    "hideDonationLink": {
-        "message": "隱藏捐贈連結"
     },
     "darkModeOptionsPage": {
         "message": "選項頁面深色模式"

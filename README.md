@@ -1,19 +1,15 @@
 <p align="center">
-  <a href="https://www.bsbsb.top"><img src="public/icons/LogoSponsorBlocker.svg" width="256" height="256" alt="Logo"></img></a>
+  <a href="https://github.com/BilibiliSponsorBlock/plugin"><img src="public/icons/LogoSponsorBlocker.svg" width="256" height="256" alt="Logo"></img></a>
   <br/>
-  <sub>Logo by <a href="https://github.com/munadikieh">@munadikieh</a>. Modified by Yaodong</sub>
+  <sub>Logo based on <a href="https://github.com/munadikieh">@munadikieh</a></sub>
 </p>
 
 <h1 align="center">小电视空降助手</h1>
 
-[![LICENSE](https://img.shields.io/github/license/hanydd/BilibiliSponsorBlock)](LICENSE)
-[![CI Status](https://img.shields.io/github/actions/workflow/status/hanydd/BilibiliSponsorBlock/ci.yml)](https://github.com/hanydd/BilibiliSponsorBlock/actions/workflows/ci.yml)
-[![用户数量](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.bsbsb.top%2Fapi%2FgetTotalStats&query=activeUsers&suffix=人&label=用户&color=green&cacheSeconds=3600)](https://www.bsbsb.top/stats/)
-[![片段数量](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.bsbsb.top%2Fapi%2FgetTotalStats&query=totalSubmissions&label=共提交了&suffix=个片段&color=red&cacheSeconds=3600)](https://www.bsbsb.top/stats/)
-[![节省时间](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fwww.bsbsb.top%2Fapi%2FgetTotalStats&query=minutesSaved&suffix=%E5%88%86%E9%92%9F&label=%E5%85%B1%E8%8A%82%E7%9C%81&color=orange&cacheSeconds=3600)](https://www.bsbsb.top/stats/)
-
-</div>
-
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/BilibiliSponsorBlock/plugin" alt="LICENSE" /></a>
+  <a href="https://github.com/BilibiliSponsorBlock/plugin/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/BilibiliSponsorBlock/plugin/ci.yml" alt="CI Status" /></a>
+</p>
 
 受够了视频中无处不在的赞助广告了吗？受够了看了一半才发现的软广视频了吗？小电视空降助手是一款帮你精准空降到广告之后的浏览器插件。插件自动获取并跳过广告片段，让你的视频体验毫无中断！
 
@@ -23,15 +19,15 @@
 
 ### 维护频道
 
-[![Group](https://img.shields.io/badge/Telegram-2CA5E0?style=flat-squeare&logo=telegram&logoColor=white)](https://t.me/bsbsb_top)
+[![Channel](https://img.shields.io/badge/Telegram-@ReBiliSponsorBlock-2CA5E0?style=flat-square&logo=telegram&logoColor=white)](https://t.me/ReBiliSponsorBlock)
 
 #  安装
 
 - Chrome、Edge 及其他 Chromium 浏览器需要 102 或更新的内核版本。
 - 未来项目不会发布到 edge/chrome 等应用商店，请按照下面流程侧载安装。
-- 从 [GitHub Release](https://github.com/hanydd/BilibiliSponsorBlock/releases/latest) 页面获取未打包的插件。
+- 从 [GitHub Release](https://github.com/BilibiliSponsorBlock/plugin/releases/latest) 页面获取未打包的插件。
 
-    1. 根据您浏览器的类型下载适合的版本，Chrome、Edge、360 和基于 Chromium 的国产浏览器下载 `ChromiumExtension.zip`；火狐浏览器下载`FirefoxExtension.zip`。并解压缩。
+    1. 根据您浏览器的类型下载适合的版本，Chrome、Edge、360 和基于 Chromium 的国产浏览器下载 `ChromeExtension.zip` / `EdgeExtension.zip`；火狐浏览器下载 `FirefoxExtension.zip`。并解压缩。
 
     1. 打开浏览器的插件管理页面，启用“开发者模式”，点击`加载已解压的扩展程序`，选择刚刚下载解压的插件文件夹，就可以完成安装。
 
@@ -84,7 +80,7 @@ npm run build:safari:macos
 
 ```bash
 BSB_SAFARI_APP_NAME="小电视空降助手" \
-BSB_SAFARI_BUNDLE_ID="top.bsbsb.safari" \
+BSB_SAFARI_BUNDLE_ID="org.bilibilisponsorblock.safari" \
 BSB_SAFARI_PROJECT_DIR="safari" \
 npm run build:safari:macos
 ```
@@ -113,7 +109,7 @@ npm run build:safari:macos
 
 # API
 
-API文档：https://github.com/hanydd/BilibiliSponsorBlock/wiki/API
+服务端文档：[BilibiliSponsorBlock/server](https://github.com/BilibiliSponsorBlock/server/tree/master/doc)
 
 测试视频 [BV14741127BN](https://www.bilibili.com/video/BV14741127BN)
 
@@ -129,9 +125,9 @@ Chrome、Firefox 和 Edge 商店可以通过 GitHub Actions 一次提交，首�
 
 # 致谢
 
-感谢[ajayyy](https://github.com/ajayyy)创造的[SponsorBlock](https://github.com/ajayyy/SponsorBlock)给我的启发！
+感谢 [ajayyy](https://github.com/ajayyy) 创造的 [SponsorBlock](https://github.com/ajayyy/SponsorBlock)！
 
-感谢 [hanydd](https://github.com/users/hanydd) 原作者的开发
+感谢原项目作者前期的开源开发。本仓库为社区独立维护的分支，与原作者及其已停更项目、域名、频道及任何捐赠渠道均无关联。
 
 # 开源协议
 
