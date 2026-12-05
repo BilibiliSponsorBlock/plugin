@@ -1,4 +1,64 @@
 {
+    "extensionUpdateTitle": {
+        "message": "Extension updates"
+    },
+    "extensionUpdateDescription": {
+        "message": "Checks for updates and opens the release page for manual download. No automatic installation."
+    },
+    "extensionUpdateChannel": {
+        "message": "Update channel"
+    },
+    "extensionUpdateStable": {
+        "message": "Stable"
+    },
+    "extensionUpdateFrequency": {
+        "message": "Check frequency"
+    },
+    "extensionUpdateDaily": {
+        "message": "Daily"
+    },
+    "extensionUpdateWeekly": {
+        "message": "Weekly"
+    },
+    "extensionUpdateMonthly": {
+        "message": "Monthly (30 days)"
+    },
+    "extensionUpdateInstalled": {
+        "message": "Installed version"
+    },
+    "extensionUpdateLatest": {
+        "message": "Latest known version"
+    },
+    "extensionUpdateLastCheck": {
+        "message": "Last check"
+    },
+    "extensionUpdateUnknown": {
+        "message": "Unknown"
+    },
+    "extensionUpdateNever": {
+        "message": "Not checked yet"
+    },
+    "extensionUpdateChecking": {
+        "message": "Checking for updates…"
+    },
+    "extensionUpdateUnpublished": {
+        "message": "No release has been published for this channel. Any displayed version is cached."
+    },
+    "extensionUpdateFailed": {
+        "message": "Check failed. Any displayed version is cached; try again later."
+    },
+    "extensionUpdateAvailable": {
+        "message": "A new version is available."
+    },
+    "extensionUpdateCurrent": {
+        "message": "Your installed version is up to date."
+    },
+    "extensionUpdateCheck": {
+        "message": "Check now"
+    },
+    "extensionUpdateDownload": {
+        "message": "Open release / download"
+    },
     "submissionUnavailableInPip": {
         "message": "请返回主播放器编辑和提交片段，草稿已保留。"
     },

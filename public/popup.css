@@ -1,3 +1,11 @@
+.extension-update-notice {
+    margin: 12px;
+    padding: 10px;
+    border: 1px solid var(--sb-red-bg-color);
+    border-radius: 6px;
+    font-size: 13px;
+}
+
 :root {
 	--sb-main-font-family: PingFang SC, HarmonyOS_Regular, Helvetica Neue, Microsoft YaHei, sans-serif;
 	--sb-main-bg-color: #222;

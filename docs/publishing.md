@@ -29,11 +29,34 @@ Safari macOS 应用独立构建，成功后还会上传 `Safari-macOS-universal.
 
 3. 在 `Actions > Upload Release Build` 查看构建结果，完成后从对应 Release 下载附件。自动生成的发布说明可以在 Release 页面编辑。
 
-tag 指向的提交必须包含这份工作流。扩展版本号仍来自 `manifest/manifest.json`，不会自动根据 tag 改写，也不使用 `package.json` 的版本号。
+tag 指向的提交必须包含这份工作流。扩展版本号仍来自 `manifest/manifest.json`，不会自动根据 tag 改写，也不使用 `package.json` 的版本号。稳定版 tag 必须与 manifest 版本一致（允许 `v` 前缀），不一致时在构建前失败，防止发布版本号与 ZIP 内版本不符。
 
-工作流使用 GitHub 自动提供的 `GITHUB_TOKEN` 和 `contents: write` 权限，无需新增 Secret。它也保留了手动发布 Release 的触发方式；同一 tag 的运行会串行执行，失败后可以在 Actions 页面重新运行，已有同名附件会被替换。自动创建 Release 使用 `GITHUB_TOKEN`，不会再次触发 Release 事件产生重复构建。
+GitHub Release 附件上传使用自动提供的 `GITHUB_TOKEN` 和 `contents: write` 权限。它也保留了手动发布 Release 的触发方式；同一 tag 的运行会串行执行，失败后可以在 Actions 页面重新运行，已有同名附件会被替换。自动创建 Release 使用 `GITHUB_TOKEN`，不会再次触发 Release 事件产生重复构建。
 
-此工作流只发布 GitHub Release 附件，不受商店发布流程禁用的影响。提交浏览器商店需要先恢复 `Publish extension stores` 工作流，再按下文操作。
+四种浏览器 ZIP 上传完成后，工作流读取实际 Release 元数据，通过 `POST /api/update` 向指定服务器发布稳定版版本号及 Release 页面链接。草稿、标记为 prerelease 的 Release 和非数字版本 tag 不进入稳定渠道。Safari macOS 应用的独立构建不阻塞上述版本发布。
+
+### 版本检查服务配置
+
+在插件仓库的 `Settings > Secrets and variables > Actions` 配置以下**仓库级**值（不是下文的 `browser-stores` 环境）：
+
+| 类型 | 名称 | 内容 |
+| --- | --- | --- |
+| Variable | `UPDATE_SERVER_URL` | 提供版本接口的 HTTPS 服务器根地址，例如 `https://updates.example.com`；脚本自动追加 `/api/update`，不可含账号密码、查询参数或 fragment |
+| Secret | `UPDATE_PUBLISH_KEY` | 至少 32 字符、不含空白的专用随机发布密钥，须与后端进程的同名环境变量一致 |
+
+先部署后端版本接口并配置密钥，再发布使用此工作流的稳定版。后端通过第 46 号数据库迁移持久化保存版本记录，发布目标应是插件当前使用的可写主站。若使用多个查询入口，应确保它们能够读取同一份版本记录；接口与鉴权配置见后端 `doc/Extension-Update-API.md`。
+
+发布密钥仅用于 Actions 到后端的 Bearer 鉴权，不放进 `config.json`、manifest、安装包或仓库文件。插件只调用公开的 `GET /api/update?channel=stable`。发布脚本只连接 HTTPS，拒绝重定向，网络错误或服务端临时错误最多重试三次，不输出密钥及响应正文。后端拒绝降级，相同版本和链接可幂等重试。
+
+稳定版缺少上述变量/Secret、鉴权失败或服务端拒绝发布时，更新发布步骤会失败，不会把“仅上传了附件”报告成“已发布更新”。已成功上传的 Release 附件会保留，可修正配置后重跑 workflow。发布脚本的本地测试不需要真实服务器或密钥：
+
+```bash
+node --test scripts/publish-extension-update.test.mjs
+```
+
+插件设置中的“更新渠道”目前只有“稳定版”，“检查频率”支持每天、每周、每月（30 天）。发现新版本后提供 Release 下载入口，不会自行安装 ZIP。浏览器商店安装的版本仍由浏览器管理程序更新。
+
+此工作流不受商店发布流程禁用的影响。提交浏览器商店需要先恢复 `Publish extension stores` 工作流，再按下文操作。
 
 ## 首次配置
 

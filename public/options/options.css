@@ -1,5 +1,20 @@
 /* Options page CSS */
 
+.extension-update-settings {
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.extension-update-settings select {
+    font: inherit;
+}
+
+.extension-update-settings button:disabled {
+    cursor: wait;
+    opacity: 0.6;
+}
+
 :root {
 	--color-scheme: dark;
 	--background: #333333;

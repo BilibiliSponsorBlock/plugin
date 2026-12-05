@@ -1,0 +1,182 @@
+/** @jest-environment node */
+import Config from "../src/config";
+import { availableExtensionRelease, compareVersions, parseExtensionRelease, readUpdateState, updateInterval, updateStatusMessage } from "../src/config/extensionUpdate";
+import { callAPI } from "../src/requests/background-request-proxy";
+import { checkExtensionUpdate, EXTENSION_UPDATE_ALARM, scheduleExtensionUpdate, setupExtensionUpdates } from "../src/requests/background/extensionUpdate";
+
+jest.mock("../src/config", () => ({ __esModule: true, default: {
+    ready: Promise.resolve(), config: {}, local: {}, configSyncListeners: [],
+} }));
+jest.mock("../src/requests/background-request-proxy", () => ({ callAPI: jest.fn() }));
+jest.mock("../src/utils/browserApi", () => ({ chromeP: { alarms: { create: jest.fn() } } }));
+import { chromeP } from "../src/utils/browserApi";
+
+const release = { channel: "stable", version: "0.19.0", releaseUrl: "https://github.com/BilibiliSponsorBlock/plugin/releases/tag/0.19.0", publishedAt: "2026-12-05T00:00:00Z" };
+const api = jest.mocked(callAPI);
+const day = 24 * 60 * 60 * 1000;
+
+beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers().setSystemTime(new Date("2026-12-05T12:00:00Z"));
+    Config.config.extensionUpdateChannel = "stable";
+    Config.config.extensionUpdateFrequency = "daily";
+    Config.local.extensionUpdate = { lastCheck: 0, status: "never", release: null };
+    Config.configSyncListeners = [];
+    api.mockResolvedValue({ ok: true, status: 200, responseText: JSON.stringify(release) });
+});
+afterEach(() => jest.useRealTimers());
+
+it.each([
+    ["0.19", "0.9", 1], ["1", "1.0.0.0", 0], ["1.0.0.1", "1", 1],
+    ["65535.0", "65534.999", 1], ["2", "10", -1], ["0.19.0", "0.20", -1],
+    ["01.2", "1.2", null], ["1.65536", "1", null], ["1.2.3.4.5", "1", null],
+    ["v1.2", "1", null], ["1.2-beta", "1", null], ["1", "broken", null],
+    ["1.2\n", "1", null], ["1.2\r", "1", null], [" 1.2", "1", null],
+])("compares %s to %s numerically", (a, b, expected) => {
+    expect(compareVersions(a, b)).toBe(expected);
+});
+
+it.each(["daily", "weekly", "monthly"] as const)("throttles %s by its persisted interval and permits manual checks", async frequency => {
+    Config.config.extensionUpdateFrequency = frequency;
+    const interval = { daily: day, weekly: 7 * day, monthly: 30 * day }[frequency];
+    expect(updateInterval(frequency)).toBe(interval);
+    await checkExtensionUpdate();
+    expect(Config.local.extensionUpdate.status).toBe("success");
+    jest.advanceTimersByTime(interval - 1);
+    await checkExtensionUpdate();
+    expect(api).toHaveBeenCalledTimes(1);
+    jest.advanceTimersByTime(1);
+    await checkExtensionUpdate();
+    expect(api).toHaveBeenCalledTimes(2);
+    await checkExtensionUpdate(true);
+    expect(api).toHaveBeenCalledTimes(3);
+    expect(chromeP.alarms.create).toHaveBeenLastCalledWith(EXTENSION_UPDATE_ALARM, {
+        when: Date.now() + interval, periodInMinutes: interval / 60_000,
+    });
+});
+
+it("accepts only the contracted version, channel, date and exact release URLs", () => {
+    expect(parseExtensionRelease(release)).toEqual(release);
+    expect(parseExtensionRelease({ ...release, releaseUrl: release.releaseUrl.replace("tag/", "tag/v"), secret: "discard" }))
+        .toEqual({ ...release, releaseUrl: release.releaseUrl.replace("tag/", "tag/v") });
+    for (const patch of [
+        { channel: "beta" }, { version: "01.19.0" }, { version: "65536" }, { publishedAt: "tomorrow" },
+        { releaseUrl: release.releaseUrl + "?download=1" }, { releaseUrl: release.releaseUrl + "#assets" },
+        { releaseUrl: release.releaseUrl + "\n" }, { releaseUrl: " " + release.releaseUrl },
+        { version: "1.2\n", releaseUrl: "https://github.com/BilibiliSponsorBlock/plugin/releases/tag/1.2\n" },
+        { releaseUrl: release.releaseUrl.replace("https://", "http://") },
+        { releaseUrl: release.releaseUrl.replace("github.com", "github.com.evil.test") },
+        { releaseUrl: release.releaseUrl.replace("github.com", "user@github.com") },
+        { releaseUrl: release.releaseUrl.replace("0.19.0", "0.20.0") },
+    ]) expect(parseExtensionRelease({ ...release, ...patch })).toBeNull();
+});
+
+it("deduplicates automatic and manual requests while persisting the attempt before fetch", async () => {
+    let resolve: (value: Awaited<ReturnType<typeof callAPI>>) => void;
+    api.mockImplementation(() => new Promise(done => { resolve = done; }));
+    const first = checkExtensionUpdate();
+    const second = checkExtensionUpdate(true);
+    await Promise.resolve();
+    expect(api).toHaveBeenCalledTimes(1);
+    expect(Config.local.extensionUpdate).toMatchObject({ lastCheck: Date.now(), status: "checking" });
+    resolve!({ ok: true, status: 200, responseText: JSON.stringify(release) });
+    expect(await first).toEqual(await second);
+});
+
+it.each([
+    [404, "", "unpublished"], [500, "", "failed"], [200, "{}", "failed"], [200, "not json", "failed"],
+])("preserves validated cache on HTTP %s without reporting up to date", async (status, body, expected) => {
+    await checkExtensionUpdate();
+    api.mockResolvedValue({ ok: status === 200, status, responseText: body });
+    const state = await checkExtensionUpdate(true);
+    expect(state.status).toBe(expected);
+    expect(state.release).toEqual(release);
+    expect(updateStatusMessage(state, "0.19.0")).not.toBe("extensionUpdateCurrent");
+    expect(availableExtensionRelease(state, "0.18.0")).toEqual(release);
+    await checkExtensionUpdate();
+    expect(api).toHaveBeenCalledTimes(2);
+});
+
+it("retains the newest validated release when a lagging mirror returns an older version", async () => {
+    await checkExtensionUpdate();
+    api.mockResolvedValue({ ok: true, status: 200, responseText: JSON.stringify({
+        ...release, version: "0.9.0", releaseUrl: "https://github.com/BilibiliSponsorBlock/plugin/releases/tag/0.9.0",
+    }) });
+    const result = await checkExtensionUpdate(true);
+    expect(result.status).toBe("success");
+    expect(result.release).toEqual(release);
+    expect(availableExtensionRelease(result, "0.18.0")).toEqual(release);
+    expect(updateStatusMessage(result, "0.18.0")).toBe("extensionUpdateAvailable");
+});
+
+it("handles transport errors and revalidates persisted data before using the cache", async () => {
+    Config.local.extensionUpdate = { lastCheck: 0, status: "success", release: { ...release, channel: "stable", releaseUrl: "javascript:alert(1)" } };
+    api.mockRejectedValue(new Error("offline"));
+    const result = await checkExtensionUpdate();
+    expect(result).toMatchObject({ status: "failed", release: null });
+    expect(availableExtensionRelease(result, "0.18.0")).toBeNull();
+    expect(readUpdateState({ lastCheck: Infinity }).lastCheck).toBe(0);
+});
+
+it("removes old update notices after installing the same or newer version", async () => {
+    const state = await checkExtensionUpdate();
+    expect(availableExtensionRelease(state, "0.18.0")).toEqual(release);
+    expect(availableExtensionRelease(state, "0.19")).toBeNull();
+    expect(availableExtensionRelease(state, "0.20.0")).toBeNull();
+    expect(updateStatusMessage(state, "0.19.0")).toBe("extensionUpdateCurrent");
+});
+
+it("requests only HTTPS GET metadata with bounded responses, validation and failover", async () => {
+    await checkExtensionUpdate();
+    expect(api).toHaveBeenCalledWith("GET", "/api/update", { channel: "stable" }, false, {}, expect.objectContaining({
+        httpsOnly: true, retry: true, maxResponseBytes: 8192, timeoutMs: 5000,
+        recordFailure: false, switchOnRetrySuccess: false,
+    }));
+    const validate = api.mock.calls[0][5]!.validateResponse!;
+    expect(validate({ ok: true, status: 200, responseText: JSON.stringify(release) })).toBe(true);
+    expect(validate({ ok: true, status: 200, responseText: "{}" })).toBe(false);
+    expect(validate({ ok: false, status: 404, responseText: "" })).toBe(true);
+    expect(validate({ ok: false, status: 500, responseText: "" })).toBe(false);
+});
+
+it("recreates alarms on startup, recovers interrupted checks and reschedules preference changes", async () => {
+    const alarmListener = jest.fn();
+    const startupListener = jest.fn();
+    Object.assign(globalThis, { chrome: {
+        alarms: { onAlarm: { addListener: alarmListener } },
+        runtime: { onStartup: { addListener: startupListener } },
+    } });
+    Config.local.extensionUpdate = { lastCheck: Date.now() - 2 * day, status: "checking", release: null };
+    Config.config.extensionUpdateFrequency = "weekly";
+    setupExtensionUpdates();
+    // Flush the asynchronous ready/check chain without advancing the wall clock.
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    expect(Config.local.extensionUpdate.status).toBe("failed");
+    expect(api).not.toHaveBeenCalled();
+    expect(chromeP.alarms.create).toHaveBeenLastCalledWith(EXTENSION_UPDATE_ALARM, {
+        when: Date.now() + 5 * day, periodInMinutes: 7 * day / 60_000,
+    });
+    Config.config.extensionUpdateFrequency = "daily";
+    Config.configSyncListeners[0]({ extensionUpdateFrequency: { newValue: "daily" } });
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    expect(api).toHaveBeenCalledTimes(1);
+    startupListener.mock.calls[0][0]();
+    alarmListener.mock.calls[0][0]({ name: "unrelated" });
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    expect(api).toHaveBeenCalledTimes(1);
+    jest.advanceTimersByTime(day);
+    alarmListener.mock.calls[0][0]({ name: EXTENSION_UPDATE_ALARM });
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+    expect(api).toHaveBeenCalledTimes(2);
+});
+
+it("uses a safe default frequency and recovers from future timestamps", async () => {
+    expect(updateInterval("bad")).toBe(day);
+    Config.local.extensionUpdate.lastCheck = Date.now() + day;
+    scheduleExtensionUpdate();
+    expect(chromeP.alarms.create).toHaveBeenLastCalledWith(EXTENSION_UPDATE_ALARM, {
+        when: Date.now() + day, periodInMinutes: day / 60_000,
+    });
+    await checkExtensionUpdate();
+    expect(api).toHaveBeenCalledTimes(1);
+});

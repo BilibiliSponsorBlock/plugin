@@ -2,6 +2,7 @@ import { test as base, chromium, expect, type BrowserContext, type Page, type Wo
 import fs from "fs";
 import os from "os";
 import path from "path";
+import { sponsorBlockApiPattern } from "../support/serverConfig";
 
 type ExtensionFixtures = {
     extensionContext: BrowserContext;
@@ -14,7 +15,6 @@ type ExtensionFixtures = {
 const extensionPath = process.env.BSB_E2E_EXTENSION_PATH || path.resolve(__dirname, "../../dist");
 const contentMessageTimeoutMs = 30_000;
 const contentMessageRetryMs = 100;
-const sponsorBlockApiPattern = "https://bsbsb.top/**";
 
 type ContentMessageResult<TResponse> = {
     ok: boolean;
@@ -69,6 +69,28 @@ export const test = base.extend<ExtensionFixtures>({
         });
 
         try {
+            // Install mocks before waiting for background startup/migrations.
+            if (process.env.BSB_E2E_LIVE_API !== "1") {
+                await context.route(sponsorBlockApiPattern(), async (route) => {
+                    const pathName = new URL(route.request().url()).pathname;
+                    const isUserInfo = pathName === "/api/userInfo";
+                    await route.fulfill({
+                        status: pathName.startsWith("/api/skipSegments/") || pathName === "/api/update" ? 404 : 200,
+                        contentType: "application/json; charset=utf-8",
+                        body: isUserInfo
+                            ? JSON.stringify({
+                                  userName: "",
+                                  viewCount: 0,
+                                  minutesSaved: 0,
+                                  vip: false,
+                                  permissions: {},
+                                  segmentCount: 0,
+                              })
+                            : "[]",
+                    });
+                });
+            }
+
             const serviceWorker =
                 context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
             await expect.poll(() => serviceWorker.evaluate(() => Boolean(globalThis.chrome?.storage?.local))).toBe(true);
@@ -96,27 +118,6 @@ export const test = base.extend<ExtensionFixtures>({
                     .filter((page) => page.url().includes("/help/index.html"))
                     .map((page) => page.close())
             );
-
-            if (process.env.BSB_E2E_LIVE_API !== "1") {
-                await context.route(sponsorBlockApiPattern, async (route) => {
-                    const pathName = new URL(route.request().url()).pathname;
-                    const isUserInfo = pathName === "/api/userInfo";
-                    await route.fulfill({
-                        status: pathName.startsWith("/api/skipSegments/") ? 404 : 200,
-                        contentType: "application/json; charset=utf-8",
-                        body: isUserInfo
-                            ? JSON.stringify({
-                                  userName: "",
-                                  viewCount: 0,
-                                  minutesSaved: 0,
-                                  vip: false,
-                                  permissions: {},
-                                  segmentCount: 0,
-                              })
-                            : "[]",
-                    });
-                });
-            }
 
             await use(context);
         } finally {

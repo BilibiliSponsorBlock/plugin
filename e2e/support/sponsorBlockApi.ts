@@ -1,3 +1,4 @@
+import { sponsorBlockApiPattern } from "./serverConfig";
 import type { BrowserContext } from "@playwright/test";
 
 export type MockVideoLabel = {
@@ -19,7 +20,7 @@ export async function routeMockSponsorSegments(
     bvid: string,
     segments: MockSponsorSegment[]
 ): Promise<void> {
-    await context.route("https://bsbsb.top/api/skipSegments/**", async (route) => {
+    await context.route(sponsorBlockApiPattern("/api/skipSegments/**"), async (route) => {
         await route.fulfill({
             status: 200,
             contentType: "application/json; charset=utf-8",
@@ -33,7 +34,7 @@ export async function routeMockVideoLabels(
     labels: MockVideoLabel[],
     onRequest?: (url: string) => void
 ): Promise<void> {
-    await context.route("https://bsbsb.top/api/videoLabels/**", async (route) => {
+    await context.route(sponsorBlockApiPattern("/api/videoLabels/**"), async (route) => {
         onRequest?.(route.request().url());
         await route.fulfill({
             status: 200,

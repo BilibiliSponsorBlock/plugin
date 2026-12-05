@@ -3,9 +3,10 @@ import type { Page, Worker } from "@playwright/test";
 import path from "path";
 import { expect, test } from "./fixtures/extension";
 import { readLocalStorage, readSyncStorage, writeSyncStorage } from "./support/extensionStorage";
+import { officialServers, primaryServerAddress, mirrorServerAddresses, sponsorBlockApiPattern } from "./support/serverConfig";
 
 // Health-check UI tests should not open Chrome's optional host-permission prompt.
-const permittedTestServerAddress = "http://server-e2e.bsbsb.top";
+const permittedTestServerAddress = `${primaryServerAddress}/e2e-server`;
 const activeServerAnimationName = "server-node-active-breathe";
 
 async function openOptions(page: Page, extensionId: string, hash = ""): Promise<void> {
@@ -262,21 +263,26 @@ test("shows mirror servers as individual rows and removes one", async ({
     ]);
     expect(Math.max(...actionRightEdges) - Math.min(...actionRightEdges)).toBeLessThanOrEqual(1);
     await expect(settings.locator("textarea")).toHaveCount(0);
-    await expect(settings.locator(".server-node-row")).toHaveCount(3);
-    await expect(settings.locator("#serverNodeCount")).toContainText("3");
-    await expect(settings.locator(".server-node-badge.official")).toHaveCount(2);
+    await expect(settings.locator(".server-node-row")).toHaveCount(mirrorServerAddresses.length + 1);
+    await expect(settings.locator("#serverNodeCount")).toContainText(String(mirrorServerAddresses.length + 1));
+    await expect(settings.locator(".server-node-badge.official")).toHaveCount(mirrorServerAddresses.length);
     const labels = await extensionServiceWorker.evaluate(() => ({
         alias: chrome.i18n.getMessage("officialAliasServer"),
         mirror: chrome.i18n.getMessage("officialMirrorServer"),
         custom: chrome.i18n.getMessage("customMirrorServer"),
     }));
-    await expect(settings.locator("[data-server-kind='alias'] .server-node-badge.official")).toHaveText(labels.alias);
-    await expect(settings.locator("[data-server-kind='mirror'] .server-node-badge.official")).toHaveText(labels.mirror);
+    for (const kind of ["alias", "mirror"] as const) {
+        const nodes = officialServers.filter((node) => node.kind === kind);
+        await expect(settings.locator(`[data-server-kind='${kind}'] .server-node-badge.official`))
+            .toHaveText(nodes.map(() => labels[kind]));
+        await expect(settings.locator(`[data-server-kind='${kind}'] .server-node-address`))
+            .toHaveText(nodes.map((node) => node.address));
+    }
     await expect(settings.locator(".server-node-badge.community")).toHaveCount(1);
     await expect(settings.locator("[data-server-kind='custom'] .server-node-badge.community")).toHaveText(labels.custom);
+    await expect(settings.locator("[data-server-kind='custom'] .server-node-address")).toHaveText("http://mirror-community.test:9876");
     await expect(settings.locator("#primaryServerRow")).toHaveAttribute("data-server-kind", "primary");
-    await expect(settings.locator("[data-server-kind='alias'] .server-node-address")).toHaveText("https://bsbsb.cc");
-    await expect(settings.locator("[data-server-kind='mirror'] .server-node-address")).toHaveText("http://103.236.70.57:9876");
+    await expect(settings.locator("#primaryServerRow .server-address-input")).toHaveValue(primaryServerAddress);
 
     const communityMirror = settings.locator(".server-node-row").filter({ hasText: "mirror-community.test" });
     await communityMirror.locator("[data-server-action='remove']").click();
@@ -284,7 +290,7 @@ test("shows mirror servers as individual rows and removes one", async ({
     await expectSyncStorage(extensionServiceWorker, "serverPreferences", {
         migratedFrom: "0.16.0", primary: null, followOfficial: true, excludedIds: [], added: [],
     });
-    await expect(settings.locator(".server-node-row")).toHaveCount(2);
+    await expect(settings.locator(".server-node-row")).toHaveCount(mirrorServerAddresses.length);
 });
 
 test("checks an edited primary server before saving it", async ({
@@ -387,8 +393,8 @@ test("updates node status when a background request opens the circuit", async ({
     await expect(primaryRow.locator("#primaryServerHealth")).toHaveText("可用");
 
     const endpoint = "/api/voteOnSponsorTime";
-    await extensionContext.unroute("https://bsbsb.top/**");
-    await extensionContext.route(`https://bsbsb.top${endpoint}`, async (route) => {
+    await extensionContext.unroute(sponsorBlockApiPattern());
+    await extensionContext.route(`${primaryServerAddress}${endpoint}`, async (route) => {
         await route.fulfill({ status: 503, body: "Unavailable" });
     });
 
@@ -415,7 +421,7 @@ test("updates node status when a background request opens the circuit", async ({
     await expect(primaryRow).not.toHaveClass(/active/);
 
     await extensionPage.locator("#serverMirrorToggle").click();
-    const activeMirror = extensionPage.locator(".server-node-row").filter({ hasText: "https://bsbsb.cc" });
+    const activeMirror = extensionPage.locator(".server-node-row").filter({ hasText: mirrorServerAddresses[0] });
     await expect(activeMirror).toHaveClass(/active/);
     await expect(activeMirror).toHaveCSS("animation-name", activeServerAnimationName);
 });
@@ -426,22 +432,29 @@ test("uses a later mirror when earlier nodes fail a hash request", async ({
     extensionPage,
     extensionServiceWorker,
 }) => {
+    const firstMirrorAddress = mirrorServerAddresses[0];
+    const customMirrorAddress = "https://mirror-failover.test";
+    await writeSyncStorage(extensionServiceWorker, {
+        serverPreferences: {
+            migratedFrom: "0.16.0", primary: null, followOfficial: true,
+            // Keep exactly three candidates even if more official mirrors are added.
+            excludedIds: officialServers
+                .filter((node) => node.address !== primaryServerAddress && node.address !== firstMirrorAddress)
+                .map((node) => node.id),
+            added: [customMirrorAddress],
+        },
+    });
     await openOptions(extensionPage, extensionId, "#advanced");
 
     const endpoint = "/api/skipSegments/abcd";
     const requestedAddresses: string[] = [];
     const responses = [
-        ["https://bsbsb.top", 503, "Unavailable"],
-        ["https://bsbsb.cc", 503, "Unavailable"],
-        ["http://103.236.70.57:9876", 200, "[]"],
+        [primaryServerAddress, 503, "Unavailable"],
+        [firstMirrorAddress, 503, "Unavailable"],
+        [customMirrorAddress, 200, "[]"],
     ] as const;
 
-    const requiredHostPermissions = await extensionServiceWorker.evaluate(async () => {
-        const origins = [
-            "https://bsbsb.top/*",
-            "https://bsbsb.cc/*",
-            "http://103.236.70.57/*",
-        ];
+    const requiredHostPermissions = await extensionServiceWorker.evaluate(async (origins) => {
         return Promise.all(
             origins.map(
                 (origin) =>
@@ -450,10 +463,11 @@ test("uses a later mirror when earlier nodes fail a hash request", async ({
                     })
             )
         );
-    });
-    expect(requiredHostPermissions).toEqual([false, false, false]);
+    }, [...officialServers.map((node) => node.address), customMirrorAddress]
+        .map((address) => `${new URL(address).origin}/*`));
+    expect(requiredHostPermissions).toEqual([...officialServers.map(() => true), false]);
 
-    await extensionContext.unroute("https://bsbsb.top/**");
+    await extensionContext.unroute(sponsorBlockApiPattern());
     for (const [address, status, body] of responses) {
         await extensionContext.route(`${address}${endpoint}`, async (route) => {
             requestedAddresses.push(address);
@@ -483,7 +497,7 @@ test("uses a later mirror when earlier nodes fail a hash request", async ({
 
     await extensionPage.locator("#serverMirrorToggle").click();
     await expect(
-        extensionPage.locator(".server-node-row").filter({ hasText: "103.236.70.57:9876" })
+        extensionPage.locator(".server-node-row").filter({ hasText: customMirrorAddress })
     ).toHaveClass(/active/);
 });
 
@@ -493,11 +507,11 @@ test("retries a safe read on only one mirror", async ({ extensionContext, extens
     const endpoint = "/api/chapterNames";
     const requestedAddresses: string[] = [];
     const responses = [
-        ["https://bsbsb.top", 503],
-        ["https://bsbsb.cc", 200],
+        [primaryServerAddress, 503],
+        [mirrorServerAddresses[0], 200],
     ] as const;
 
-    await extensionContext.unroute("https://bsbsb.top/**");
+    await extensionContext.unroute(sponsorBlockApiPattern());
     for (const [address, status] of responses) {
         await extensionContext.route(`${address}${endpoint}**`, async (route) => {
             requestedAddresses.push(address);

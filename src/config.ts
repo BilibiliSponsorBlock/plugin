@@ -29,6 +29,7 @@ import {
     todaySponsorRuleDate,
 } from "./utils/sponsorRegex";
 import type { SponsorRegexRemoteConfig } from "./config/sponsorRegexOTA";
+import { ExtensionUpdateState, UpdateChannel, UpdateFrequency, normalizeUpdateFrequency } from "./config/extensionUpdate";
 import * as shippedSponsorRegexConfig from "../ota/sponsorRegex.json";
 
 export interface Permission {
@@ -36,6 +37,8 @@ export interface Permission {
 }
 
 interface SBConfig {
+    extensionUpdateChannel: UpdateChannel;
+    extensionUpdateFrequency: UpdateFrequency;
     userID: string;
     isVip: boolean;
     permissions: Partial<Record<Category, Permission | boolean>>;
@@ -197,6 +200,7 @@ interface SBConfig {
 export type VideoDownvotes = { segments: { uuid: HashedValue; hidden: SponsorHideType }[]; lastAccess: number };
 
 interface SBStorage {
+    extensionUpdate: ExtensionUpdateState;
     contributionCalendarNewDismissed: boolean;
     officialServers: OfficialServers | null;
     /* VideoID prefixes to UUID prefixes */
@@ -228,6 +232,8 @@ interface SBStorage {
 
 class ConfigClass extends ProtoConfig<SBConfig, SBStorage> {
     protected normalizeSyncValue(key: string, value: unknown): unknown {
+        if (key === "extensionUpdateChannel") return "stable";
+        if (key === "extensionUpdateFrequency") return normalizeUpdateFrequency(value);
         if (value === undefined) return value;
         if (key === "barTypes") return decodeBarColors(value, this.syncDefaults.barTypes);
         if (key === "dynamicSponsorTypes") return decodeDynamicSponsorColors(value, this.syncDefaults.dynamicSponsorTypes);
@@ -236,6 +242,8 @@ class ConfigClass extends ProtoConfig<SBConfig, SBStorage> {
     }
 
     protected serializeSyncValue(key: string, value: unknown): unknown {
+        if (key === "extensionUpdateChannel") return "stable";
+        if (key === "extensionUpdateFrequency") return normalizeUpdateFrequency(value);
         if (value === undefined) return value;
         if (key === "barTypes") return encodeBarColors(value as RuntimeColors);
         if (key === "dynamicSponsorTypes") return encodeDynamicSponsorColors(value as RuntimeColors);
@@ -402,6 +410,8 @@ function getKnownSponsorAlternatives(): Set<string> {
 }
 
 const syncDefaults = {
+    extensionUpdateChannel: "stable" as UpdateChannel,
+    extensionUpdateFrequency: "daily" as UpdateFrequency,
     userID: null,
     isVip: false,
     permissions: {},
@@ -701,6 +711,7 @@ const syncDefaults = {
 };
 
 const localDefaults = {
+    extensionUpdate: { lastCheck: 0, status: "never", release: null } as ExtensionUpdateState,
     contributionCalendarNewDismissed: false,
     officialServers: null,
     downvotedSegments: {},

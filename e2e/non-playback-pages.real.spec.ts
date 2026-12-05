@@ -1,3 +1,4 @@
+import { sponsorBlockApiPattern } from "./support/serverConfig";
 import { expect, test } from "./fixtures/extension";
 import { openRealBilibiliPage } from "./support/realBilibili";
 import { writeSyncStorage } from "./support/extensionStorage";
@@ -29,7 +30,7 @@ for (const item of cases) {
         });
         // Keep Bilibili's real DOM, scripts and media; supply deterministic labels
         // for IDs discovered by the extension on this page, without posting data.
-        await extensionContext.route("https://bsbsb.top/api/videoLabels/**", async route => {
+        await extensionContext.route(sponsorBlockApiPattern("/api/videoLabels/**"), async route => {
             const ids = await page.locator("[data-bsb-bvid]").evaluateAll(cards =>
                 [...new Set(cards.map(card => card.getAttribute("data-bsb-bvid")))]);
             await route.fulfill({ contentType: "application/json", body: JSON.stringify(

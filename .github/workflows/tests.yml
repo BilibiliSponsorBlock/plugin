@@ -20,6 +20,8 @@ jobs:
 
       - name: Copy configuration
         run: cp config.json.example config.json
+      - name: Test update publisher
+        run: node --test scripts/publish-extension-update.test.mjs
       - name: Run tests
         run: npm run test
 

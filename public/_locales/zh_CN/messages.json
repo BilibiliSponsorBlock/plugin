@@ -1,4 +1,64 @@
 {
+    "extensionUpdateTitle": {
+        "message": "插件更新"
+    },
+    "extensionUpdateDescription": {
+        "message": "自动检查更新并提供发布页面，下载后请手动安装，不会自动安装。"
+    },
+    "extensionUpdateChannel": {
+        "message": "更新渠道"
+    },
+    "extensionUpdateStable": {
+        "message": "稳定版"
+    },
+    "extensionUpdateFrequency": {
+        "message": "检查频率"
+    },
+    "extensionUpdateDaily": {
+        "message": "每天"
+    },
+    "extensionUpdateWeekly": {
+        "message": "每周"
+    },
+    "extensionUpdateMonthly": {
+        "message": "每月（30天）"
+    },
+    "extensionUpdateInstalled": {
+        "message": "当前版本"
+    },
+    "extensionUpdateLatest": {
+        "message": "最新已知版本"
+    },
+    "extensionUpdateLastCheck": {
+        "message": "上次检查"
+    },
+    "extensionUpdateUnknown": {
+        "message": "未知"
+    },
+    "extensionUpdateNever": {
+        "message": "尚未检查"
+    },
+    "extensionUpdateChecking": {
+        "message": "正在检查更新…"
+    },
+    "extensionUpdateUnpublished": {
+        "message": "该渠道尚未发布版本；如有显示版本，则为缓存。"
+    },
+    "extensionUpdateFailed": {
+        "message": "检查失败；如有显示版本，则为缓存。请稍后重试。"
+    },
+    "extensionUpdateAvailable": {
+        "message": "发现新版本。"
+    },
+    "extensionUpdateCurrent": {
+        "message": "当前安装版本已是最新。"
+    },
+    "extensionUpdateCheck": {
+        "message": "立即检查"
+    },
+    "extensionUpdateDownload": {
+        "message": "打开发布页 / 下载"
+    },
     "submissionUnavailableInPip": {
         "message": "请返回主播放器编辑和提交片段，草稿已保留。"
     },

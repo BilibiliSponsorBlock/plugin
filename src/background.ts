@@ -3,6 +3,7 @@ import { contributionValidator } from "./contributions/model";
 import "content-scripts-register-polyfill";
 import Config from "./config";
 import { reportCidReplacement } from "./requests/background/cidReplacement";
+import { checkExtensionUpdate, setupExtensionUpdates } from "./requests/background/extensionUpdate";
 import { checkSponsorRegexConfigUpdate } from "./requests/background/sponsorRegexConfigUpdate";
 import { callAPI, serverRouter } from "./requests/background-request-proxy";
 import { clearAllCacheBackground, segmentsCache, videoLabelCache } from "./requests/background/backgroundCache";
@@ -21,6 +22,7 @@ const popupPort: Record<string, chrome.runtime.Port> = {};
 const contentScriptRegistrations = {};
 
 setupBackgroundRequestProxy();
+setupExtensionUpdates();
 setupTabUpdates(Config);
 
 // 后台唤醒不保证持续运行，检查间隔由持久化的时间戳控制。
@@ -210,6 +212,10 @@ async function unregisterFirefoxContentScript(id: string) {
 
 function setupBackgroundRequestProxy() {
     chrome.runtime.onMessage.addListener((request, sender, callback) => {
+        if (request.message === "checkExtensionUpdate") {
+            checkExtensionUpdate(true).then(callback).catch(() => callback({ status: "failed" }));
+            return true;
+        }
         if (request.message === "checkSponsorRegexConfigUpdate") {
             checkSponsorRegexConfigUpdate(true).then(callback).catch(() => callback({ status: "failed" }));
             return true;

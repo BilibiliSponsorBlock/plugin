@@ -36,6 +36,10 @@ jobs:
         with:
           node-version: '20'
           cache: npm
+      - name: Validate release version
+        run: node scripts/publish-extension-update.mjs --validate-version
+      - name: Test update publisher
+        run: node --test scripts/publish-extension-update.test.mjs
       - name: Copy configuration
         run: cp config.json.example config.json
       - name: Install dependencies
@@ -73,6 +77,19 @@ jobs:
           else
             gh release upload "$RELEASE_TAG" builds/*.zip --clobber
           fi
+
+      - name: Publish stable version to update server
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          UPDATE_SERVER_URL: ${{ vars.UPDATE_SERVER_URL }}
+          UPDATE_PUBLISH_KEY: ${{ secrets.UPDATE_PUBLISH_KEY }}
+        shell: bash
+        run: |
+          gh release view "$RELEASE_TAG" \
+            --json tagName,url,isDraft,isPrerelease > "$RUNNER_TEMP/extension-release.json"
+          node scripts/publish-extension-update.mjs \
+            --release-file "$RUNNER_TEMP/extension-release.json"
 
   safari-macos:
     name: Build Safari macOS app

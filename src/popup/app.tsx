@@ -1,5 +1,6 @@
 import { ConfigProvider, message, theme } from "antd";
 import * as React from "react";
+import ExtensionUpdate from "../components/ExtensionUpdate";
 import Config from "../config";
 import { StorageChangesObject } from "../config/config";
 import { IsChannelWhitelistedResponse, IsInfoFoundMessageResponse, Message, PageLogsResponse, PopupMessage } from "../messageTypes";
@@ -265,6 +266,7 @@ function app() {
         <ConfigProvider theme={{ algorithm: theme.darkAlgorithm }}>
             {messageContextHolder}
             <div id="sponsorblockPopup" className="sponsorBlockPageBody sb-preload">
+                <ExtensionUpdate compact />
                 <button
                     title={chrome.i18n.getMessage("closePopup")}
                     className={"sbCloseButton" + (isEmbed ? "" : " hidden")}

@@ -18,6 +18,7 @@ import { getServerKind, SERVER_KIND_MESSAGE } from "./config/officialServers";
 // Make the config public for debugging purposes
 window.SB = Config;
 
+import ExtensionUpdate from "./components/ExtensionUpdate";
 import KeybindComponent from "./components/options/KeybindComponent";
 import { StorageChangesObject } from "./config/config";
 import { showDonationLink } from "./config/configUtils";
@@ -55,6 +56,8 @@ async function init() {
     await waitFor(() => Config.config !== null, 5000, 10);
 
     localizeHtmlPage();
+    await Config.ready;
+    createRoot(document.getElementById("extension-update-settings")).render(React.createElement(ExtensionUpdate));
 
     // setup message component
     setMessageNotice(Config.config.darkMode);

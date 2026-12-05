@@ -1,4 +1,64 @@
 {
+    "extensionUpdateTitle": {
+        "message": "擴充功能更新"
+    },
+    "extensionUpdateDescription": {
+        "message": "自動檢查更新並提供發布頁面，下載後請手動安裝，不會自動安裝。"
+    },
+    "extensionUpdateChannel": {
+        "message": "更新頻道"
+    },
+    "extensionUpdateStable": {
+        "message": "穩定版"
+    },
+    "extensionUpdateFrequency": {
+        "message": "檢查頻率"
+    },
+    "extensionUpdateDaily": {
+        "message": "每天"
+    },
+    "extensionUpdateWeekly": {
+        "message": "每週"
+    },
+    "extensionUpdateMonthly": {
+        "message": "每月（30天）"
+    },
+    "extensionUpdateInstalled": {
+        "message": "目前版本"
+    },
+    "extensionUpdateLatest": {
+        "message": "最新已知版本"
+    },
+    "extensionUpdateLastCheck": {
+        "message": "上次檢查"
+    },
+    "extensionUpdateUnknown": {
+        "message": "未知"
+    },
+    "extensionUpdateNever": {
+        "message": "尚未檢查"
+    },
+    "extensionUpdateChecking": {
+        "message": "正在檢查更新…"
+    },
+    "extensionUpdateUnpublished": {
+        "message": "此頻道尚未發布版本；如有顯示版本，則為快取。"
+    },
+    "extensionUpdateFailed": {
+        "message": "檢查失敗；如有顯示版本，則為快取。請稍後重試。"
+    },
+    "extensionUpdateAvailable": {
+        "message": "發現新版本。"
+    },
+    "extensionUpdateCurrent": {
+        "message": "目前安裝版本已是最新。"
+    },
+    "extensionUpdateCheck": {
+        "message": "立即檢查"
+    },
+    "extensionUpdateDownload": {
+        "message": "開啟發布頁 / 下載"
+    },
     "submissionUnavailableInPip": {
         "message": "請返回主播放器編輯及提交片段，草稿已保留。"
     },
