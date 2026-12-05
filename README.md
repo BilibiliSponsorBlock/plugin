@@ -121,7 +121,20 @@ npm run build:safari:macos
 
 ## 维护者发布
 
-Chrome、Firefox 和 Edge 商店可以通过 GitHub Actions 一次提交，首次使用前需要配置商店 API 凭据。参见 [发布浏览器扩展](docs/publishing.md)。
+当前通过 GitHub Actions 构建并上传 GitHub Release 安装包，Chrome、Firefox 和 Edge 商店的自动发布流程已禁用。稳定版安装包上传完成后，工作流会向指定后端的 `POST /api/update` 发布版本信息。
+
+首次使用前，在本仓库的 **Settings → Secrets and variables → Actions** 中配置以下仓库级值：
+
+| 类型 | 名称 | 配置说明 |
+| --- | --- | --- |
+| Variable | `UPDATE_SERVER_URL` | 后端的 HTTPS 根地址，例如 `https://updates.example.com`；不要加 `/api/update`，工作流会自动追加 |
+| Secret | `UPDATE_PUBLISH_KEY` | 至少 32 字符、不含空白的专用随机密钥，必须与后端进程的同名环境变量完全一致 |
+
+先部署支持版本接口的后端并配置密钥，再发布稳定版。后端环境变量需单独设置，仅添加 GitHub Secret 不会自动配置服务器；使用 Docker Compose 时，修改环境变量后需重新创建后端容器。不要把密钥写进插件配置、源码或安装包。稳定版发布缺少上述配置时，Actions 的版本发布步骤会失败。
+
+插件用户可在“高级设置 → 插件更新”中选择检查频率：每天、每周或每月（30 天），默认每天检查，目前仅支持稳定版渠道。发现新版后会在设置页和 popup 提供发布页面入口，下载后需手动安装。用户查询版本不需要发布密钥。
+
+完整的发版步骤、版本号校验及商店恢复说明见 [发布浏览器扩展](docs/publishing.md)。
 
 # 致谢
 
