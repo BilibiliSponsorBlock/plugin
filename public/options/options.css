@@ -1,18 +1,25 @@
 /* Options page CSS */
 
-.extension-update-settings {
-    margin-bottom: 24px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid var(--border-color);
+.extension-update-description .small-description {
+    padding: 0;
 }
 
-.extension-update-settings select {
-    font: inherit;
+.extension-update-row,
+.extension-update-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 20px;
 }
 
-.extension-update-settings button:disabled {
-    cursor: wait;
-    opacity: 0.6;
+.extension-update-row .optionLabel {
+    flex: 0 0 150px;
+    height: auto;
+}
+
+.extension-update-row > :last-child {
+    max-width: 100%;
+    overflow-wrap: anywhere;
 }
 
 :root {
@@ -550,7 +557,8 @@ input[type="number"] {
 	opacity: 0.6;
 }
 
-.server-settings button.option-button {
+.server-settings button.option-button,
+.extension-update-settings button.option-button {
 	border: 0;
 	font-family: inherit;
 }

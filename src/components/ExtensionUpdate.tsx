@@ -46,16 +46,21 @@ export default function ExtensionUpdate({ compact = false }: { compact?: boolean
         }
     }
 
-    return <section className="extension-update-settings" aria-labelledby="extension-update-heading">
+    return <>
         <h3 id="extension-update-heading">{message("extensionUpdateTitle")}</h3>
-        <p className="small-description">{message("extensionUpdateDescription")}</p>
-        <p><label htmlFor="extension-update-channel">{message("extensionUpdateChannel")} </label>
-            <select id="extension-update-channel" value="stable" onChange={() => { Config.config.extensionUpdateChannel = "stable"; }}>
+        <div className="extension-update-description">
+            <div className="small-description">{message("extensionUpdateDescription")}</div>
+        </div>
+        <div className="extension-update-row">
+            <label className="optionLabel" htmlFor="extension-update-channel">{message("extensionUpdateChannel")}</label>
+            <select id="extension-update-channel" className="optionsSelector" value="stable"
+                onChange={() => { Config.config.extensionUpdateChannel = "stable"; }}>
                 <option value="stable">{message("extensionUpdateStable")}</option>
             </select>
-        </p>
-        <p><label htmlFor="extension-update-frequency">{message("extensionUpdateFrequency")} </label>
-            <select id="extension-update-frequency" value={normalizeUpdateFrequency(Config.config.extensionUpdateFrequency)}
+        </div>
+        <div className="extension-update-row">
+            <label className="optionLabel" htmlFor="extension-update-frequency">{message("extensionUpdateFrequency")}</label>
+            <select id="extension-update-frequency" className="optionsSelector" value={normalizeUpdateFrequency(Config.config.extensionUpdateFrequency)}
                 onChange={event => {
                     Config.config.extensionUpdateFrequency = normalizeUpdateFrequency(event.target.value);
                     refresh();
@@ -64,17 +69,30 @@ export default function ExtensionUpdate({ compact = false }: { compact?: boolean
                 <option value="weekly">{message("extensionUpdateWeekly")}</option>
                 <option value="monthly">{message("extensionUpdateMonthly")}</option>
             </select>
-        </p>
-        <p>{message("extensionUpdateInstalled")}: <span id="extension-update-installed">{currentVersion}</span></p>
-        <p>{message("extensionUpdateLatest")}: <span id="extension-update-latest">{state.release?.version ?? message("extensionUpdateUnknown")}</span></p>
-        <p>{message("extensionUpdateLastCheck")}: <span id="extension-update-last-check">
-            {state.lastCheck ? new Date(state.lastCheck).toLocaleString() : message("extensionUpdateNever")}
-        </span></p>
-        <p id="extension-update-status" role="status" aria-live="polite">{message(busy ? "extensionUpdateChecking"
-            : requestFailed ? "extensionUpdateFailed" : updateStatusMessage(state, currentVersion))}</p>
-        <button id="extension-update-check" className="option-button" disabled={busy || state.status === "checking"} onClick={() => void check()}>
-            {message("extensionUpdateCheck")}
-        </button>
-        {download && <p>{download}</p>}
-    </section>;
+        </div>
+        <div className="extension-update-row">
+            <span className="optionLabel">{message("extensionUpdateInstalled")}</span>
+            <span id="extension-update-installed">{currentVersion}</span>
+        </div>
+        <div className="extension-update-row">
+            <span className="optionLabel">{message("extensionUpdateLatest")}</span>
+            <span id="extension-update-latest">{state.release?.version ?? message("extensionUpdateUnknown")}</span>
+        </div>
+        <div className="extension-update-row">
+            <span className="optionLabel">{message("extensionUpdateLastCheck")}</span>
+            <span id="extension-update-last-check">{state.lastCheck ? new Date(state.lastCheck).toLocaleString() : message("extensionUpdateNever")}</span>
+        </div>
+        <div>
+            <div className="extension-update-actions">
+                <button id="extension-update-check" className="option-button" type="button"
+                    disabled={busy || state.status === "checking"} onClick={() => void check()}>
+                    {message("extensionUpdateCheck")}
+                </button>
+                {download}
+            </div>
+            <div id="extension-update-status" className="small-description" role="status" aria-live="polite">
+                {message(busy ? "extensionUpdateChecking" : requestFailed ? "extensionUpdateFailed" : updateStatusMessage(state, currentVersion))}
+            </div>
+        </div>
+    </>;
 }
