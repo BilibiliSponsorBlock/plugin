@@ -1,4 +1,4 @@
-如果您向小电视空降助手贡献代码，代表您同意您的贡献也以GPL-3.0协议开源
+如果您向我将如闪电般空降 (BiliFlashDrop) 贡献代码，代表您同意您的贡献也以GPL-3.0协议开源
 
 # 构建项目
 
@@ -15,7 +15,7 @@
 
     执行下面的命令。
     ```bash
-    git clone https://github.com/HSSkyBoy/BiliSponsorBlockPlugin.git
+    git clone https://github.com/HSSkyBoy/BiliFlashDrop.git
     ```
 
 1. 复制文件 `config.json.example`，并重命名为 `config.json`。你也可以根据需要，调整里面的选项。
@@ -27,10 +27,10 @@
 1. 在项目目录下执行 `npm run build:dev` (Chrome) 或 `npm run build:dev:firefox` (Firefox)，打包开发版插件。
 
     也可以执行 `npm run build`、`npm run build:firefox` 或 `npm run build:safari` 打包发行版插件。
-    如果要生成 macOS Safari 可直接用的 Xcode 工程，执行 `npm run build:safari:macos`。
+    如果要生成 macOS Safari 可直接用的 Xcode 工程，执行 `npm run build:safari:macos`；若要打包为 macOS 通用 `.dmg` 安装镜像（需 macOS + Xcode），执行 `npm run build:safari:app`。
 
 1. 打包好的程序会输出在 `dist/` 文件夹下，你可以直接把生成的文件直接[加载到Chrome浏览器中](https://developer.chrome.com/docs/extensions/mv3/getstarted/#manifest)或者[压缩后加载到火狐浏览器中](https://developer.mozilla.org/docs/Tools/about:debugging#loading_a_temporary_extension)。
-   Safari 的 `npm run build:safari:macos` 会在项目根目录生成 `safari/` Xcode 工程。
+   Safari 的 `npm run build:safari:macos` 会在项目根目录生成 `safari/` Xcode 工程，`npm run build:safari:app` 会输出到 `safari/artifacts/Safari-macOS-universal.dmg`。
 
 ## 开发和测试
 
