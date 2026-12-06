@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>隐私政策 / Privacy Policy - 我将如闪电般空降</title>
+    <title>隐私政策 / Privacy Policy - 我将如闪电般空降 (BiliFlashDrop)</title>
     <style>
         body {
             max-width: 820px;
@@ -43,16 +43,17 @@
     </style>
 </head>
 <body>
-    <h1>隐私政策（我将如闪电般空降）</h1>
-    <p class="meta">最后更新日期：2026-12-05</p>
+    <h1>隐私政策（我将如闪电般空降 / BiliFlashDrop）</h1>
+    <p class="meta">最后更新日期：2026-12-07</p>
 
     <p>
-        “我将如闪电般空降”是一款开源浏览器扩展，用于获取并跳过视频中的众包广告、片头片尾、三连提醒等片段，并支持用户自愿提交或投票评价片段。本扩展高度重视您的隐私，仅处理实现上述核心功能所需的最小数据。
+        “我将如闪电般空降（BiliFlashDrop）”是一款开源浏览器扩展，用于在支持的视频页面上获取并跳过众包广告、片头片尾、三连提醒等片段，展示全片内容标签（如 AIGC 标签），并提供按 UP 主跳过开头、播放页净化等可选本地功能，同时支持用户自愿提交或投票评价片段。本扩展高度重视您的隐私，仅处理实现上述核心功能所需的最小数据。
     </p>
 
     <h2>1. 存储在您浏览器本地的数据</h2>
     <ul>
-        <li><strong>扩展配置与偏好</strong>：您在设置页选择的跳过分类、快捷键、白名单频道、自定义规则与服务器配置，保存在浏览器的 <code>storage.sync</code> / <code>storage.local</code> 中，仅用于您的浏览器运行和同步设置。</li>
+        <li><strong>扩展配置与偏好</strong>：您在设置页选择的跳过分类、快捷键、白名单频道、自定义正则规则、可选的播放页净化开关、界面语言偏好以及服务器配置，保存在浏览器的 <code>storage.sync</code> / <code>storage.local</code> 中，仅用于扩展运行与跨设备设置同步。</li>
+        <li><strong>本地 UP 主片头跳过规则</strong>：您在“本地功能”分页中配置的 UP 主 UID 与跳过秒数规则仅保存在本机 <code>storage.local</code>，不会上传至任何服务器，也不会计入社区统计。</li>
         <li><strong>随机生成的匿名用户标识（User ID）</strong>：扩展会在本地生成一串与您真实身份无关的随机字符串，用于在提交、投票或查询“我的贡献”统计时识别同一提交者。您可以随时在设置页导出、更换或重置。</li>
         <li><strong>本地片段缓存</strong>：为减少重复请求，扩展会在本地短暂缓存已查询的视频片段信息，您可以在设置页随时清除或关闭缓存。</li>
     </ul>
@@ -60,72 +61,93 @@
     <h2>2. 与片段 API 服务器通信的数据</h2>
     <p>本扩展默认不内置任何片段 API 服务器地址。仅在您在扩展设置页手动输入或导入兼容的 SponsorBlock API 服务器地址（自建或社区维护的服务器）并授予浏览器对应站点的访问权限后，扩展才会与您配置的服务器通信：</p>
     <ul>
-        <li><strong>查询片段</strong>：为保护浏览隐私，扩展默认采用 k-匿名（k-anonymity）机制，仅发送当前视频 ID 哈希值的前缀以拉取对应片段，而不直接上传完整浏览记录。</li>
-        <li><strong>主动提交与投票</strong>：仅当您主动点击提交片段、投票、设置昵称或查看个人贡献时，扩展才会向服务器发送该视频 ID、片段起止时间、分类以及您的匿名 User ID（或哈希后的公开 ID）。</li>
-        <li><strong>公开规则更新</strong>：仅在配置服务器后按需从所配置的服务器拉取公开的规则 JSON，不附带您的个人身份信息。</li>
+        <li><strong>查询片段与整片标签</strong>：为保护浏览隐私，扩展默认采用 k-匿名（k-anonymity）机制，仅发送当前视频 ID 哈希值的前缀以拉取对应片段与整片标签，而不直接上传完整浏览记录。</li>
+        <li><strong>主动提交与投票</strong>：仅当您主动点击提交片段/整片标签、投票、设置昵称或查看个人贡献时，扩展才会向服务器发送该视频 ID、片段起止时间或标签分类，以及您的匿名 User ID（或哈希后的公开 ID）。</li>
+        <li><strong>公开规则与版本检查</strong>：仅在配置服务器后按需从所配置的服务器拉取公开的规则 JSON，或按用户设定的检查周期查询扩展版本更新元数据，均不附带您的个人身份信息，也不会自动安装更新。</li>
     </ul>
 
-    <h2>3. 我们不会收集的数据</h2>
+    <h2>3. 浏览器权限说明</h2>
+    <ul>
+        <li><code>storage</code>：在本地及跨设备同步保存扩展偏好设置、规则配置与匿名标识。</li>
+        <li><code>alarms</code>：在后台 Service Worker 中按用户设定的频率定时唤醒执行版本更新元数据检查。</li>
+        <li><code>scripting</code>：在支持的视频页面中与播放器脚本桥接，确保片段预览条与时间控制准确工作。</li>
+        <li><code>webNavigation</code>（可选权限）：安装时不请求；仅作为扩展授权启用用户自定义额外站点时的导航监听备援，不记录或上传任何浏览历史。</li>
+        <li><code>https://*.bilibili.com/*</code>：扩展核心运行所需的主机权限，用于在 Bilibili 视频、动态及专栏页识别片段与展示提示。</li>
+        <li><code>*://*/*</code>（可选主机权限）：安装时不请求；仅在您手动配置自建/第三方 API 服务器或添加额外支持站点并明确授权时，才针对该指定域名请求访问权限。</li>
+    </ul>
+
+    <h2>4. 我们不会收集的数据</h2>
     <ul>
         <li>不收集您的 Bilibili 账号密码、登录 Cookie、手机号、邮箱、支付信息或任何实名身份数据。</li>
         <li>不向第三方广告商或数据经纪商出售、出租或共享用户数据。</li>
         <li>不植入第三方统计追踪脚本（Analytics / 广告追踪器）。</li>
     </ul>
 
-    <h2>4. 您的控制权</h2>
+    <h2>5. 您的控制权</h2>
     <p>
         您可以随时在扩展设置页修改、导出、清除缓存、重置所有配置或更换自建服务器；卸载本扩展即可移除全部本地数据。
     </p>
 
-    <h2>5. 联系方式</h2>
+    <h2>6. 联系方式</h2>
     <p>
         如对本隐私政策有任何疑问，请通过 GitHub 仓库 Issues 联系我们：
-        <a href="https://github.com/HSSkyBoy/BiliSponsorBlockPlugin/issues" target="_blank" rel="noopener noreferrer">
-            https://github.com/HSSkyBoy/BiliSponsorBlockPlugin/issues
+        <a href="https://github.com/HSSkyBoy/BiliFlashDrop/issues" target="_blank" rel="noopener noreferrer">
+            https://github.com/HSSkyBoy/BiliFlashDrop/issues
         </a>
     </p>
 
     <hr />
 
-    <h1>Privacy Policy</h1>
-    <p class="meta">Last updated: December 5, 2026</p>
+    <h1>Privacy Policy (BiliFlashDrop)</h1>
+    <p class="meta">Last updated: December 7, 2026</p>
 
     <p>
-        This open-source browser extension retrieves and skips crowdsourced video segments (such as sponsorships, intros, outros, and interaction reminders) on supported video pages, and allows users to voluntarily submit or vote on segments. We collect and transmit only the minimal data required to deliver these core features.
+        This open-source browser extension (BiliFlashDrop / 我将如闪电般空降) retrieves and skips crowdsourced video segments (such as sponsorships, intros, outros, and interaction reminders), displays whole-video content labels (such as AIGC labels), provides optional local features (per-uploader intro skip rules and playback page purification), and allows users to voluntarily submit or vote on segments. We process only the minimal data required to deliver these core features.
     </p>
 
     <h2>1. Data Stored Locally in Your Browser</h2>
     <ul>
-        <li><strong>Extension Preferences</strong>: Your selected skip categories, keybinds, whitelisted channels, custom rules, and server configuration are stored in browser extension storage (<code>storage.sync</code> / <code>storage.local</code>).</li>
+        <li><strong>Extension Preferences</strong>: Your selected skip categories, keybinds, whitelisted channels, custom regex rules, optional playback page purification toggles, interface language preference, and server configuration are stored in browser extension storage (<code>storage.sync</code> / <code>storage.local</code>).</li>
+        <li><strong>Local Uploader Intro Skip Rules</strong>: Any uploader UID and opening-seconds rules you create in the "Local features" tab are stored strictly in <code>storage.local</code> on your device, are never transmitted to any server, and are never counted toward community statistics.</li>
         <li><strong>Random Anonymous User ID</strong>: A locally generated random identifier unrelated to your real identity, used solely to attribute segment submissions, votes, and personal contribution statistics. You may export, replace, or reset it at any time in Options.</li>
         <li><strong>Local Cache</strong>: Fetched segment responses may be cached locally to reduce redundant requests and can be cleared or disabled in Options.</li>
     </ul>
 
-    <h2>2. Data Sent to the Segment API Server</h2>
+    <h2>2. Data Sent to the Configured API Server</h2>
     <p>By default, this extension does not include any preconfigured segment API server addresses. Only after you manually enter or import a SponsorBlock-compatible API server URL (self-hosted or community-run) in the Options page and grant browser host permission for that origin does the extension communicate with your configured server(s):</p>
     <ul>
-        <li><strong>Fetching Segments</strong>: By default, the extension uses k-anonymity and sends only a short hash prefix of the video ID to retrieve matching segments rather than your full browsing history.</li>
-        <li><strong>Voluntary Submissions &amp; Votes</strong>: Only when you explicitly submit a segment, vote on a segment, update your public username, or open your contribution dashboard does the extension transmit the relevant video ID, segment timestamps/category, and your anonymous User ID (or its public hash).</li>
-        <li><strong>Public Rule Updates</strong>: Only after a server is configured, the extension fetches public rule JSON from your configured server as needed, without sending personal identifiers.</li>
+        <li><strong>Fetching Segments &amp; Whole-Video Labels</strong>: By default, the extension uses k-anonymity and sends only a short hash prefix of the video ID to retrieve matching segments and labels rather than your full browsing history.</li>
+        <li><strong>Voluntary Submissions &amp; Votes</strong>: Only when you explicitly submit a segment or whole-video label, vote on an entry, update your public username, or open your contribution dashboard does the extension transmit the relevant video ID, segment timestamps/category, and your anonymous User ID (or its public hash).</li>
+        <li><strong>Public Rule &amp; Update Checks</strong>: Only after a server is configured, the extension fetches public rule JSON as needed or checks extension release metadata according to the user's configured schedule, without transmitting personal identifiers or automatically installing updates.</li>
     </ul>
 
-    <h2>3. Data We Do NOT Collect</h2>
+    <h2>3. Browser Permissions Explanation</h2>
+    <ul>
+        <li><code>storage</code>: Stores user preferences, local rules, segment cache, and the anonymous User ID locally and via browser sync storage.</li>
+        <li><code>alarms</code>: Runs scheduled background extension update metadata checks at the user-configured interval in Manifest V3.</li>
+        <li><code>scripting</code>: Injects and coordinates the page script bridge on supported video pages so timeline overlays and playback controls work reliably.</li>
+        <li><code>webNavigation</code> (optional): Never requested at install time; reserved only as a fallback when a user explicitly enables extra user-specified origins, without recording or transmitting browsing history.</li>
+        <li><code>https://*.bilibili.com/*</code>: Core host permission required to detect Bilibili video/dynamic pages, skip configured segments, and render player notices.</li>
+        <li><code>*://*/*</code> (optional): Never requested at install time; prompted only for the specific origin you choose when configuring a custom API server or enabling extra sites.</li>
+    </ul>
+
+    <h2>4. Data We Do NOT Collect</h2>
     <ul>
         <li>We do not collect website login credentials, authentication cookies, emails, phone numbers, financial data, or personally identifiable information.</li>
         <li>We do not sell, rent, or transfer user data to third parties or advertisers.</li>
         <li>We do not embed third-party analytics or ad-tracking scripts.</li>
     </ul>
 
-    <h2>4. User Control</h2>
+    <h2>5. User Control</h2>
     <p>
         You may inspect, export, clear, or reset all stored settings at any time from the extension Options page, switch to a self-hosted API server, or uninstall the extension to remove all local storage.
     </p>
 
-    <h2>5. Contact Us</h2>
+    <h2>6. Contact Us</h2>
     <p>
         If you have any questions about this Privacy Policy, please open an issue on GitHub:
-        <a href="https://github.com/HSSkyBoy/BiliSponsorBlockPlugin/issues" target="_blank" rel="noopener noreferrer">
-            https://github.com/HSSkyBoy/BiliSponsorBlockPlugin/issues
+        <a href="https://github.com/HSSkyBoy/BiliFlashDrop/issues" target="_blank" rel="noopener noreferrer">
+            https://github.com/HSSkyBoy/BiliFlashDrop/issues
         </a>
     </p>
 </body>
