@@ -6,11 +6,12 @@ cd "$ROOT_DIR"
 
 # Keep CI output separate from the Xcode project used for local development.
 export BSB_SAFARI_PROJECT_DIR="safari/ci"
-export BSB_SAFARI_APP_NAME="BilibiliSponsorBlock"
+export BSB_SAFARI_APP_NAME="${BSB_SAFARI_APP_NAME:-BiliFlashDrop}"
+export BSB_SAFARI_BUNDLE_ID="${BSB_SAFARI_BUNDLE_ID:-top.nkbe.biliflashdrop}"
 bash scripts/build-safari-macos.sh
 
 DERIVED_DATA="$ROOT_DIR/safari/ci-derived-data"
-APP_PATH="$DERIVED_DATA/Build/Products/Release/BilibiliSponsorBlock.app"
+APP_PATH="$DERIVED_DATA/Build/Products/Release/$BSB_SAFARI_APP_NAME.app"
 ARTIFACT_DIR="$ROOT_DIR/safari/artifacts"
 
 xcodebuild \
@@ -28,7 +29,7 @@ xcodebuild \
 
 # Verify both the host app and embedded extension before publishing the artifact.
 codesign --verify --deep --strict "$APP_PATH"
-lipo "$APP_PATH/Contents/MacOS/BilibiliSponsorBlock" -verify_arch arm64 x86_64
+lipo "$APP_PATH/Contents/MacOS/$BSB_SAFARI_APP_NAME" -verify_arch arm64 x86_64
 for extension in "$APP_PATH"/Contents/PlugIns/*.appex; do
     executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$extension/Contents/Info.plist")
     lipo "$extension/Contents/MacOS/$executable" -verify_arch arm64 x86_64

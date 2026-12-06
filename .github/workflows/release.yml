@@ -47,33 +47,57 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build and package browser extensions
+      - name: Build and sign browser extensions
+        env:
+          CHROME_CRX_PRIVATE_KEY: ${{ secrets.CHROME_CRX_PRIVATE_KEY }}
+          FIREFOX_API_KEY: ${{ secrets.FIREFOX_API_KEY }}
+          FIREFOX_API_SECRET: ${{ secrets.FIREFOX_API_SECRET }}
         shell: bash
         run: |
-          mkdir -p builds
-          for target in chrome:Chrome firefox:Firefox edge:Edge; do
-            browser="${target%%:*}"
-            archive="${target#*:}Extension.zip"
-            npm run clean
-            npm run "build:$browser"
-            test -s dist/manifest.json
+          mkdir -p builds release-assets
+
+          # Chrome / Edge (Edge Chromium supports installing the same MV3 CRX package)
+          npm run clean
+          npm run build:chrome
+          test -s dist/manifest.json
+          npx --no-install web-ext build \
+            --source-dir dist \
+            --artifacts-dir builds \
+            --filename chrome-extension.zip \
+            --overwrite-dest
+          if [[ -n "${CHROME_CRX_PRIVATE_KEY:-}" ]]; then
+            node scripts/pack-crx3.mjs \
+              --input builds/chrome-extension.zip \
+              --output release-assets/ChromeExtension.crx
+          else
+            cp builds/chrome-extension.zip release-assets/ChromeExtension.zip
+          fi
+
+          # Firefox (sign unlisted XPI via AMO when credentials are configured)
+          npm run clean
+          npm run build:firefox
+          test -s dist/manifest.json
+          if [[ -n "${FIREFOX_API_KEY:-}" && -n "${FIREFOX_API_SECRET:-}" ]]; then
+            mkdir -p builds/firefox-signed
+            npx --no-install web-ext sign \
+              --channel unlisted \
+              --source-dir dist \
+              --artifacts-dir builds/firefox-signed \
+              --api-key "$FIREFOX_API_KEY" \
+              --api-secret "$FIREFOX_API_SECRET"
+            xpi_file="$(find builds/firefox-signed -maxdepth 1 -name '*.xpi' | head -n 1)"
+            if [[ -z "$xpi_file" || ! -s "$xpi_file" ]]; then
+              echo "::error::web-ext sign did not produce an .xpi file"
+              exit 1
+            fi
+            cp "$xpi_file" release-assets/FirefoxExtension.xpi
+          else
             npx --no-install web-ext build \
               --source-dir dist \
               --artifacts-dir builds \
-              --filename "$browser-extension.zip" \
+              --filename firefox-extension.zip \
               --overwrite-dest
-            mv "builds/$browser-extension.zip" "builds/$archive"
-          done
-
-      - name: Sign Chrome extension CRX package
-        env:
-          CHROME_CRX_PRIVATE_KEY: ${{ secrets.CHROME_CRX_PRIVATE_KEY }}
-        shell: bash
-        run: |
-          if [[ -n "${CHROME_CRX_PRIVATE_KEY:-}" ]]; then
-            node scripts/pack-crx3.mjs \
-              --input builds/ChromeExtension.zip \
-              --output builds/ChromeExtension.crx
+            cp builds/firefox-extension.zip release-assets/FirefoxExtension.zip
           fi
 
       - name: Create release if missing and upload packages
@@ -82,9 +106,11 @@ jobs:
           GH_REPO: ${{ github.repository }}
         shell: bash
         run: |
-          release_files=(builds/*.zip)
-          if [[ -f builds/ChromeExtension.crx ]]; then
-            release_files+=(builds/ChromeExtension.crx)
+          shopt -s nullglob
+          release_files=(release-assets/*)
+          if [[ "${#release_files[@]}" -eq 0 ]]; then
+            echo "::error::No release packages found to upload"
+            exit 1
           fi
           if ! gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
             gh release create "$RELEASE_TAG" "${release_files[@]}" \
@@ -108,3 +134,37 @@ jobs:
             --json tagName,url,isDraft,isPrerelease > "$RUNNER_TEMP/extension-release.json"
           node scripts/publish-extension-update.mjs \
             --release-file "$RUNNER_TEMP/extension-release.json"
+
+  safari:
+    name: Build and upload Safari macOS app
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+          persist-credentials: false
+          submodules: recursive
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Check Xcode
+        run: xcodebuild -version
+      - name: Install dependencies
+        run: npm ci
+      - name: Prepare configuration
+        run: cp config.json.example config.json
+      - name: Build and package Safari universal app
+        run: npm run build:safari:app
+      - name: Upload Safari package to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release upload "$RELEASE_TAG" safari/artifacts/Safari-macOS-universal.zip --clobber
