@@ -32,10 +32,8 @@
     }
   ],
   "background": {
-    "scripts": [
-      "./js/background.js"
-    ],
-    "persistent": false
+    "page": "background.html",
+    "persistent": true
   },
   "browser_action": {
     "default_title": "SponsorBlock",
@@ -44,7 +42,10 @@
       "16": "icons/IconSponsorBlocker16px.png",
       "32": "icons/IconSponsorBlocker32px.png",
       "64": "icons/IconSponsorBlocker64px.png",
-      "128": "icons/IconSponsorBlocker128px.png"
+      "128": "icons/IconSponsorBlocker128px.png",
+      "256": "icons/IconSponsorBlocker256px.png",
+      "512": "icons/IconSponsorBlocker512px.png",
+      "1024": "icons/IconSponsorBlocker1024px.png"
     },
     "theme_icons": [
       {
@@ -126,7 +127,8 @@
     "icons/lightbulb.svg",
     "icons/bolt.svg",
     "icons/stopwatch.svg",
-    "icons/music-note.svg",
+    "icons/music.svg",
+    "icons/music_offtopic.svg",
     "icons/import.svg",
     "icons/export.svg",
     "icons/PlayerInfoIconSponsorBlocker.svg",
