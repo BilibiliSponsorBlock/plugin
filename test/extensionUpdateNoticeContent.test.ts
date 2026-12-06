@@ -54,6 +54,14 @@ afterEach(() => {
     jest.useRealTimers();
 });
 
+it("registers before the body element exists without crashing", async () => {
+    const body = document.body;
+    body.remove();
+    expect(() => registerExtensionUpdateNotice()).not.toThrow();
+    document.documentElement.append(body);
+    await flush();
+});
+
 it("waits for a visible ready player and reuses an existing notice when visibility changes", async () => {
     visible = false;
     registerExtensionUpdateNotice();

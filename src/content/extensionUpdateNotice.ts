@@ -146,7 +146,9 @@ export function registerExtensionUpdateNotice(): void {
     const observer = new MutationObserver(records => {
         if (notice && records.some(record => record.target !== notice && !notice.contains(record.target))) scheduleLayout();
     });
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+    // document.body does not exist yet when init runs at document_start; the root
+    // element is always present and subtree covers every later body mutation.
+    observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
     const nextDay = () => {
         const midnight = new Date();
         midnight.setHours(24, 0, 0, 0);
