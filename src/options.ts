@@ -46,6 +46,7 @@ import { applyFadeOut, clamp01 } from "./utils/soundFade";
 
 import { refreshNoticeAppearance, setupNoticeAppearance } from "./options/noticeAppearance";
 import { mountRulesPage } from "./options/rules/RulesPage";
+import { PURIFY_CONFIG_KEYS, PurifyConfigKey, RECOMMENDED_PURIFY_CONFIG_KEYS } from "./content/pagePurify";
 
 let embed = false;
 
@@ -393,6 +394,7 @@ async function init() {
     }
 
     mountRulesPage(document.getElementById("skip-rules-root"), document.getElementById("category-type"));
+    setupPurifyQuickActions();
     // Tab interaction
     const tabElements = document.getElementsByClassName("tab-heading");
     for (let i = 0; i < tabElements.length; i++) {
@@ -426,6 +428,23 @@ async function init() {
         Config.config.skipRulesRollout = "existing";
         Config.config.skipEngineMode = legacyEngineToggle.checked ? "legacy" : "rules";
         updateBehaviorMode();
+    });
+}
+
+function setPurifyPreset(keys: readonly PurifyConfigKey[], value: boolean): void {
+    for (const key of keys) {
+        Config.config[key] = value;
+        const checkbox = document.querySelector<HTMLInputElement>(`[data-sync='${key}'] input`);
+        if (checkbox) checkbox.checked = value;
+    }
+}
+
+function setupPurifyQuickActions(): void {
+    document.getElementById("purifyEnableRecommended")?.addEventListener("click", () => {
+        setPurifyPreset(RECOMMENDED_PURIFY_CONFIG_KEYS, true);
+    });
+    document.getElementById("purifyDisableAll")?.addEventListener("click", () => {
+        setPurifyPreset(PURIFY_CONFIG_KEYS, false);
     });
 }
 

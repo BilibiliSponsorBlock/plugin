@@ -3416,5 +3416,11 @@
     },
     "purifyHideRelatedVideosDesc": {
         "message": "隐藏播放页右侧的“接下来播放”与相关推荐列表，专注当前视频（保留 UP 主信息与分 P 选集）。"
+    },
+    "purifyEnableRecommended": {
+        "message": "开启推荐净化"
+    },
+    "purifyDisableAll": {
+        "message": "全部关闭"
     }
 }

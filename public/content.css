@@ -1346,9 +1346,14 @@ input::-webkit-inner-spin-button {
 /* Playback Page Purify (opt-in, off by default) */
 html[data-bfd-purify-player-popups="1"] .bpx-player-cmd-dm-wrap .bpx-player-guide-attention,
 html[data-bfd-purify-player-popups="1"] .bpx-player-cmd-dm-wrap .bpx-player-guide-follow,
+html[data-bfd-purify-player-popups="1"] .bpx-player-cmd-dm-wrap .bpx-player-guide-danmaku,
+html[data-bfd-purify-player-popups="1"] .bpx-player-cmd-dm-wrap .bpx-player-follow,
+html[data-bfd-purify-player-popups="1"] .bpx-player-cmd-dm-wrap .bpx-player-attention,
+html[data-bfd-purify-player-popups="1"] .bpx-player-cmd-dm-wrap .bpx-player-upinfo-guide,
 html[data-bfd-purify-player-popups="1"] .bpx-player-cmd-dm-wrap .bpx-player-vote,
 html[data-bfd-purify-player-popups="1"] .bpx-player-cmd-dm-wrap .bpx-player-score,
 html[data-bfd-purify-player-popups="1"] .bpx-player-cmd-dm-wrap .bpx-player-score-summary,
+html[data-bfd-purify-player-popups="1"] .bpx-player-cmd-dm-wrap .bpx-player-grade,
 html[data-bfd-purify-player-popups="1"] .bpx-player-cmd-dm-wrap .bpx-player-reserve,
 html[data-bfd-purify-player-popups="1"] .bpx-player-cmd-dm-wrap .bpx-player-combo,
 html[data-bfd-purify-player-popups="1"] .bpx-player-cmd-dm-wrap .bpx-player-clock,
@@ -1358,6 +1363,8 @@ html[data-bfd-purify-player-popups="1"] .bpx-player-cmd-dm-wrap .bpx-player-inte
 }
 
 html[data-bfd-purify-player-link-cards="1"] .bpx-player-cmd-dm-wrap .bpx-player-link,
+html[data-bfd-purify-player-link-cards="1"] .bpx-player-cmd-dm-wrap .bpx-player-link-wrap,
+html[data-bfd-purify-player-link-cards="1"] .bpx-player-cmd-dm-wrap .bpx-player-adv-card,
 html[data-bfd-purify-player-link-cards="1"] .bpx-player-link-wrap,
 html[data-bfd-purify-player-link-cards="1"] .bpx-player-dm-link,
 html[data-bfd-purify-player-link-cards="1"] .bpx-player-popup-card {
@@ -1379,9 +1386,14 @@ html[data-bfd-purify-sidebar-ads="1"] .right-container .video-card-ad-small,
 html[data-bfd-purify-sidebar-ads="1"] .right-container .slide-ad-exp,
 html[data-bfd-purify-sidebar-ads="1"] .right-container .vcd,
 html[data-bfd-purify-sidebar-ads="1"] .right-container .pop-live-small-mode,
+html[data-bfd-purify-sidebar-ads="1"] .right-container .live-card-small,
 html[data-bfd-purify-sidebar-ads="1"] .right-container .activity-m-v1,
 html[data-bfd-purify-sidebar-ads="1"] .right-container .video-page-game-card-small,
 html[data-bfd-purify-sidebar-ads="1"] .right-container .video-page-special-card-small,
+html[data-bfd-purify-sidebar-ads="1"] .right-container .video-page-operator-card-small,
+html[data-bfd-purify-sidebar-ads="1"] .plp-r .ad-report,
+html[data-bfd-purify-sidebar-ads="1"] .plp-r .ad-floor-exp,
+html[data-bfd-purify-sidebar-ads="1"] .plp-r .activity-m-v1,
 html[data-bfd-purify-sidebar-ads="1"] #right-bottom-banner {
     display: none !important;
 }
@@ -1390,6 +1402,12 @@ html[data-bfd-purify-under-banner="1"] #activity_vote,
 html[data-bfd-purify-under-banner="1"] .left-container .activity-m-v1,
 html[data-bfd-purify-under-banner="1"] .left-container .ad-report,
 html[data-bfd-purify-under-banner="1"] .left-container .ad-floor-exp,
+html[data-bfd-purify-under-banner="1"] .left-container .ad-floor-cover,
+html[data-bfd-purify-under-banner="1"] .left-container .slide-ad-exp,
+html[data-bfd-purify-under-banner="1"] .left-container .strip-ad,
+html[data-bfd-purify-under-banner="1"] .left-container .vcd,
+html[data-bfd-purify-under-banner="1"] .plp-l .ad-report,
+html[data-bfd-purify-under-banner="1"] .plp-l .activity-m-v1,
 html[data-bfd-purify-under-banner="1"] .video-desc-container .act-banner,
 html[data-bfd-purify-under-banner="1"] .video-toolbar-right .video-note,
 html[data-bfd-purify-under-banner="1"] #bannerAd {

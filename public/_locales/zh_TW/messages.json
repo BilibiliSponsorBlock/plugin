@@ -3406,5 +3406,11 @@
     },
     "purifyHideRelatedVideosDesc": {
         "message": "隱藏播放頁右側的「接下來播放」與相關推薦清單，專注目前影片（保留 UP 主資訊與分 P 選集）。"
+    },
+    "purifyEnableRecommended": {
+        "message": "開啟推薦淨化"
+    },
+    "purifyDisableAll": {
+        "message": "全部關閉"
     }
 }

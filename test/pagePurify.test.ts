@@ -3,6 +3,9 @@ import { PageType } from "../src/types";
 
 const cleanupCallbacks: Array<() => void> = [];
 let mockCurrentPageType = PageType.Video;
+let mockSurfaces: Array<{ document: Document }> = [];
+const surfaceObservers = new Set<(surface: { document: Document }) => () => void>();
+const surfaceDisposers = new Map<Document, () => void>();
 
 jest.mock("../src/utils/", () => ({ isFirefox: () => false }));
 jest.mock("../src/utils/video", () => ({
@@ -11,6 +14,22 @@ jest.mock("../src/utils/video", () => ({
 jest.mock("../src/utils/cleanup", () => ({
     addCleanupListener: (cb: () => void) => {
         cleanupCallbacks.push(cb);
+    },
+}));
+jest.mock("../src/player/PlayerSurface", () => ({
+    getPlayerSurfaces: () => mockSurfaces,
+    observePlayerSurfaces: (attach: (surface: { document: Document }) => () => void) => {
+        surfaceObservers.add(attach);
+        for (const surface of mockSurfaces) {
+            surfaceDisposers.set(surface.document, attach(surface));
+        }
+        return () => {
+            surfaceObservers.delete(attach);
+            for (const dispose of surfaceDisposers.values()) {
+                dispose();
+            }
+            surfaceDisposers.clear();
+        };
     },
 }));
 
@@ -38,7 +57,12 @@ globalScope.chrome = {
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const Config = require("../src/config").default;
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { applyPagePurify, registerPagePurify } = require("../src/content/pagePurify") as typeof import("../src/content/pagePurify");
+const {
+    applyPagePurify,
+    PURIFY_CONFIG_KEYS,
+    RECOMMENDED_PURIFY_CONFIG_KEYS,
+    registerPagePurify,
+} = require("../src/content/pagePurify") as typeof import("../src/content/pagePurify");
 
 const PURIFY_ATTRS = [
     "data-bfd-purify-player-popups",
@@ -54,13 +78,9 @@ function resetPurifyConfig(): void {
     if (!Config.config) {
         Config.config = { ...Config.syncDefaults };
     }
-    Config.config.purifyHidePlayerPopups = false;
-    Config.config.purifyHidePlayerLinkCards = false;
-    Config.config.purifyHidePlayerEndingPanel = false;
-    Config.config.purifyHideSidebarAds = false;
-    Config.config.purifyHideVideoUnderBanner = false;
-    Config.config.purifyHideCommentAds = false;
-    Config.config.purifyHideRelatedVideos = false;
+    for (const key of PURIFY_CONFIG_KEYS) {
+        Config.config[key] = false;
+    }
 }
 
 describe("pagePurify", () => {
@@ -70,6 +90,9 @@ describe("pagePurify", () => {
 
     beforeEach(() => {
         mockCurrentPageType = PageType.Video;
+        mockSurfaces = [{ document }];
+        surfaceObservers.clear();
+        surfaceDisposers.clear();
         resetPurifyConfig();
         document.body.innerHTML = "";
         for (const attr of PURIFY_ATTRS) {
@@ -78,6 +101,8 @@ describe("pagePurify", () => {
     });
 
     afterEach(() => {
+        jest.useRealTimers();
+        jest.restoreAllMocks();
         while (cleanupCallbacks.length > 0) {
             cleanupCallbacks.pop()?.();
         }
@@ -88,13 +113,11 @@ describe("pagePurify", () => {
     });
 
     it("defaults all 7 playback purify flags to false in Config.syncDefaults", () => {
-        expect(Config.syncDefaults.purifyHidePlayerPopups).toBe(false);
-        expect(Config.syncDefaults.purifyHidePlayerLinkCards).toBe(false);
-        expect(Config.syncDefaults.purifyHidePlayerEndingPanel).toBe(false);
-        expect(Config.syncDefaults.purifyHideSidebarAds).toBe(false);
-        expect(Config.syncDefaults.purifyHideVideoUnderBanner).toBe(false);
-        expect(Config.syncDefaults.purifyHideCommentAds).toBe(false);
-        expect(Config.syncDefaults.purifyHideRelatedVideos).toBe(false);
+        for (const key of PURIFY_CONFIG_KEYS) {
+            expect(Config.syncDefaults[key]).toBe(false);
+        }
+        expect(RECOMMENDED_PURIFY_CONFIG_KEYS).toHaveLength(6);
+        expect(RECOMMENDED_PURIFY_CONFIG_KEYS).not.toContain("purifyHideRelatedVideos");
     });
 
     it("sets and clears exact html attributes only on playback pages", () => {
@@ -103,13 +126,9 @@ describe("pagePurify", () => {
             expect(document.documentElement.hasAttribute(attr)).toBe(false);
         }
 
-        Config.config.purifyHidePlayerPopups = true;
-        Config.config.purifyHidePlayerLinkCards = true;
-        Config.config.purifyHidePlayerEndingPanel = true;
-        Config.config.purifyHideSidebarAds = true;
-        Config.config.purifyHideVideoUnderBanner = true;
-        Config.config.purifyHideCommentAds = true;
-        Config.config.purifyHideRelatedVideos = true;
+        for (const key of PURIFY_CONFIG_KEYS) {
+            Config.config[key] = true;
+        }
 
         applyPagePurify(PageType.Video);
         for (const attr of PURIFY_ATTRS) {
@@ -158,6 +177,7 @@ describe("pagePurify", () => {
         expect(headerStyle?.textContent).toContain("bili-comments-notice");
         expect(richStyle).not.toBeNull();
         expect(richStyle?.textContent).toContain('a[data-type="search"]');
+        expect(richStyle?.textContent).toContain("a.search-word");
 
         Config.config.purifyHideCommentAds = false;
         applyPagePurify(PageType.Video);
@@ -179,5 +199,107 @@ describe("pagePurify", () => {
 
         cleanupCallbacks.pop()?.();
         expect(document.documentElement.hasAttribute("data-bfd-purify-sidebar-ads")).toBe(false);
+    });
+
+    it("ignores unrelated danmaku DOM mutations without rescanning comment shadows", async () => {
+        const commentsRoot = document.createElement("bili-comments");
+        const commentsShadow = commentsRoot.attachShadow({ mode: "open" });
+        document.body.appendChild(commentsRoot);
+
+        Config.config.purifyHideCommentAds = true;
+        applyPagePurify(PageType.Video);
+
+        const querySpy = jest.spyOn(commentsShadow, "querySelectorAll");
+        const docQuerySpy = jest.spyOn(document, "querySelectorAll");
+
+        const dmItem = document.createElement("div");
+        dmItem.className = "bpx-player-dm-item";
+        dmItem.textContent = "danmaku";
+        document.body.appendChild(dmItem);
+
+        await new Promise((resolve) => setTimeout(resolve, 25));
+
+        expect(querySpy).not.toHaveBeenCalled();
+        expect(docQuerySpy).not.toHaveBeenCalled();
+    });
+
+    it("does not attach MutationObservers to leaf bili-rich-text or header shadow roots", () => {
+        const OriginalObserver = globalThis.MutationObserver;
+        const observedTargets: Node[] = [];
+        class TrackingObserver extends OriginalObserver {
+            override observe(target: Node, options?: MutationObserverInit): void {
+                observedTargets.push(target);
+                super.observe(target, options);
+            }
+        }
+        globalThis.MutationObserver = TrackingObserver as typeof MutationObserver;
+
+        try {
+            const commentsRoot = document.createElement("bili-comments");
+            const commentsShadow = commentsRoot.attachShadow({ mode: "open" });
+            const headerRenderer = document.createElement("bili-comments-header-renderer");
+            const headerShadow = headerRenderer.attachShadow({ mode: "open" });
+            const richText = document.createElement("bili-rich-text");
+            const richShadow = richText.attachShadow({ mode: "open" });
+
+            commentsShadow.appendChild(headerRenderer);
+            commentsShadow.appendChild(richText);
+            document.body.appendChild(commentsRoot);
+
+            Config.config.purifyHideCommentAds = true;
+            applyPagePurify(PageType.Video);
+
+            expect(observedTargets).toContain(commentsShadow);
+            expect(observedTargets).not.toContain(headerShadow);
+            expect(observedTargets).not.toContain(richShadow);
+            expect(headerShadow.querySelector('style[data-bfd-purify-comment-ads="1"]')).not.toBeNull();
+            expect(richShadow.querySelector('style[data-bfd-purify-comment-ads="1"]')).not.toBeNull();
+        } finally {
+            globalThis.MutationObserver = OriginalObserver;
+        }
+    });
+
+    it("retries styling when a comment host attaches its shadowRoot slightly after insertion", () => {
+        jest.useFakeTimers();
+
+        const commentsRoot = document.createElement("bili-comments");
+        const commentsShadow = commentsRoot.attachShadow({ mode: "open" });
+        const richText = document.createElement("bili-rich-text");
+        commentsShadow.appendChild(richText);
+        document.body.appendChild(commentsRoot);
+
+        Config.config.purifyHideCommentAds = true;
+        applyPagePurify(PageType.Video);
+
+        const richShadow = richText.attachShadow({ mode: "open" });
+        expect(richShadow.querySelector('style[data-bfd-purify-comment-ads="1"]')).toBeNull();
+
+        jest.advanceTimersByTime(125);
+        expect(richShadow.querySelector('style[data-bfd-purify-comment-ads="1"]')).not.toBeNull();
+    });
+
+    it("syncs purify attributes to Document PiP surfaces and clears them on leave or cleanup", () => {
+        const pipDoc = document.implementation.createHTMLDocument("pip");
+        Config.config.purifyHidePlayerPopups = true;
+
+        registerPagePurify();
+        expect(document.documentElement.getAttribute("data-bfd-purify-player-popups")).toBe("1");
+
+        const pipSurface = { document: pipDoc };
+        mockSurfaces = [pipSurface, { document }];
+        for (const attach of surfaceObservers) {
+            surfaceDisposers.set(pipDoc, attach(pipSurface));
+        }
+        expect(pipDoc.documentElement.getAttribute("data-bfd-purify-player-popups")).toBe("1");
+
+        applyPagePurify(PageType.Main);
+        expect(document.documentElement.hasAttribute("data-bfd-purify-player-popups")).toBe(false);
+        expect(pipDoc.documentElement.hasAttribute("data-bfd-purify-player-popups")).toBe(false);
+
+        applyPagePurify(PageType.Video);
+        expect(pipDoc.documentElement.getAttribute("data-bfd-purify-player-popups")).toBe("1");
+
+        cleanupCallbacks.pop()?.();
+        expect(pipDoc.documentElement.hasAttribute("data-bfd-purify-player-popups")).toBe(false);
     });
 });

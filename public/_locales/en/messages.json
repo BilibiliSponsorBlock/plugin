@@ -3415,5 +3415,11 @@
     },
     "purifyHideRelatedVideosDesc": {
         "message": "Hide the up-next and related recommendations column for distraction-free viewing (keeps uploader info and episode list)."
+    },
+    "purifyEnableRecommended": {
+        "message": "Enable Recommended"
+    },
+    "purifyDisableAll": {
+        "message": "Disable All"
     }
 }
