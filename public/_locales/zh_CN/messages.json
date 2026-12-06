@@ -3362,5 +3362,59 @@
     },
     "contribEntryDismissAria": {
         "message": "不再显示我的贡献的新功能提示"
+    },
+    "optionsTabPurify": {
+        "message": "播放页净化"
+    },
+    "purifyPlayerSectionTitle": {
+        "message": "播放器内干扰净化"
+    },
+    "purifySectionHint": {
+        "message": "以下选项默认全部关闭，仅在 B 站视频播放页生效，开启或关闭后立即生效，不影响首页及其他扩展。"
+    },
+    "purifyPageSectionTitle": {
+        "message": "播放页周边净化"
+    },
+    "purifyHidePlayerPopups": {
+        "message": "隐藏三连 / 投票 / 预约等互动浮窗"
+    },
+    "purifyHidePlayerPopupsDesc": {
+        "message": "隐藏播放画面中弹出的关注、三连提醒、投票、评分、预约与活动互动浮窗。"
+    },
+    "purifyHidePlayerLinkCards": {
+        "message": "隐藏画面内关联视频 / 链接跳转卡"
+    },
+    "purifyHidePlayerLinkCardsDesc": {
+        "message": "隐藏播放器内弹出的相关视频推荐卡、跳转链接浮层与悬停卡片。"
+    },
+    "purifyHidePlayerEndingPanel": {
+        "message": "隐藏播放结束推荐界面"
+    },
+    "purifyHidePlayerEndingPanelDesc": {
+        "message": "视频播放结束时不显示覆盖在画面上的下一条推荐与相关视频面板。"
+    },
+    "purifyHideSidebarAds": {
+        "message": "隐藏右侧广告与活动推广卡片"
+    },
+    "purifyHideSidebarAdsDesc": {
+        "message": "隐藏播放页右侧的广告位、游戏推广、直播小卡及活动横幅，不影响分 P 列表与弹幕框。"
+    },
+    "purifyHideVideoUnderBanner": {
+        "message": "隐藏视频下方活动 / 笔记 / 推广横幅"
+    },
+    "purifyHideVideoUnderBannerDesc": {
+        "message": "隐藏视频下方工具栏与简介附近的投票、笔记入口及活动推广横幅。"
+    },
+    "purifyHideCommentAds": {
+        "message": "净化评论区顶部推广与“大家都在搜”"
+    },
+    "purifyHideCommentAdsDesc": {
+        "message": "隐藏评论区顶部公告/推广条，并去除评论正文中的蓝字搜索词跳转与放大镜图标（保留文字）。"
+    },
+    "purifyHideRelatedVideos": {
+        "message": "隐藏右侧相关推荐视频列表"
+    },
+    "purifyHideRelatedVideosDesc": {
+        "message": "隐藏播放页右侧的“接下来播放”与相关推荐列表，专注当前视频（保留 UP 主信息与分 P 选集）。"
     }
 }

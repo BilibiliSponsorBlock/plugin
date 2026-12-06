@@ -141,6 +141,14 @@ interface SBConfig {
 
     showNewIcon: boolean;
 
+    purifyHidePlayerPopups: boolean;
+    purifyHidePlayerLinkCards: boolean;
+    purifyHidePlayerEndingPanel: boolean;
+    purifyHideSidebarAds: boolean;
+    purifyHideVideoUnderBanner: boolean;
+    purifyHideCommentAds: boolean;
+    purifyHideRelatedVideos: boolean;
+
     // Used to cache calculated text color info
     categoryPillColors: {
         [key in Category]: {
@@ -508,6 +516,14 @@ const syncDefaults = {
     commentSponsorReplyBlock: false,
 
     showNewIcon: true,
+
+    purifyHidePlayerPopups: false,
+    purifyHidePlayerLinkCards: false,
+    purifyHidePlayerEndingPanel: false,
+    purifyHideSidebarAds: false,
+    purifyHideVideoUnderBanner: false,
+    purifyHideCommentAds: false,
+    purifyHideRelatedVideos: false,
 
     categoryPillColors: {},
 

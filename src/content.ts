@@ -6,6 +6,7 @@ import { CONTENT_EVENTS } from "./content/app/events";
 import { registerPopupManager } from "./content/popupManager";
 import { registerPlayerUiLifecycle } from "./content/playerUi";
 import { setupPageLoadingListener } from "./content/pageReadiness";
+import { applyPagePurify, registerPagePurify } from "./content/pagePurify";
 import {
     getPreviewBar,
     registerPreviewBarManager,
@@ -93,6 +94,7 @@ function init(): void {
         app.bus.on(CONTENT_EVENTS.PAGE_CONTEXT_CHANGED, ({ pageType, url }) => {
             contentState.pageType = pageType;
             contentState.pageUrl = url;
+            applyPagePurify(pageType);
             checkPageForNewThumbnails();
         });
         app.bus.on(CONTENT_EVENTS.VIDEO_CHANNEL_RESOLVED, ({ channelIDInfo }) => {
@@ -148,6 +150,7 @@ function init(): void {
     registerPlayerUiLifecycle();
 
     setupVideoModule();
+    registerPagePurify();
 
     setupThumbnailListener();
 

@@ -3352,5 +3352,59 @@
     },
     "contribEntryDismissAria": {
         "message": "不再顯示我的貢獻的新功能提示"
+    },
+    "optionsTabPurify": {
+        "message": "播放頁淨化"
+    },
+    "purifyPlayerSectionTitle": {
+        "message": "播放器內干擾淨化"
+    },
+    "purifySectionHint": {
+        "message": "以下選項預設全部關閉，僅在 B 站影片播放頁生效，開啟或關閉後立即生效，不影響首頁及其他擴充功能。"
+    },
+    "purifyPageSectionTitle": {
+        "message": "播放頁周邊淨化"
+    },
+    "purifyHidePlayerPopups": {
+        "message": "隱藏三連 / 投票 / 預約等互動浮窗"
+    },
+    "purifyHidePlayerPopupsDesc": {
+        "message": "隱藏播放畫面中彈出的關注、三連提醒、投票、評分、預約與活動互動浮窗。"
+    },
+    "purifyHidePlayerLinkCards": {
+        "message": "隱藏畫面內關聯影片 / 連結跳轉卡"
+    },
+    "purifyHidePlayerLinkCardsDesc": {
+        "message": "隱藏播放器內彈出的相關影片推薦卡、跳轉連結浮層與懸停卡片。"
+    },
+    "purifyHidePlayerEndingPanel": {
+        "message": "隱藏播放結束推薦介面"
+    },
+    "purifyHidePlayerEndingPanelDesc": {
+        "message": "影片播放結束時不顯示覆蓋在畫面上的下一部推薦與相關影片面板。"
+    },
+    "purifyHideSidebarAds": {
+        "message": "隱藏右側廣告與活動推廣卡片"
+    },
+    "purifyHideSidebarAdsDesc": {
+        "message": "隱藏播放頁右側的廣告位、遊戲推廣、直播小卡及活動橫幅，不影響分 P 清單與彈幕框。"
+    },
+    "purifyHideVideoUnderBanner": {
+        "message": "隱藏影片下方活動 / 筆記 / 推廣橫幅"
+    },
+    "purifyHideVideoUnderBannerDesc": {
+        "message": "隱藏影片下方工具列與簡介附近的投票、筆記入口及活動推廣橫幅。"
+    },
+    "purifyHideCommentAds": {
+        "message": "淨化評論區頂部推廣與「大家都在搜」"
+    },
+    "purifyHideCommentAdsDesc": {
+        "message": "隱藏評論區頂部公告/推廣條，並去除評論內文中的藍字搜尋詞跳轉與放大鏡圖示（保留純文字）。"
+    },
+    "purifyHideRelatedVideos": {
+        "message": "隱藏右側相關推薦影片清單"
+    },
+    "purifyHideRelatedVideosDesc": {
+        "message": "隱藏播放頁右側的「接下來播放」與相關推薦清單，專注目前影片（保留 UP 主資訊與分 P 選集）。"
     }
 }

@@ -1342,3 +1342,83 @@ input::-webkit-inner-spin-button {
     text-align: center;
     pointer-events: none;
 }
+
+/* Playback Page Purify (opt-in, off by default) */
+html[data-bfd-purify-player-popups="1"] .bpx-player-cmd-dm-wrap .bpx-player-guide-attention,
+html[data-bfd-purify-player-popups="1"] .bpx-player-cmd-dm-wrap .bpx-player-guide-follow,
+html[data-bfd-purify-player-popups="1"] .bpx-player-cmd-dm-wrap .bpx-player-vote,
+html[data-bfd-purify-player-popups="1"] .bpx-player-cmd-dm-wrap .bpx-player-score,
+html[data-bfd-purify-player-popups="1"] .bpx-player-cmd-dm-wrap .bpx-player-score-summary,
+html[data-bfd-purify-player-popups="1"] .bpx-player-cmd-dm-wrap .bpx-player-reserve,
+html[data-bfd-purify-player-popups="1"] .bpx-player-cmd-dm-wrap .bpx-player-combo,
+html[data-bfd-purify-player-popups="1"] .bpx-player-cmd-dm-wrap .bpx-player-clock,
+html[data-bfd-purify-player-popups="1"] .bpx-player-cmd-dm-wrap .bpx-player-qoeFeedback,
+html[data-bfd-purify-player-popups="1"] .bpx-player-cmd-dm-wrap .bpx-player-interactive-card {
+    display: none !important;
+}
+
+html[data-bfd-purify-player-link-cards="1"] .bpx-player-cmd-dm-wrap .bpx-player-link,
+html[data-bfd-purify-player-link-cards="1"] .bpx-player-link-wrap,
+html[data-bfd-purify-player-link-cards="1"] .bpx-player-dm-link,
+html[data-bfd-purify-player-link-cards="1"] .bpx-player-popup-card {
+    display: none !important;
+}
+
+html[data-bfd-purify-player-ending="1"] .bpx-player-ending-panel,
+html[data-bfd-purify-player-ending="1"] .bpx-player-ending-wrap,
+html[data-bfd-purify-player-ending="1"] .bpx-player-ending-related,
+html[data-bfd-purify-player-ending="1"] .bpx-player-ending-content {
+    display: none !important;
+}
+
+html[data-bfd-purify-sidebar-ads="1"] #slide_ad,
+html[data-bfd-purify-sidebar-ads="1"] .right-container .ad-report,
+html[data-bfd-purify-sidebar-ads="1"] .right-container .ad-floor-exp,
+html[data-bfd-purify-sidebar-ads="1"] .right-container .ad-floor-cover,
+html[data-bfd-purify-sidebar-ads="1"] .right-container .video-card-ad-small,
+html[data-bfd-purify-sidebar-ads="1"] .right-container .slide-ad-exp,
+html[data-bfd-purify-sidebar-ads="1"] .right-container .vcd,
+html[data-bfd-purify-sidebar-ads="1"] .right-container .pop-live-small-mode,
+html[data-bfd-purify-sidebar-ads="1"] .right-container .activity-m-v1,
+html[data-bfd-purify-sidebar-ads="1"] .right-container .video-page-game-card-small,
+html[data-bfd-purify-sidebar-ads="1"] .right-container .video-page-special-card-small,
+html[data-bfd-purify-sidebar-ads="1"] #right-bottom-banner {
+    display: none !important;
+}
+
+html[data-bfd-purify-under-banner="1"] #activity_vote,
+html[data-bfd-purify-under-banner="1"] .left-container .activity-m-v1,
+html[data-bfd-purify-under-banner="1"] .left-container .ad-report,
+html[data-bfd-purify-under-banner="1"] .left-container .ad-floor-exp,
+html[data-bfd-purify-under-banner="1"] .video-desc-container .act-banner,
+html[data-bfd-purify-under-banner="1"] .video-toolbar-right .video-note,
+html[data-bfd-purify-under-banner="1"] #bannerAd {
+    display: none !important;
+}
+
+html[data-bfd-purify-comment-ads="1"] .reply-notice,
+html[data-bfd-purify-comment-ads="1"] .comment-m .reply-notice,
+html[data-bfd-purify-comment-ads="1"] .bb-comment .reply-notice {
+    display: none !important;
+}
+
+html[data-bfd-purify-comment-ads="1"] .comment-m a.search-word,
+html[data-bfd-purify-comment-ads="1"] .bb-comment a.search-word {
+    color: inherit !important;
+    pointer-events: none !important;
+    cursor: text !important;
+    text-decoration: none !important;
+}
+
+html[data-bfd-purify-comment-ads="1"] .comment-m a.search-word .icon.search-word,
+html[data-bfd-purify-comment-ads="1"] .bb-comment a.search-word .icon.search-word {
+    display: none !important;
+}
+
+html[data-bfd-purify-related-videos="1"] .right-container .recommend-list-v1,
+html[data-bfd-purify-related-videos="1"] .right-container #reco_list,
+html[data-bfd-purify-related-videos="1"] .right-container .rec-list,
+html[data-bfd-purify-related-videos="1"] .recommend-list-container,
+html[data-bfd-purify-related-videos="1"] .right-container .next-play {
+    display: none !important;
+}

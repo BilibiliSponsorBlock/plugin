@@ -3361,5 +3361,59 @@
     },
     "contribEntryDismissAria": {
         "message": "Dismiss My Contributions tip"
+    },
+    "optionsTabPurify": {
+        "message": "Page Purify"
+    },
+    "purifyPlayerSectionTitle": {
+        "message": "In-Player Distractions"
+    },
+    "purifySectionHint": {
+        "message": "All options below are disabled by default and apply only on Bilibili video playback pages. Changes take effect immediately without affecting the homepage or other extensions."
+    },
+    "purifyPageSectionTitle": {
+        "message": "Playback Page Clutter"
+    },
+    "purifyHidePlayerPopups": {
+        "message": "Hide interaction overlays (like/follow/poll/reserve)"
+    },
+    "purifyHidePlayerPopupsDesc": {
+        "message": "Hide in-player follow prompts, triple-action popups, polls, ratings, reservations, and event cards."
+    },
+    "purifyHidePlayerLinkCards": {
+        "message": "Hide in-player linked video & popup cards"
+    },
+    "purifyHidePlayerLinkCardsDesc": {
+        "message": "Hide interactive video link cards and jump overlays displayed over the video player."
+    },
+    "purifyHidePlayerEndingPanel": {
+        "message": "Hide end-of-video recommendation overlay"
+    },
+    "purifyHidePlayerEndingPanelDesc": {
+        "message": "Hide the recommended video overlay shown inside the player after playback finishes."
+    },
+    "purifyHideSidebarAds": {
+        "message": "Hide sidebar ads and promo cards"
+    },
+    "purifyHideSidebarAdsDesc": {
+        "message": "Hide right-sidebar ads, game promotions, live mini-cards, and event banners without touching episode lists or danmaku."
+    },
+    "purifyHideVideoUnderBanner": {
+        "message": "Hide under-video event / note / promo banners"
+    },
+    "purifyHideVideoUnderBannerDesc": {
+        "message": "Hide promotional banners, vote cards, and note buttons near the video toolbar and description."
+    },
+    "purifyHideCommentAds": {
+        "message": "Clean top comment notices & search-word links"
+    },
+    "purifyHideCommentAdsDesc": {
+        "message": "Hide top comment promo notices and neutralize blue search-keyword links in comments while keeping plain text."
+    },
+    "purifyHideRelatedVideos": {
+        "message": "Hide right-sidebar related video recommendations"
+    },
+    "purifyHideRelatedVideosDesc": {
+        "message": "Hide the up-next and related recommendations column for distraction-free viewing (keeps uploader info and episode list)."
     }
 }
