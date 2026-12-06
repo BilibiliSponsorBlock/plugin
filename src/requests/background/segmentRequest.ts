@@ -1,5 +1,6 @@
 import Config from "../../config";
 import { isCategoryEnabled } from "../../config/categoryConfig";
+import { getCategoryRecordKey } from "../../config/categoryGroups";
 import { ActionType, NewVideoID, SponsorSourceType, SponsorTime, SponsorTimeHashedID } from "../../types";
 import { getVideoIDHash } from "../../utils/hash";
 import { parseBvidAndCidFromVideoId } from "../../utils/videoIdUtils";
@@ -62,7 +63,9 @@ export async function getSegmentsBackground(
         const segment = segmentResponse.segments
             ?.filter(
                 (segment: SponsorTime) =>
-                    getEnabledActionTypes().includes(segment.actionType) && categories.includes(segment.category)
+                    getEnabledActionTypes().includes(segment.actionType) &&
+                    // 组内子项（如 aigc_voiceover）与组键共用启用状态
+                    categories.includes(getCategoryRecordKey(segment.category))
             )
             ?.map((segment: SponsorTime) => ({
                 ...segment,

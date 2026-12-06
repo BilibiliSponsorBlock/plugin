@@ -3,11 +3,11 @@ import { getRuleRuntime, isRuleEngineEnabled } from "../content/skipRules/bridge
 import type { RuleCard } from "../content/skipRules/types";
 import * as React from "react";
 import { getPlayerSurface } from "../player/PlayerSurface";
-import * as CompileConfig from "../../config.json";
 import Config from "../config";
+import { getCategoryList, getCategorySupport, getCategoryWikiLink } from "../config/categoryGroups";
 import { ActionType, Category, SegmentUUID, SponsorSourceType, SponsorTime } from "../types";
 import Utils from "../utils";
-import { getAdvanceSkipText, getSkippingText } from "../utils/categoryUtils";
+import { categoryDisplayName, getAdvanceSkipText, getSkippingText } from "../utils/categoryUtils";
 import { upcomingSkipDecision } from "../notices/UpcomingSkipDecision";
 import StackNoticeComponent from "./StackNoticeComponent";
 import { expandStackCard, setStackCardExpanded } from "../render/SkipNoticeStack";
@@ -522,7 +522,7 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
                     autoFocus={i == 0}
                     key={"submission" + i + this.segments[i].category + this.idSuffix}
                 >
-                    {`${i + 1}. ${chrome.i18n.getMessage("category_" + this.segments[i].category)} (${getFormattedTime(
+                    {`${i + 1}. ${categoryDisplayName(this.segments[i].category)} (${getFormattedTime(
                         this.segments[i].segment[0]
                     )})`}
                 </button>
@@ -737,13 +737,13 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
     getCategoryOptions(): React.ReactElement[] {
         const elements = [];
 
-        const categories = CompileConfig.categoryList.filter((cat) =>
-            CompileConfig.categorySupport[cat].includes(ActionType.Skip)
+        const categories = getCategoryList().filter((cat) =>
+            getCategorySupport(cat).includes(ActionType.Skip)
         ) as Category[];
         for (const category of categories) {
             elements.push(
                 <option value={category} key={category} className={this.getCategoryNameClass(category)}>
-                    {chrome.i18n.getMessage("category_" + category)}
+                    {categoryDisplayName(category)}
                 </option>
             );
         }
@@ -831,7 +831,7 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
 
     afterVote(segment: SponsorTime, type: number, category: Category): void {
         const index = utils.getSponsorIndexFromUUID(this.segments, segment.UUID);
-        const wikiLinkText = CompileConfig.wikiLinks[segment.category];
+        const wikiLinkText = getCategoryWikiLink(segment.category);
 
         const voted = this.state.voted;
         switch (type) {

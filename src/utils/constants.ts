@@ -1,9 +1,25 @@
+import { getCategoryGroupInfo } from "../config/categoryGroups";
 import { TextBox } from "../render/GenericNotice";
 import { Category } from "../types";
 
 export const BILI_DOMAINS = ["m.bilibili.com", "www.bilibili.com", "t.bilibili.com", "live.bilibili.com"];
 
 export function getGuidelineInfo(category: Category): TextBox[] {
+    // 组内整片标签共用组级说明：只讲整片，不出现“转场/跳过片段”这类分段建议
+    const groupInfo = getCategoryGroupInfo(category);
+    if (groupInfo) {
+        const guideline1 =
+            chrome.i18n.getMessage(`category_${category}_guideline1`) ||
+            chrome.i18n.getMessage(`category_${groupInfo.group}_guideline1`);
+        const guideline2 =
+            chrome.i18n.getMessage(`category_${category}_guideline2`) ||
+            chrome.i18n.getMessage(`category_${groupInfo.group}_guideline2`);
+
+        const boxes: TextBox[] = [{ icon: "icons/lightbulb.svg", text: guideline1 }];
+        if (guideline2) boxes.push({ icon: "icons/right-arrow.svg", text: guideline2 });
+        return boxes;
+    }
+
     switch (category) {
         case "sponsor":
             return [

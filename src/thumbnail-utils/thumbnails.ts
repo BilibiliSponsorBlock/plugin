@@ -1,8 +1,10 @@
 import Config from "../config";
+import { getCategoryRecordKey } from "../config/categoryGroups";
 import { getSegmentsByVideoID } from "../requests/segments";
 import { getVideoLabel } from "../requests/videoLabels";
 import { BVID, NewVideoID } from "../types";
 import { waitFor } from "../utils/";
+import { categoryDisplayName } from "../utils/categoryUtils";
 import { getBvIDFromURL } from "../utils/parseVideoID";
 import { getLabelAnchorSelector, getLinkAttribute, getLinkSelectors } from "./thumbnail-selectors";
 import { HideFullVideoLabels } from "../types";
@@ -83,15 +85,16 @@ export async function labelThumbnailProcess(
     if (overlay.getAttribute("data-category") !== category) {
         overlay.setAttribute("data-category", category);
 
+        const colorKey = getCategoryRecordKey(category);
         overlay.style.setProperty(
             "--category-color",
-            `var(--sb-category-preview-${category}, var(--sb-category-${category}))`
+            `var(--sb-category-preview-${colorKey}, var(--sb-category-${colorKey}))`
         );
         overlay.style.setProperty(
             "--category-text-color",
-            `var(--sb-category-text-preview-${category}, var(--sb-category-text-${category}))`
+            `var(--sb-category-text-preview-${colorKey}, var(--sb-category-text-${colorKey}))`
         );
-        text.innerText = chrome.i18n.getMessage(`category_${category}`);
+        text.innerText = categoryDisplayName(category);
         overlay.classList.add("sponsorThumbnailLabelVisible");
 
         if (

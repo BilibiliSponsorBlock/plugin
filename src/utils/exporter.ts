@@ -1,5 +1,5 @@
-import * as CompileConfig from "../../config.json";
 import Config from "../config";
+import { getCategoryList } from "../config/categoryGroups";
 import {
     ActionType,
     Category,
@@ -10,15 +10,16 @@ import {
     SponsorTime
 } from "../types";
 import { generateUserID } from "../utils/setup";
-import { shortCategoryName } from "./categoryUtils";
+import { categoryDisplayName, shortCategoryName } from "./categoryUtils";
 import { getFormattedTime, getFormattedTimeToSeconds } from "./formating";
 import { parseBvidAndCidFromVideoId } from "./videoIdUtils";
 
 const inTest = typeof chrome === "undefined";
 
-const chapterNames = CompileConfig.categoryList.map((code) => ({
+// 顺序即类别优先级：组内整片标签（AIGC 内容）排在最后
+const chapterNames = getCategoryList().map((code) => ({
     code,
-    names: !inTest ? [chrome.i18n.getMessage("category_" + code), shortCategoryName(code)] : [code],
+    names: !inTest ? [categoryDisplayName(code), shortCategoryName(code)] : [code],
 }));
 
 export function exportTimes(segments: SponsorTime[]): string {
