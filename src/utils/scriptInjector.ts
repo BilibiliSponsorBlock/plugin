@@ -1,7 +1,7 @@
 export function injectScript(src: string) {
     const docScript = document.createElement("script");
     docScript.id = "sponsorblock-document-script";
-    docScript.innerHTML = src;
+    docScript.textContent = src;
 
     const head = document.head || document.documentElement;
     const existingScript = document.getElementById("sponsorblock-document-script");

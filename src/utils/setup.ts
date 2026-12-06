@@ -17,14 +17,62 @@ export function generateUserID(length = 36): string {
     }
 }
 
+function replaceMessageTokens(text: string): string {
+    return text.replace(/__MSG_(\w+)__/g, (_match, v1: string) => chrome.i18n.getMessage(v1) || "");
+}
+
 export function localizeHtmlPage(): void {
-    // Localize by replacing __MSG_***__ meta tags
-    const localizedTitle = getLocalizedMessage(document.title);
-    if (localizedTitle) document.title = localizedTitle;
+    // Localize by replacing __MSG_***__ meta tags without assigning raw HTML strings
+    if (document.title.includes("__MSG_")) {
+        document.title = replaceMessageTokens(document.title);
+    }
 
     const body = document.querySelector(".sponsorBlockPageBody");
-    const localizedMessage = getLocalizedMessage(body!.innerHTML.toString());
-    if (localizedMessage) body!.innerHTML = localizedMessage;
+    if (!body) return;
+
+    for (const element of [body, ...Array.from(body.querySelectorAll("*"))]) {
+        for (const attr of Array.from(element.attributes)) {
+            if (attr.value.includes("__MSG_")) {
+                element.setAttribute(attr.name, replaceMessageTokens(attr.value));
+            }
+        }
+    }
+
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+    const textNodes: Text[] = [];
+    let current = walker.nextNode();
+    while (current) {
+        const parentTag = current.parentElement?.tagName;
+        if (
+            current.nodeValue &&
+            current.nodeValue.includes("__MSG_") &&
+            parentTag !== "SCRIPT" &&
+            parentTag !== "STYLE"
+        ) {
+            textNodes.push(current as Text);
+        }
+        current = walker.nextNode();
+    }
+
+    for (const textNode of textNodes) {
+        const localized = replaceMessageTokens(textNode.nodeValue ?? "");
+        const parentTag = textNode.parentElement?.tagName;
+        if (!localized.includes("\n") || parentTag === "OPTION" || parentTag === "TEXTAREA") {
+            textNode.nodeValue = localized;
+        } else {
+            const fragment = document.createDocumentFragment();
+            const parts = localized.split("\n");
+            parts.forEach((part, index) => {
+                if (index > 0) {
+                    fragment.appendChild(document.createElement("br"));
+                }
+                if (part.length > 0) {
+                    fragment.appendChild(document.createTextNode(part));
+                }
+            });
+            textNode.replaceWith(fragment);
+        }
+    }
 }
 
 export function getLocalizedMessage(text: string): string | false {

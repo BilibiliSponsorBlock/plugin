@@ -54,7 +54,18 @@ function readGeneratedManifest(options: { browser: string; store?: boolean }) {
         host_permissions?: string[];
         action?: { default_title?: string };
         browser_action?: { default_title?: string };
-        browser_specific_settings?: { gecko?: { id?: string } };
+        browser_specific_settings?: {
+            gecko?: {
+                id?: string;
+                strict_min_version?: string;
+                data_collection_permissions?: {
+                    required?: string[];
+                };
+            };
+            gecko_android?: {
+                strict_min_version?: string;
+            };
+        };
     };
 }
 
@@ -78,6 +89,9 @@ test("Firefox store manifest strips alarms and uses the independent Gecko add-on
     expect(store.permissions).not.toContain("https://bsb.mugendaimewtype.com/*");
     expect(store.browser_action?.default_title).toBe("__MSG_fullName__");
     expect(store.browser_specific_settings?.gecko?.id).toBe("bilisponsorblock-flash@hsskyboy.github.io");
+    expect(store.browser_specific_settings?.gecko?.strict_min_version).toBe("140.0");
+    expect(store.browser_specific_settings?.gecko?.data_collection_permissions?.required).toEqual(["none"]);
+    expect(store.browser_specific_settings?.gecko_android?.strict_min_version).toBe("142.0");
 });
 
 test("ExtensionUpdate renders nothing when __STORE_BUILD__ is enabled", async () => {

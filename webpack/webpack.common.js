@@ -34,6 +34,9 @@ module.exports = env => {
         },
         output: {
             path: path.join(__dirname, '../dist/js'),
+            environment: {
+                globalThis: true,
+            },
         },
         module: {
             rules: [
@@ -103,6 +106,9 @@ module.exports = env => {
         },
         output: {
             path: path.join(__dirname, '../dist/js'),
+            environment: {
+                globalThis: true,
+            },
         },
         module: {
             rules: [
