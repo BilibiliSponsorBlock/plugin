@@ -1,5 +1,132 @@
 /* Options page CSS — Modern Bilibili dark-first design system with full light theme support */
 
+button.tab-heading {
+	border: 0;
+	padding-top: 0;
+	padding-bottom: 0;
+	font-family: inherit;
+	flex-shrink: 0;
+}
+
+#local {
+	width: 100%;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.uploader-skip-editor {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 16px;
+	min-width: 0;
+}
+
+.uploader-skip-help.small-description {
+	padding: 0;
+	line-height: 1.6;
+}
+
+.uploader-skip-list {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}
+
+.uploader-skip-list:empty {
+	display: none;
+}
+
+.uploader-skip-rule {
+	min-width: 0;
+	margin: 0;
+	padding: 12px;
+	border: 1px solid var(--border-color);
+	border-radius: 5px;
+}
+
+.uploader-skip-rule legend {
+	padding: 0 6px;
+	color: var(--description);
+}
+
+.uploader-skip-fields {
+	display: grid;
+	grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto auto;
+	gap: 12px;
+	align-items: start;
+}
+
+.uploader-skip-field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	min-width: 0;
+}
+
+.uploader-skip-field .option-text-box {
+	width: 100%;
+	min-width: 0;
+	padding: 8px;
+	border: 1px solid var(--border-color);
+	border-radius: 5px;
+	font: inherit;
+}
+
+.uploader-skip-field [aria-invalid="true"] {
+	border-color: var(--server-node-unavailable);
+}
+
+.uploader-skip-error {
+	color: var(--server-node-unavailable);
+	font-size: 13px;
+}
+
+.uploader-skip-enabled {
+	align-self: center;
+	justify-self: center;
+	cursor: pointer;
+}
+
+.uploader-skip-delete {
+	align-self: center;
+}
+
+.uploader-skip-editor .option-button {
+	max-width: 100%;
+	border: 0;
+	font-family: inherit;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.uploader-skip-editor :is(input, button):focus-visible,
+button.tab-heading:focus-visible {
+	outline: 2px solid var(--white);
+	outline-offset: 3px;
+}
+
+@media only screen and (max-width: 800px) {
+	.uploader-skip-fields {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	}
+}
+
+@media only screen and (max-width: 480px) {
+	#local > div.section {
+		padding-right: 0;
+		padding-left: 1em;
+	}
+
+	#local > div.section > h3 {
+		margin-left: -1em;
+	}
+
+	.uploader-skip-fields {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
 :root {
 	--color-scheme: dark;
 	--background: #111216;

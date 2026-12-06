@@ -221,6 +221,16 @@ export interface WhitelistedChannel {
     name: string;
 }
 
+/** 本地功能：按 UP 主跳过视频开头 */
+export interface UploaderSkipRule {
+    /** UP 主的 mid，即 space.bilibili.com/ 后的数字 */
+    uploaderID: string;
+    /** 跳过开头的秒数 */
+    seconds: number;
+    /** 是否启用 */
+    enabled: boolean;
+}
+
 export interface SkipToTimeParams {
     v: HTMLVideoElement;
     skipTime: number[];

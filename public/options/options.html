@@ -33,6 +33,8 @@
 
 				<div class="tab-heading" data-for="keybinds">__MSG_optionsTabKeyBinds__</div>
 
+				<button type="button" class="tab-heading" data-for="local" aria-controls="local">__MSG_optionsTabLocal__</button>
+
 				<div class="tab-heading" data-for="import">__MSG_optionsTabBackup__</div>
 
 				<div class="tab-heading" data-for="advanced">__MSG_optionsTabAdvanced__</div>
@@ -803,6 +805,16 @@
 					<label class="optionLabel">__MSG_previousFrameKeybind__:</label>
 					<div class="inline"></div>
 				</div>
+				</div>
+			</div>
+
+			<div id="local" class="option-group hidden" role="region" aria-labelledby="uploader-skip-title">
+				<div class="section">
+					<h3 id="uploader-skip-title">__MSG_uploaderSkipIntroTitle__</h3>
+
+					<div class="small-description">__MSG_uploaderSkipIntroDescription__</div>
+
+					<div data-type="react-UploaderSkipRulesComponent"></div>
 				</div>
 			</div>
 

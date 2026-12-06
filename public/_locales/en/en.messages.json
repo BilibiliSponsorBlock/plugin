@@ -1,4 +1,46 @@
 {
+    "optionsTabLocal": {
+        "message": "Local features"
+    },
+    "uploaderSkipIntroTitle": {
+        "message": "Skip intros by uploader"
+    },
+    "uploaderSkipIntroDescription": {
+        "message": "Automatically skip the specified opening seconds for an uploader's videos. Each video or part is skipped only once; manually seeking back will not trigger another skip. This follows the global disable-skipping setting. Rules stay on this device, are never uploaded, and skips do not count toward community statistics. If multiple enabled rules match the same UID, the longest duration is used."
+    },
+    "uploaderSkipIntroValidation": {
+        "message": "Enter the numeric UID after space.bilibili.com/ in the uploader's profile URL, and the seconds to skip (greater than 0; decimals allowed). Changes save automatically. Complete both fields and enable the rule to apply it."
+    },
+    "uploaderSkipIntroAdd": {
+        "message": "Add rule"
+    },
+    "uploaderSkipIntroEmptyHint": {
+        "message": "No rules yet. Add a rule to skip an uploader's intros on this device."
+    },
+    "uploaderSkipIntroRule": {
+        "message": "Rule $1"
+    },
+    "uploaderSkipIntroUploaderId": {
+        "message": "Uploader UID"
+    },
+    "uploaderSkipIntroUploaderIdPlaceholder": {
+        "message": "UID from the uploader's profile"
+    },
+    "uploaderSkipIntroSeconds": {
+        "message": "Opening seconds to skip"
+    },
+    "uploaderSkipIntroEnabled": {
+        "message": "Enabled"
+    },
+    "uploaderSkipIntroRemove": {
+        "message": "Delete"
+    },
+    "uploaderSkipIntroInvalidUid": {
+        "message": "Enter a positive integer UID without leading zeros. This draft is inactive."
+    },
+    "uploaderSkipIntroInvalidSeconds": {
+        "message": "Enter a finite number greater than 0; decimals are allowed. This draft is inactive."
+    },
     "extensionUpdateTitle": {
         "message": "Extension updates"
     },

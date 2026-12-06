@@ -11,6 +11,8 @@ export type MockBilibiliPageOptions = {
     vueHydrationDelayMs?: number;
     replacePlayerControlsOnHydration?: boolean;
     extraCss?: string;
+    /** 真实站点 __INITIAL_STATE__.upData.mid 是数字；模拟该形态验证 UID 归一化。 */
+    numericUploaderMid?: boolean;
 };
 
 export const defaultMockBvid = "BV1JfLg6qEtf";
@@ -48,7 +50,7 @@ function createMockBilibiliVideoPageHtml(options: MockBilibiliPageOptions): stri
                 aid: 1,
                 bvid: ${JSON.stringify(bvid)},
                 cid: ${JSON.stringify(cid)},
-                upData: { mid: ${JSON.stringify(channelId)} },
+                upData: { mid: ${options.numericUploaderMid ? Number(channelId) : JSON.stringify(channelId)} },
                 videoData: { desc: "Mock video description" },
             };
             window.player = {

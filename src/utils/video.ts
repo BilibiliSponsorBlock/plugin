@@ -36,6 +36,7 @@ let pageType: PageType = PageType.Unknown;
 let pageUrl = "";
 let channelIDInfo: ChannelIDInfo;
 let waitingForChannelID = false;
+let channelRequestGeneration = 0;
 let frameRate: number = 30;
 
 interface VideoIDChangeOptions {
@@ -207,6 +208,8 @@ function resetValues() {
     getContentApp().bus.emit(CONTENT_EVENTS.VIDEO_RESET_REQUESTED, { reason: "videoIDChange" }, { source: "utils/video.resetValues" });
 
     videoID = null;
+    ++channelRequestGeneration;
+    waitingForChannelID = false;
     channelIDInfo = {
         status: ChannelIDStatus.Fetching,
         id: null,
@@ -224,16 +227,23 @@ function resetValues() {
 
 //checks if this channel is whitelisted, should be done only after the channelID has been loaded
 export async function whitelistCheck() {
+    const requestedVideoID = videoID;
+    const generation = ++channelRequestGeneration;
+    const isCurrent = () => generation === channelRequestGeneration && requestedVideoID === videoID;
     waitingForChannelID = true;
 
-    const channelID = await getPropertyFromWindow<ChannelID>({
+    const rawChannelID = await getPropertyFromWindow<string | number>({
         sendType: "getChannelID",
         responseType: "returnChannelID",
     });
+    // A delayed reply from the previous video must not select its uploader's local rule.
+    if (!isCurrent()) return;
+    const channelID = typeof rawChannelID === "string" ? rawChannelID
+        : typeof rawChannelID === "number" && Number.isSafeInteger(rawChannelID) ? String(rawChannelID) : "";
 
-    if (channelID) {
+    if (/^[1-9]\d*$/.test(channelID)) {
         channelIDInfo = {
-            id: channelID,
+            id: channelID as ChannelID,
             status: ChannelIDStatus.Found,
         };
     } else {
@@ -243,10 +253,11 @@ export async function whitelistCheck() {
             waitForElement("div.membersinfo-upcard > a.avatar"), // collab video with multiple up
             waitForElement("a.up-name"),
         ]);
+        if (!isCurrent()) return;
         const channelIDFallback = channelNameCard
             // TODO: support more types of pages
             ?.getAttribute("href")
-            ?.match(/(?:space\.bilibili\.com\/)([1-9][0-9]{0,11})/)?.[1];
+            ?.match(/(?:space\.bilibili\.com\/)([1-9][0-9]*)(?:[/?#]|$)/)?.[1];
 
         if (channelIDFallback) {
             channelIDInfo = {
@@ -265,7 +276,7 @@ export async function whitelistCheck() {
     waitingForChannelID = false;
     getContentApp().bus.emit(
         CONTENT_EVENTS.VIDEO_CHANNEL_RESOLVED,
-        { channelIDInfo },
+        { channelIDInfo, videoID: requestedVideoID },
         { source: "utils/video.whitelistCheck" }
     );
 }

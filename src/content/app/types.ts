@@ -82,7 +82,7 @@ export interface ContentEventMap {
     [CONTENT_EVENTS.VIDEO_RESET_REQUESTED]: { reason: string };
     [CONTENT_EVENTS.VIDEO_ID_CHANGED]: { videoID: NewVideoID | null };
     [CONTENT_EVENTS.VIDEO_ELEMENT_CHANGED]: { video: HTMLVideoElement | null };
-    [CONTENT_EVENTS.VIDEO_CHANNEL_RESOLVED]: { channelIDInfo: ChannelIDInfo };
+    [CONTENT_EVENTS.VIDEO_CHANNEL_RESOLVED]: { channelIDInfo: ChannelIDInfo; videoID: NewVideoID | null };
     [CONTENT_EVENTS.CHANNEL_WHITELIST_CHANGED]: {
         videoID: NewVideoID | null;
         whitelisted: boolean;

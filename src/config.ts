@@ -13,6 +13,7 @@ import {
     DynamicSponsorOption,
     HideFullVideoLabels,
     WhitelistedChannel,
+    UploaderSkipRule,
 } from "./types";
 import { Keybind, ProtoConfig, keybindEquals } from "./config/config";
 import { migrateServerPreferences, normalizeServerPreferences, ServerPreferences, OfficialServers } from "./config/officialServers";
@@ -207,6 +208,7 @@ interface SBConfig {
 export type VideoDownvotes = { segments: { uuid: HashedValue; hidden: SponsorHideType }[]; lastAccess: number };
 
 interface SBStorage {
+    uploaderSkipRules: UploaderSkipRule[];
     extensionUpdate: ExtensionUpdateState;
     contributionCalendarNewDismissed: boolean;
     officialServers: OfficialServers | null;
@@ -724,6 +726,7 @@ const syncDefaults = {
 };
 
 const localDefaults = {
+    uploaderSkipRules: [] as UploaderSkipRule[],
     extensionUpdate: { lastCheck: 0, status: "never", release: null } as ExtensionUpdateState,
     contributionCalendarNewDismissed: false,
     officialServers: null,
