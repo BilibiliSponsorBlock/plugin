@@ -745,13 +745,15 @@ async function requestServerPermissions(addresses: string[]): Promise<boolean> {
     ];
     if (origins.length === 0) return true;
 
-    const hasPermissions = await new Promise<boolean>((resolve) => {
-        chrome.permissions.contains({ origins, permissions: [] }, resolve);
-    });
-    if (hasPermissions) return true;
-
+    // Firefox 只允许在用户输入回调中同步调用 permissions.request，不能先 await contains；
+    // 已授权的源会直接返回 true，不会弹窗
     return new Promise<boolean>((resolve) => {
-        chrome.permissions.request({ origins, permissions: [] }, resolve);
+        chrome.permissions.request({ origins, permissions: [] }, (granted) => {
+            if (chrome.runtime.lastError) {
+                console.warn("[BSB] Server permission request failed:", chrome.runtime.lastError.message);
+            }
+            resolve(granted === true);
+        });
     });
 }
 
