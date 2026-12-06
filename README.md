@@ -27,7 +27,7 @@
 - 前往 [GitHub Release](https://github.com/HSSkyBoy/BiliFlashDrop/releases/latest) 页面按浏览器下载对应安装包：
 
   - **Chrome / Edge（及其他 Chromium 浏览器）**：下载 `ChromeExtension.crx`。打开扩展管理页面（`chrome://extensions/` 或 `edge://extensions/`），开启“开发者模式”，将 `.crx` 文件直接拖入页面即可安装。
-  - **Firefox**：下载已通过 AMO 签名的 `FirefoxExtension.xpi`，直接拖入 Firefox 窗口，或在 `about:addons` 中选择“从文件安装附加组件”完成安装。
+  - **Firefox**：通过 Firefox Add-ons (AMO) 商店渠道分发和安装。
   - **Safari（macOS，实验性支持）**：下载 `Safari-macOS-universal.dmg`（ad-hoc 签名、未公证），双击打开并将 `BiliFlashDrop.app` 拖入 **Applications（应用程序）** 文件夹。在 Safari 中依次开启 **设置 → 高级 → 显示网页开发者功能**，并在 **开发者** 中勾选 **允许未签名的扩展**；随后运行 `BiliFlashDrop.app` 并在 Safari 扩展设置中启用即可。
 
 # 功能

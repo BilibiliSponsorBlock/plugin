@@ -4,19 +4,23 @@ on:
   push:
     tags:
       - '**'
-  release:
-    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to build and upload assets for (e.g. v0.19.3)'
+        required: true
+        type: string
 
 permissions:
   contents: read
 
-# Serialize tag pushes and manual release publication for the same tag.
+# Serialize tag pushes and manual workflow dispatches for the same tag.
 concurrency:
-  group: release-${{ github.event.release.tag_name || github.ref_name }}
+  group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 env:
-  RELEASE_TAG: ${{ github.event.release.tag_name || github.ref_name }}
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   build:
@@ -50,13 +54,15 @@ jobs:
       - name: Build and sign browser extensions
         env:
           CHROME_CRX_PRIVATE_KEY: ${{ secrets.CHROME_CRX_PRIVATE_KEY }}
-          FIREFOX_API_KEY: ${{ secrets.FIREFOX_API_KEY }}
-          FIREFOX_API_SECRET: ${{ secrets.FIREFOX_API_SECRET }}
         shell: bash
         run: |
           mkdir -p builds release-assets
 
           # Chrome / Edge (Edge Chromium supports installing the same MV3 CRX package)
+          if [[ -z "${CHROME_CRX_PRIVATE_KEY:-}" ]]; then
+            echo "::error::CHROME_CRX_PRIVATE_KEY is required to sign ChromeExtension.crx"
+            exit 1
+          fi
           npm run clean
           npm run build:chrome
           test -s dist/manifest.json
@@ -65,40 +71,9 @@ jobs:
             --artifacts-dir builds \
             --filename chrome-extension.zip \
             --overwrite-dest
-          if [[ -n "${CHROME_CRX_PRIVATE_KEY:-}" ]]; then
-            node scripts/pack-crx3.mjs \
-              --input builds/chrome-extension.zip \
-              --output release-assets/ChromeExtension.crx
-          else
-            cp builds/chrome-extension.zip release-assets/ChromeExtension.zip
-          fi
-
-          # Firefox (sign unlisted XPI via AMO when credentials are configured)
-          npm run clean
-          npm run build:firefox
-          test -s dist/manifest.json
-          if [[ -n "${FIREFOX_API_KEY:-}" && -n "${FIREFOX_API_SECRET:-}" ]]; then
-            mkdir -p builds/firefox-signed
-            npx --no-install web-ext sign \
-              --channel unlisted \
-              --source-dir dist \
-              --artifacts-dir builds/firefox-signed \
-              --api-key "$FIREFOX_API_KEY" \
-              --api-secret "$FIREFOX_API_SECRET"
-            xpi_file="$(find builds/firefox-signed -maxdepth 1 -name '*.xpi' | head -n 1)"
-            if [[ -z "$xpi_file" || ! -s "$xpi_file" ]]; then
-              echo "::error::web-ext sign did not produce an .xpi file"
-              exit 1
-            fi
-            cp "$xpi_file" release-assets/FirefoxExtension.xpi
-          else
-            npx --no-install web-ext build \
-              --source-dir dist \
-              --artifacts-dir builds \
-              --filename firefox-extension.zip \
-              --overwrite-dest
-            cp builds/firefox-extension.zip release-assets/FirefoxExtension.zip
-          fi
+          node scripts/pack-crx3.mjs \
+            --input builds/chrome-extension.zip \
+            --output release-assets/ChromeExtension.crx
 
       - name: Create release if missing and upload packages
         env:
