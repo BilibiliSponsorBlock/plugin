@@ -202,7 +202,7 @@ jobs:
       - name: Check Firefox credentials
         shell: bash
         env:
-          WEPUB_FIREFOX_ADDON_ID: ${{ vars.FIREFOX_ADDON_ID || 'bilisponsorblock-flash@hsskyboy.github.io' }}
+          WEPUB_FIREFOX_ADDON_ID: ${{ vars.FIREFOX_ADDON_ID || 'biliflashdrop@nkbe.top' }}
           WEPUB_FIREFOX_API_KEY: ${{ secrets.FIREFOX_API_KEY }}
           WEPUB_FIREFOX_API_SECRET: ${{ secrets.FIREFOX_API_SECRET }}
         run: |
@@ -220,7 +220,7 @@ jobs:
 
       - name: Publish to Firefox Add-ons
         env:
-          WEPUB_FIREFOX_ADDON_ID: ${{ vars.FIREFOX_ADDON_ID || 'bilisponsorblock-flash@hsskyboy.github.io' }}
+          WEPUB_FIREFOX_ADDON_ID: ${{ vars.FIREFOX_ADDON_ID || 'biliflashdrop@nkbe.top' }}
           WEPUB_FIREFOX_API_KEY: ${{ secrets.FIREFOX_API_KEY }}
           WEPUB_FIREFOX_API_SECRET: ${{ secrets.FIREFOX_API_SECRET }}
         run: |
