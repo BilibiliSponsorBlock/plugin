@@ -109,8 +109,9 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
                 releaseGuards(items);
 
                 // 记录/清除每个逻辑键的写入结论：迁移收尾据此判断能不能删掉旧键。
-                // 分片键是物理键（`键名__N`），逻辑键的结论由下面的 commit/rollback 负责。
-                for (const key of items.keys()) {
+                for (const [key, entry] of items) {
+                    // 分片的物理键（`键名__N`）不记：逻辑键的结论由下面的 commit/rollback 负责
+                    if (entry.owner) continue;
                     if (error) this.failedSyncWrites.add(key);
                     else this.failedSyncWrites.delete(key);
                 }
