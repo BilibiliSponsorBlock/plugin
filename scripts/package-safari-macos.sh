@@ -35,7 +35,17 @@ for extension in "$APP_PATH"/Contents/PlugIns/*.appex; do
     lipo "$extension/Contents/MacOS/$executable" -verify_arch arm64 x86_64
 done
 
-mkdir -p "$ARTIFACT_DIR"
-# Zip with ditto to preserve executable permissions and bundle metadata.
-ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "$ARTIFACT_DIR/Safari-macOS-universal.zip"
-echo "Safari 测试应用：$ARTIFACT_DIR/Safari-macOS-universal.zip（ad-hoc 签名，未公证）"
+DMG_STAGING="$ROOT_DIR/safari/dmg-staging"
+DMG_PATH="$ARTIFACT_DIR/Safari-macOS-universal.dmg"
+rm -rf "$DMG_STAGING" "$DMG_PATH"
+mkdir -p "$DMG_STAGING" "$ARTIFACT_DIR"
+ditto "$APP_PATH" "$DMG_STAGING/$BSB_SAFARI_APP_NAME.app"
+ln -s /Applications "$DMG_STAGING/Applications"
+hdiutil create \
+    -volname "$BSB_SAFARI_APP_NAME" \
+    -srcfolder "$DMG_STAGING" \
+    -ov \
+    -format UDZO \
+    "$DMG_PATH"
+rm -rf "$DMG_STAGING"
+echo "Safari 安装镜像：$DMG_PATH（ad-hoc 签名，未公证）"

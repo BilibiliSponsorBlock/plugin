@@ -37,6 +37,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Safari-macOS-universal
-          path: safari/artifacts/Safari-macOS-universal.zip
+          path: safari/artifacts/Safari-macOS-universal.dmg
           if-no-files-found: error
           retention-days: 14

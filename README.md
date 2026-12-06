@@ -26,32 +26,9 @@
 - 环境要求：Chrome、Edge 及其他 Chromium 浏览器需要 102 或更新版本；Firefox 需要 140 或更新版本（Android 版需要 142+）；macOS Safari 支持 Apple Silicon 与 Intel 通用应用。
 - 前往 [GitHub Release](https://github.com/HSSkyBoy/BiliFlashDrop/releases/latest) 页面按浏览器下载对应安装包：
 
-  - **Chrome / Edge（及其他 Chromium 浏览器）**：下载 `ChromeExtension.crx`（Edge 可直接使用同一 CRX 包）。打开扩展管理页面（`chrome://extensions/` 或 `edge://extensions/`），开启“开发者模式”，将 `.crx` 文件直接拖入页面即可安装。
+  - **Chrome / Edge（及其他 Chromium 浏览器）**：下载 `ChromeExtension.crx`。打开扩展管理页面（`chrome://extensions/` 或 `edge://extensions/`），开启“开发者模式”，将 `.crx` 文件直接拖入页面即可安装。
   - **Firefox**：下载已通过 AMO 签名的 `FirefoxExtension.xpi`，直接拖入 Firefox 窗口，或在 `about:addons` 中选择“从文件安装附加组件”完成安装。
-  - **Safari（macOS，实验性支持）**：下载 `Safari-macOS-universal.zip` 并解压得到 `BiliFlashDrop.app`（ad-hoc 签名、未公证）。在 Safari 中依次开启 **设置 → 高级 → 显示网页开发者功能**，并在 **开发者** 中勾选 **允许未签名的扩展**；随后运行 `BiliFlashDrop.app` 并在 Safari 扩展设置中启用即可。
-
-# 自行构建
-
-```bash
-cp config.json.example config.json
-npm ci
-
-# 侧载版构建（包含内置更新检查）
-npm run build:chrome
-npm run build:edge
-npm run build:firefox
-npm run build:safari
-
-# Safari macOS 通用应用打包（需 macOS + Xcode）
-npm run build:safari:app
-
-# 商店版构建（禁用商店外下载提示并精简权限）
-npm run build:chrome:store
-npm run build:edge:store
-npm run build:firefox:store
-```
-
-更多开发与测试说明见 [CONTRIBUTING.md](CONTRIBUTING.md)，商店发布说明见 [docs/publishing.md](docs/publishing.md)。
+  - **Safari（macOS，实验性支持）**：下载 `Safari-macOS-universal.dmg`（ad-hoc 签名、未公证），双击打开并将 `BiliFlashDrop.app` 拖入 **Applications（应用程序）** 文件夹。在 Safari 中依次开启 **设置 → 高级 → 显示网页开发者功能**，并在 **开发者** 中勾选 **允许未签名的扩展**；随后运行 `BiliFlashDrop.app` 并在 Safari 扩展设置中启用即可。
 
 # 功能
 
