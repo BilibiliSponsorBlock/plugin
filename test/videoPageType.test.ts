@@ -89,6 +89,41 @@ describe("video page type state", () => {
         jest.useRealTimers();
     });
 
+    test("discards a late uploader lookup after navigation and normalizes numeric UIDs", async () => {
+        const { createContentApp } = await import("../src/content/app");
+        const { CONTENT_EVENTS } = await import("../src/content/app/events");
+        const { checkVideoIDChange, getChannelIDInfo } = await import("../src/utils/video");
+        const { getPropertyFromWindow } = await import("../src/utils/injectedScriptMessageUtils");
+        let finishOld: (id: string) => void;
+        jest.mocked(getPropertyFromWindow).mockImplementationOnce(() => new Promise(resolve => { finishOld = resolve; }));
+        const app = createContentApp(), resolved = jest.fn();
+        app.bus.on(CONTENT_EVENTS.VIDEO_CHANNEL_RESOLVED, resolved);
+        await checkVideoIDChange();
+        parsedVideoID = "BV2xx411c7mD+54321";
+        jest.mocked(getPropertyFromWindow).mockResolvedValueOnce(456);
+        await checkVideoIDChange();
+        finishOld("123");
+        await Promise.resolve();
+        expect(getChannelIDInfo().id).toBe("456");
+        expect(resolved).toHaveBeenCalledTimes(1);
+        expect(resolved).toHaveBeenCalledWith({ videoID: parsedVideoID, channelIDInfo: { id: "456", status: 1 } }, expect.anything());
+    });
+
+    test("does not truncate long uploader UIDs in the profile-link fallback", async () => {
+        const { createContentApp } = await import("../src/content/app");
+        const { checkVideoIDChange, getChannelIDInfo, whitelistCheck } = await import("../src/utils/video");
+        const { getPropertyFromWindow } = await import("../src/utils/injectedScriptMessageUtils");
+        const { waitForElement } = await import("../src/utils/dom");
+        createContentApp();
+        await checkVideoIDChange();
+        const link = document.createElement("a");
+        link.href = "https://space.bilibili.com/3546614580210000?spm_id_from=test";
+        jest.mocked(getPropertyFromWindow).mockResolvedValueOnce(null);
+        jest.mocked(waitForElement).mockResolvedValue(link);
+        await whitelistCheck();
+        expect(getChannelIDInfo().id).toBe("3546614580210000");
+    });
+
     test("keeps video context when video ID parsing temporarily fails on a video page", async () => {
         const { createContentApp } = await import("../src/content/app");
         const { checkVideoIDChange, getPageType, getVideoID } = await import("../src/utils/video");

@@ -1,4 +1,46 @@
 {
+    "optionsTabLocal": {
+        "message": "本地功能"
+    },
+    "uploaderSkipIntroTitle": {
+        "message": "按 UP 主跳过视频开头"
+    },
+    "uploaderSkipIntroDescription": {
+        "message": "按 UP 主自动跳过指定的开头秒数。每个视频或分 P 仅自动跳过一次，手动回看不重复跳过；遵循全局“禁用跳过”设置。规则仅保存在本机，不上传服务器，跳过不计入社区统计。同一 UID 有多条启用规则时，使用最长秒数。"
+    },
+    "uploaderSkipIntroValidation": {
+        "message": "填写 UP 主个人空间网址 space.bilibili.com/ 后的数字 UID，以及需要跳过的秒数（大于 0，支持小数）。修改自动保存；填写完整并启用后生效。"
+    },
+    "uploaderSkipIntroAdd": {
+        "message": "添加规则"
+    },
+    "uploaderSkipIntroEmptyHint": {
+        "message": "还没有规则。添加规则后，可在本机跳过指定 UP 主的视频开头。"
+    },
+    "uploaderSkipIntroRule": {
+        "message": "规则 $1"
+    },
+    "uploaderSkipIntroUploaderId": {
+        "message": "UP 主 UID"
+    },
+    "uploaderSkipIntroUploaderIdPlaceholder": {
+        "message": "UP 主个人空间中的 UID"
+    },
+    "uploaderSkipIntroSeconds": {
+        "message": "跳过开头秒数"
+    },
+    "uploaderSkipIntroEnabled": {
+        "message": "启用"
+    },
+    "uploaderSkipIntroRemove": {
+        "message": "删除"
+    },
+    "uploaderSkipIntroInvalidUid": {
+        "message": "请输入不含前导零的正整数 UID，此草稿不会生效。"
+    },
+    "uploaderSkipIntroInvalidSeconds": {
+        "message": "请输入大于 0 的有限秒数，可使用小数，此草稿不会生效。"
+    },
     "extensionUpdateNoticeTitle": {
         "message": "空降助手有新版本：$1"
     },

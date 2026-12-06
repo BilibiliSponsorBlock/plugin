@@ -26,6 +26,7 @@ import DynamicSponsorRegexManager from "./render/DynamicSponsorRegexManager";
 import { setMessageNotice, showMessage } from "./render/MessageNotice";
 import UnsubmittedVideos from "./render/UnsubmittedVideos";
 import WhitelistManager from "./render/WhitelistManager";
+import UploaderSkipRules from "./render/UploaderSkipRules";
 import { asyncRequestToServer } from "./requests/requests";
 import type { ServerAddressCheckResult, ServerRouterStatus } from "./requests/serverRouter";
 import { CacheStats } from "./types";
@@ -44,6 +45,12 @@ const unsubmittedVideos: UnsubmittedVideos[] = [];
 const whitelistManagers: WhitelistManager[] = [];
 const dependentOptionTimers = new WeakMap<Element, ReturnType<typeof setTimeout>>();
 const dynamicSponsorRegexManagers: DynamicSponsorRegexManager[] = [];
+const uploaderSkipRulesEditors: UploaderSkipRules[] = [];
+
+window.addEventListener("pagehide", event => {
+    if (event.persisted) return;
+    for (const editor of uploaderSkipRulesEditors.splice(0)) editor.destroy();
+});
 
 if (document.readyState === "complete") {
     init();
@@ -370,6 +377,9 @@ async function init() {
             case "react-DynamicSponsorRegexManagerComponent":
                 dynamicSponsorRegexManagers.push(new DynamicSponsorRegexManager(optionsElements[i]));
                 break;
+            case "react-UploaderSkipRulesComponent":
+                uploaderSkipRulesEditors.push(new UploaderSkipRules(optionsElements[i]));
+                break;
             case "cache-stats": {
                 setupCacheManagement(optionsElements[i] as HTMLElement);
                 break;
@@ -383,7 +393,10 @@ async function init() {
     for (let i = 0; i < tabElements.length; i++) {
         const tabFor = tabElements[i].getAttribute("data-for");
 
-        if (tabElements[i].classList.contains("selected")) document.getElementById(tabFor).classList.remove("hidden");
+        if (tabElements[i].classList.contains("selected")) {
+            document.getElementById(tabFor).classList.remove("hidden");
+            tabElements[i].setAttribute("aria-current", "page");
+        }
 
         tabElements[i].addEventListener("click", () => {
             if (!embed) location.hash = tabFor;
@@ -392,12 +405,14 @@ async function init() {
 
             document.querySelectorAll(".tab-heading").forEach((element) => {
                 element.classList.remove("selected");
+                element.removeAttribute("aria-current");
             });
             optionsContainer.querySelectorAll(".option-group").forEach((element) => {
                 element.classList.add("hidden");
             });
 
             tabElements[i].classList.add("selected");
+            tabElements[i].setAttribute("aria-current", "page");
             document.getElementById(tabFor).classList.remove("hidden");
         });
     }

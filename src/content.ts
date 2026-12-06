@@ -1,4 +1,5 @@
 import { registerExtensionUpdateNotice } from "./content/extensionUpdateNotice";
+import { registerUploaderSkipIntro } from "./content/uploaderSkipIntro";
 import { registerSkipRules } from "./content/skipRules/runtime";
 import { recordSkippedSegments } from "./content/skipScheduler";
 import Config from "./config";
@@ -144,6 +145,7 @@ function init(): void {
     registerVideoListeners();
     registerPlayerUiLifecycle();
     registerExtensionUpdateNotice();
+    registerUploaderSkipIntro();
 
     setupVideoModule();
 
