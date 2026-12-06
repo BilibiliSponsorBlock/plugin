@@ -12,8 +12,26 @@ export function setCategorySelection(selections: readonly CategorySelection[], n
         : [...selections, { name, option }];
 }
 
+/** 类别组从 AICG 改名为 AIGC：旧的启用状态沿用，用户不必重新配置。 */
+function migrateRenamedGroupSelections(selections: readonly CategorySelection[]): CategorySelection[] {
+    const renamed: CategorySelection[] = [];
+    let changed = false;
+    for (const selection of selections) {
+        const name = selection.name.replace(/^aicg(?=_|$)/, "aigc") as Category;
+        if (name !== selection.name) changed = true;
+
+        const index = renamed.findIndex(entry => entry.name === name);
+        if (index === -1) {
+            renamed.push(name === selection.name ? selection : { ...selection, name });
+        } else if (renamed[index].option === CategorySkipOption.Disabled && selection.option !== CategorySkipOption.Disabled) {
+            renamed[index] = { ...selection, name };
+        }
+    }
+    return changed ? renamed : selections as CategorySelection[];
+}
+
 export function migrateCategorySelections(config: { categorySelections: CategorySelection[]; paddingCategoryMigrated: boolean }, categories: readonly Category[]): void {
-    let selections = config.categorySelections;
+    let selections = migrateRenamedGroupSelections(config.categorySelections);
     // Before this migration, absence cannot distinguish an old default from a user disable.
     // After the old one-time marker, even an absent padding entry must remain disabled.
     if (!config.paddingCategoryMigrated && !selections.some(selection => selection.name === 'padding')) {

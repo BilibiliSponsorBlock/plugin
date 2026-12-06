@@ -850,6 +850,9 @@
     "confirmNoticeTitle": {
         "message": "提交片段"
     },
+    "confirmNoticeTitleFullVideo": {
+        "message": "提交整個影片標籤"
+    },
     "submit": {
         "message": "提交"
     },
@@ -2825,6 +2828,37 @@
     },
     "category_jumpscare_guideline2": {
         "message": "不要將整段恐怖題材影片籠統標記為驚嚇片段。"
+    },
+    "category_aigc": {
+        "message": "AIGC內容"
+    },
+    "category_aigc_short": {
+        "message": "AIGC"
+    },
+    "category_aigc_description": {
+        "message": "僅用於對整個影片進行標記。適用於配音、文案或畫面由 AI 生成的影片，不用於標記影片中的片段。"
+    },
+    "category_aigc_guideline1": {
+        "message": "整個影片的配音、文案或畫面由 AI 生成"
+    },
+    "category_aigc_guideline2": {
+        "message": "僅標記整個影片，不標記影片中的片段"
+    },
+    "category_aigc_pill": {
+        "message": "整個影片大量使用 AI 工具製作或生成",
+        "description": "此類別的簡短描述"
+    },
+    "category_aigc_voiceover": {
+        "message": "配音"
+    },
+    "category_aigc_script": {
+        "message": "文案"
+    },
+    "category_aigc_video": {
+        "message": "影片"
+    },
+    "category_aigc_overall": {
+        "message": "整體"
     },
     "dynamicSponsorRegexRuleReset": {
         "message": "重設"

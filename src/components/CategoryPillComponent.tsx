@@ -1,5 +1,6 @@
 import * as React from "react";
 import Config from "../config";
+import { getCategoryRecordKey } from "../config/categoryGroups";
 import { Category, SegmentUUID, SponsorTime } from "../types";
 
 import { VoteResponse } from "../messageTypes";
@@ -8,6 +9,7 @@ import PersistedTooltip from "../render/PersistedTooltip";
 import ThumbsDownSvg from "../svg-icons/thumbs_down_svg";
 import ThumbsUpSvg from "../svg-icons/thumbs_up_svg";
 import { AnimationUtils } from "../utils/animationUtils";
+import { categoryDisplayName, categoryPillDescription } from "../utils/categoryUtils";
 import { getErrorMessage } from "../utils/formating";
 import { downvoteButtonColor, SkipNoticeAction } from "../utils/noticeUtils";
 
@@ -25,6 +27,7 @@ export interface CategoryPillState {
 
 class CategoryPillComponent extends React.Component<CategoryPillProps, CategoryPillState> {
     tooltip?: PersistedTooltip;
+    private tooltipText?: string;
     private tooltipWaitTimer?: ReturnType<typeof setTimeout>;
 
     constructor(props: CategoryPillProps) {
@@ -38,6 +41,15 @@ class CategoryPillComponent extends React.Component<CategoryPillProps, CategoryP
     }
 
     componentDidMount(): void {
+        this.mountTooltip();
+    }
+
+    componentDidUpdate(_prevProps: CategoryPillProps, prevState: CategoryPillState): void {
+        // Tooltip 文案在挂载时就固定了，那时还没有 segment；类别变化后要重建
+        if (prevState.segment?.category !== this.state.segment?.category) this.refreshTooltip();
+    }
+
+    private mountTooltip(): void {
         const deadline = Date.now() + 10000;
         const initializeTooltip = () => {
             this.tooltipWaitTimer = undefined;
@@ -53,8 +65,9 @@ class CategoryPillComponent extends React.Component<CategoryPillProps, CategoryP
             }
 
             try {
+                this.tooltipText = this.getTitleText();
                 this.tooltip = new PersistedTooltip({
-                    text: this.getTitleText(),
+                    text: this.tooltipText,
                     referenceNode: tooltipMount,
                     bottomOffset: "unset",
                     topOffset: "4px",
@@ -105,6 +118,17 @@ class CategoryPillComponent extends React.Component<CategoryPillProps, CategoryP
         this.tooltip = undefined;
     }
 
+    /** 类别换了就换一段 tooltip 文案（销毁重建，PersistedTooltip 不支持改文本） */
+    private refreshTooltip(): void {
+        const text = this.getTitleText();
+        if (text === this.tooltipText) return;
+        this.tooltip?.destroy();
+        this.tooltip = undefined;
+        clearTimeout(this.tooltipWaitTimer);
+        this.tooltipWaitTimer = undefined;
+        this.mountTooltip();
+    }
+
     render(): React.ReactElement {
         const style: React.CSSProperties = {
             backgroundColor: this.getColor(),
@@ -130,7 +154,7 @@ class CategoryPillComponent extends React.Component<CategoryPillProps, CategoryP
 
                     {(this.props.showTextByDefault || this.state.open) && (
                         <span className="sponsorBlockCategoryPillTitle">
-                            {chrome.i18n.getMessage("category_" + this.state.segment?.category)}
+                            {this.state.segment ? categoryDisplayName(this.state.segment.category) : ""}
                         </span>
                     )}
                 </span>
@@ -213,7 +237,9 @@ class CategoryPillComponent extends React.Component<CategoryPillProps, CategoryP
     private getColor(): string {
         // Handled by setCategoryColorCSSVariables() of content.ts
         const category = this.state.segment?.category;
-        return category == null ? null : `var(--sb-category-preview-${category}, var(--sb-category-${category}))`;
+        return category == null
+            ? null
+            : `var(--sb-category-preview-${getCategoryRecordKey(category)}, var(--sb-category-${getCategoryRecordKey(category)}))`;
     }
 
     private getTextColor(): string {
@@ -221,7 +247,7 @@ class CategoryPillComponent extends React.Component<CategoryPillProps, CategoryP
         const category = this.state.segment?.category;
         return category == null
             ? null
-            : `var(--sb-category-text-preview-${category}, var(--sb-category-text-${category}))`;
+            : `var(--sb-category-text-preview-${getCategoryRecordKey(category)}, var(--sb-category-text-${getCategoryRecordKey(category)}))`;
     }
 
     private openTooltip(): void {
@@ -233,12 +259,11 @@ class CategoryPillComponent extends React.Component<CategoryPillProps, CategoryP
     }
 
     getTitleText(): string {
-        const shortDescription = chrome.i18n.getMessage(`category_${this.state.segment?.category}_pill`);
-        return (
-            (shortDescription ? shortDescription + ". " : "") +
-            chrome.i18n.getMessage("categoryPillTitleText") +
-            chrome.i18n.getMessage("disclaimer")
-        );
+        const category = this.state.segment?.category;
+        const shortDescription = category ? categoryPillDescription(category) : "";
+        // 类别有自己的说明就不再追加“内容过于紧凑、无法分开”的通用句子（AIGC 等的整片标签）
+        const genericTitle = shortDescription ? "" : chrome.i18n.getMessage("categoryPillTitleText");
+        return (shortDescription ? shortDescription + ". " : "") + genericTitle + chrome.i18n.getMessage("disclaimer");
     }
 }
 

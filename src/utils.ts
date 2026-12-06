@@ -1,4 +1,5 @@
 import Config, { VideoDownvotes } from "./config";
+import { getCategoryRecordKey } from "./config/categoryGroups";
 import {
     BackgroundScriptContainer,
     CategorySelection,
@@ -178,12 +179,14 @@ export default class Utils {
     }
 
     getCategorySelection(category: string): CategorySelection {
+        // 组内子项与组键共用同一条设置
+        const key = getCategoryRecordKey(category);
         for (const selection of Config.config.categorySelections) {
-            if (selection.name === category) {
+            if (selection.name === key) {
                 return selection;
             }
         }
-        return { name: category, option: CategorySkipOption.Disabled } as CategorySelection;
+        return { name: key, option: CategorySkipOption.Disabled } as CategorySelection;
     }
 
     /**

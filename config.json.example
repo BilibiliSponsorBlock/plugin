@@ -3,7 +3,7 @@
     "mirrorServerAddresses": ["https://bsb.mugendaimewtype.com"],
     "testingServerAddress": "http://127.0.0.1:9876",
     "serverAddressComment": "This specifies the default SponsorBlock server to connect to",
-    "categoryList": ["sponsor", "selfpromo", "exclusive_access", "interaction", "poi_highlight", "intro", "outro", "preview", "padding", "filler", "jumpscare", "music_offtopic"],
+    "categoryList": ["sponsor", "selfpromo", "exclusive_access", "interaction", "poi_highlight", "intro", "outro", "preview", "padding", "filler", "jumpscare", "music_offtopic", "aigc"],
     "categorySupport": {
         "sponsor": ["skip", "mute", "full"],
         "selfpromo": ["skip", "mute", "full"],
@@ -16,7 +16,8 @@
         "music_offtopic": ["skip"],
         "poi_highlight": ["poi"],
         "padding": ["skip"],
-        "jumpscare": ["mute"]
+        "jumpscare": ["mute"],
+        "aigc": ["full"]
     },
     "wikiLinks": {
         "sponsor": "https://wiki.sponsor.ajay.app/w/Sponsor",
@@ -32,6 +33,10 @@
         "guidelines": "https://wiki.sponsor.ajay.app/w/Guidelines",
         "mute": "https://wiki.sponsor.ajay.app/w/Mute_Segment",
         "padding": "https://wiki.sponsor.ajay.app/w/Sponsor",
-        "jumpscare": "https://wiki.sponsor.ajay.app/w/Guidelines"
+        "jumpscare": "https://wiki.sponsor.ajay.app/w/Guidelines",
+        "aigc": "https://wiki.sponsor.ajay.app/w/Full_Video_Labels"
+    },
+    "categoryGroups": {
+        "aigc": ["voiceover", "script", "video", "overall"]
     }
 }

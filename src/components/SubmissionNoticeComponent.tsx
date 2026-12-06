@@ -2,13 +2,15 @@ import { getRuleRuntime, isRuleEngineEnabled } from "../content/skipRules/bridge
 import * as React from "react";
 import * as CompileConfig from "../../config.json";
 import Config from "../config";
+import { getCategoryWikiLink } from "../config/categoryGroups";
 import GenericNotice from "../render/GenericNotice";
-import { Category } from "../types";
+import { ActionType, Category } from "../types";
 
 import { ConfigProvider, Popover, theme } from "antd";
 import { keybindToString } from "../config/config";
 import { ContentContainer } from "../ContentContainerTypes";
 import { showMessage } from "../render/MessageNotice";
+import { categoryDisplayName } from "../utils/categoryUtils";
 import { getGuidelineInfo } from "../utils/constants";
 import { exportTimes } from "../utils/exporter";
 import { getVideo } from "../utils/video";
@@ -54,7 +56,7 @@ class SubmissionNoticeComponent extends React.Component<SubmissionNoticeProps, S
         this.contentContainer = props.contentContainer;
         this.callback = props.callback;
 
-        const noticeTitle = chrome.i18n.getMessage("confirmNoticeTitle");
+        const noticeTitle = this.getNoticeTitle();
 
         this.lastSegmentCount = this.props.contentContainer().sponsorTimesSubmitting.length;
 
@@ -65,6 +67,13 @@ class SubmissionNoticeComponent extends React.Component<SubmissionNoticeProps, S
             idSuffix: "SubmissionNotice",
             popoverOpen: Config.config.showShortcutPopover,
         };
+    }
+
+    /** 整片标签（如 AIGC 内容）不是片段，标题也要跟着变 */
+    private getNoticeTitle(): string {
+        const segments = this.props.contentContainer().sponsorTimesSubmitting;
+        const allFullVideo = segments.length > 0 && segments.every((segment) => segment.actionType === ActionType.Full);
+        return chrome.i18n.getMessage(allFullVideo ? "confirmNoticeTitleFullVideo" : "confirmNoticeTitle");
     }
 
     componentDidMount(): void {
@@ -334,6 +343,9 @@ class SubmissionNoticeComponent extends React.Component<SubmissionNoticeProps, S
     }
 
     categoryChangeListener(index: number, category: Category): void {
+        const noticeTitle = this.getNoticeTitle();
+        if (noticeTitle !== this.state.noticeTitle) this.setState({ noticeTitle });
+
         const dialogWidth = this.noticeRef?.current?.getElement()?.current?.offsetWidth;
         if (
             category !== "chooseACategory" &&
@@ -341,12 +353,12 @@ class SubmissionNoticeComponent extends React.Component<SubmissionNoticeProps, S
             getVideo().offsetWidth > dialogWidth * 2
         ) {
             const options = {
-                title: chrome.i18n.getMessage(`category_${category}`),
+                title: categoryDisplayName(category),
                 textBoxes: getGuidelineInfo(category),
                 buttons: [
                     {
                         name: chrome.i18n.getMessage("FullDetails"),
-                        listener: () => window.open(CompileConfig.wikiLinks[category]),
+                        listener: () => window.open(getCategoryWikiLink(category)),
                     },
                     {
                         name: chrome.i18n.getMessage("Hide"),

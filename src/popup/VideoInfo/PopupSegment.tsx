@@ -1,6 +1,7 @@
 import { Spin } from "antd";
 import * as React from "react";
 import Config from "../../config";
+import { getCategoryRecordKey } from "../../config/categoryGroups";
 import { Message, VoteResponse } from "../../messageTypes";
 import { ActionType, SegmentUUID, SponsorHideType, SponsorTime } from "../../types";
 import { shortCategoryName } from "../../utils/categoryUtils";
@@ -148,7 +149,7 @@ class PopupSegment extends React.Component<PopupSegmentProps, PopupSegmentState>
                         <div>
                             <span
                                 className="dot sponsorTimesCategoryColorCircle"
-                                style={{ backgroundColor: Config.config.barTypes[category]?.color }}
+                                style={{ backgroundColor: Config.config.barTypes[getCategoryRecordKey(category)]?.color }}
                             ></span>
                             <span className="summaryLabel">{shortCategoryName(category) + this.extraInfo()}</span>
                         </div>

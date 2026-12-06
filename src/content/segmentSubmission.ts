@@ -1,6 +1,7 @@
 import SkipNoticeComponent from "../components/SkipNoticeComponent";
 import Config from "../config";
 import { refreshMinimumDuration } from "./segmentVisibility";
+import { pickPreferredFullVideoSegment } from "../config/categoryGroups";
 import { keybindToString } from "../config/config";
 import { VoteResponse } from "../messageTypes";
 import { CategoryPill } from "../render/CategoryPill";
@@ -372,6 +373,16 @@ export function registerSegmentSubmission(): void {
     });
 }
 
+/**
+ * 多个整片标签并存时挑一个来展示：组内标签（AIGC 内容）让位给其它整片标签。
+ */
+function pickFullVideoSegmentForDisplay(): SponsorTime | undefined {
+    const fullVideoSegments = (contentState.sponsorTimes ?? []).filter(
+        (time) => time.actionType === ActionType.Full
+    );
+    return pickPreferredFullVideoSegment(fullVideoSegments);
+}
+
 export function setupCategoryPill(): void {
     let { categoryPill } = getUIState();
     logUiLifecycle("categoryPill", "state", {
@@ -392,7 +403,7 @@ export function setupCategoryPill(): void {
 
     void categoryPill.attachToPage(voteAsync);
 
-    const fullVideoSegment = contentState.sponsorTimes?.find((time) => time.actionType === ActionType.Full);
+    const fullVideoSegment = pickFullVideoSegmentForDisplay();
     if (fullVideoSegment) {
         logUiLifecycle("categoryPill", "state", {
             action: "restoreExistingSegment",
@@ -953,7 +964,7 @@ export async function sendSubmitMessage(): Promise<boolean> {
 
         emitSegmentsLoaded("segmentSubmission.sendSubmitMessage.success");
 
-        const fullVideoSegment = contentState.sponsorTimes.filter((time) => time.actionType === ActionType.Full)[0];
+        const fullVideoSegment = pickFullVideoSegmentForDisplay();
         if (fullVideoSegment) {
             getVideoLabel(getVideoID(), true);
         }
