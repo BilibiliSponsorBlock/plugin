@@ -70,6 +70,7 @@
     "dev:firefox": "npm run build:dev:firefox && concurrently \"npm run web-run:firefox\" \"npm run build:watch:firefox\"",
     "dev:firefox-android": "npm run build:dev:firefox && concurrently \"npm run web-run:firefox-android\" \"npm run build:watch:firefox\"",
     "clean": "rimraf dist",
+    "pack:crx": "node scripts/pack-crx3.mjs",
     "test": "npm run build:chrome && npx jest",
     "test:e2e": "npm run build:dev && playwright test --grep-invert \"@real|@local-server\"",
     "test:e2e:real": "npm run build:dev && playwright test --grep @real --grep-invert @local-server",

@@ -38,8 +38,10 @@ jobs:
           cache: npm
       - name: Validate release version
         run: node scripts/publish-extension-update.mjs --validate-version
-      - name: Test update publisher
-        run: node --test scripts/publish-extension-update.test.mjs
+      - name: Test release scripts
+        run: |
+          node --test scripts/publish-extension-update.test.mjs
+          node --test scripts/pack-crx3.test.mjs
       - name: Copy configuration
         run: cp config.json.example config.json
       - name: Install dependencies
@@ -63,19 +65,33 @@ jobs:
             mv "builds/$browser-extension.zip" "builds/$archive"
           done
 
+      - name: Sign Chrome extension CRX package
+        if: ${{ secrets.CHROME_CRX_PRIVATE_KEY != '' }}
+        env:
+          CHROME_CRX_PRIVATE_KEY: ${{ secrets.CHROME_CRX_PRIVATE_KEY }}
+        shell: bash
+        run: |
+          node scripts/pack-crx3.mjs \
+            --input builds/ChromeExtension.zip \
+            --output builds/ChromeExtension.crx
+
       - name: Create release if missing and upload packages
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         shell: bash
         run: |
+          release_files=(builds/*.zip)
+          if [[ -f builds/ChromeExtension.crx ]]; then
+            release_files+=(builds/ChromeExtension.crx)
+          fi
           if ! gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
-            gh release create "$RELEASE_TAG" builds/*.zip \
+            gh release create "$RELEASE_TAG" "${release_files[@]}" \
               --verify-tag \
               --title "$RELEASE_TAG" \
               --generate-notes
           else
-            gh release upload "$RELEASE_TAG" builds/*.zip --clobber
+            gh release upload "$RELEASE_TAG" "${release_files[@]}" --clobber
           fi
 
       - name: Publish stable version to update server

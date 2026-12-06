@@ -131,6 +131,9 @@ jobs:
             echo
           } > artifacts/certification-notes.txt
 
+      - name: Copy CRX signing helper
+        run: cp scripts/pack-crx3.mjs artifacts/pack-crx3.mjs
+
       - name: Upload store packages
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -182,7 +185,17 @@ jobs:
           WEPUB_CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
           WEPUB_CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
           WEPUB_CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
-        run: wepub chrome artifacts/chrome-extension.zip --publish-type default
+          CHROME_CRX_PRIVATE_KEY: ${{ secrets.CHROME_CRX_PRIVATE_KEY }}
+        shell: bash
+        run: |
+          CHROME_PACKAGE="artifacts/chrome-extension.zip"
+          if [[ -n "${CHROME_CRX_PRIVATE_KEY:-}" ]]; then
+            node artifacts/pack-crx3.mjs \
+              --input artifacts/chrome-extension.zip \
+              --output artifacts/chrome-extension.crx
+            CHROME_PACKAGE="artifacts/chrome-extension.crx"
+          fi
+          wepub chrome "$CHROME_PACKAGE" --publish-type default
 
   firefox:
     name: Publish Firefox ${{ needs.build.outputs.version }}
