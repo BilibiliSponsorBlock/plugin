@@ -2,7 +2,7 @@ import { test as base, chromium, expect, type BrowserContext, type Page, type Wo
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { sponsorBlockApiPattern } from "../support/serverConfig";
+import { e2eOfficialServers, sponsorBlockApiPattern } from "../support/serverConfig";
 
 type ExtensionFixtures = {
     extensionContext: BrowserContext;
@@ -54,6 +54,7 @@ export const test = base.extend<ExtensionFixtures>({
         const launchArgs = [
             `--disable-extensions-except=${extensionPath}`,
             `--load-extension=${extensionPath}`,
+            "--lang=zh-CN",
         ];
         if (directConnection) {
             launchArgs.push("--no-proxy-server");
@@ -64,6 +65,7 @@ export const test = base.extend<ExtensionFixtures>({
                 ? { executablePath: process.env.BSB_E2E_EXECUTABLE_PATH }
                 : { channel: "chromium" }),
             headless: process.env.BSB_E2E_HEADED !== "1" && !process.env.PWDEBUG,
+            locale: "zh-CN",
             args: launchArgs,
             proxy,
         });
@@ -99,18 +101,28 @@ export const test = base.extend<ExtensionFixtures>({
                 const { skipEngineMode, skipRulesRollout } = await chrome.storage.sync.get(["skipEngineMode", "skipRulesRollout"]);
                 return Boolean(skipEngineMode && skipRulesRollout);
             })).toBe(true);
-            await serviceWorker.evaluate(async () => {
-                const chromeApi = (globalThis as { chrome: typeof chrome }).chrome;
-                await Promise.all([
-                    chromeApi.storage.local.set({ alreadyInstalled: true }),
-                    chromeApi.storage.sync.set({
-                        userID: "00000000-0000-4000-8000-000000000001",
-                        skipEngineMode: "legacy",
-                        skipRulesRollout: "existing",
-                        skipRulesNotice: "welcome-dismissed",
-                    }),
-                ]);
-            });
+            await serviceWorker.evaluate(
+                async ({ liveApi, seededOfficialServers }) => {
+                    const chromeApi = (globalThis as { chrome: typeof chrome }).chrome;
+                    await Promise.all([
+                        chromeApi.storage.local.set({
+                            alreadyInstalled: true,
+                            ...(!liveApi ? { officialServers: seededOfficialServers } : {}),
+                        }),
+                        chromeApi.storage.sync.set({
+                            userID: "00000000-0000-4000-8000-000000000001",
+                            language: "zh_CN",
+                            skipEngineMode: "legacy",
+                            skipRulesRollout: "existing",
+                            skipRulesNotice: "welcome-dismissed",
+                        }),
+                    ]);
+                },
+                { liveApi: process.env.BSB_E2E_LIVE_API === "1", seededOfficialServers: e2eOfficialServers }
+            );
+            await expect.poll(() =>
+                serviceWorker.evaluate(() => /[\u4e00-\u9fff]/.test(chrome.i18n.getMessage("officialPrimaryServer")))
+            ).toBe(true);
             await new Promise((resolve) => setTimeout(resolve, 1800));
             await Promise.all(
                 context

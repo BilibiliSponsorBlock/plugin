@@ -1,6 +1,21 @@
 import * as shippedServers from "../../ota/servers.json";
+import type { OfficialServers } from "../../src/config/officialServers";
 
-export const officialServers = shippedServers.data.nodes;
+const shippedNodes = shippedServers.data.nodes as OfficialServers["nodes"];
+
+export const e2eOfficialServers: OfficialServers =
+    shippedNodes.length > 0
+        ? (shippedServers.data as OfficialServers)
+        : {
+              version: Math.max((shippedServers.data.version ?? 1) + 1, 3),
+              nodes: [
+                  { id: "e2e-primary", address: "https://bsb.example.test", kind: "primary" },
+                  { id: "e2e-alias", address: "https://alias.bsb.example.test", kind: "alias" },
+                  { id: "e2e-mirror", address: "https://mirror.bsb.example.test", kind: "mirror" },
+              ],
+          };
+
+export const officialServers = e2eOfficialServers.nodes;
 export const primaryServerAddress =
     officialServers.find((node) => node.kind === "primary")?.address ?? "https://bsb.example.test";
 export const mirrorServerAddresses = officialServers

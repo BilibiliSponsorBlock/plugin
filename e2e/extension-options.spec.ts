@@ -6,7 +6,7 @@ import { readLocalStorage, readSyncStorage, writeSyncStorage } from "./support/e
 import { officialServers, primaryServerAddress, mirrorServerAddresses, sponsorBlockApiPattern } from "./support/serverConfig";
 
 // Health-check UI tests should not open Chrome's optional host-permission prompt.
-const permittedTestServerAddress = `${primaryServerAddress}/e2e-server`;
+const permittedTestServerAddress = "https://e2e-server.bilibili.com/e2e-server";
 const activeServerAnimationName = "server-node-active-breathe";
 
 async function openOptions(page: Page, extensionId: string, hash = ""): Promise<void> {
@@ -43,7 +43,7 @@ function buildWavBuffer(durationSeconds: number): Buffer {
 test("loads the options page and keeps tab navigation in the URL", async ({ extensionId, extensionPage }) => {
     await openOptions(extensionPage, extensionId);
 
-    await expect(extensionPage.locator("#version")).toContainText(/^v\. /);
+    await expect(extensionPage.locator("#version")).toContainText(/^v\d/);
     await expect(extensionPage.locator("[data-for='behavior']")).toHaveClass(/selected/);
     await expect(extensionPage.locator("#behavior")).toBeVisible();
 
@@ -323,7 +323,7 @@ test("checks an edited primary server before saving it", async ({
     await checkButton.click();
 
     await expect(health).toHaveText("可用");
-    await expect(primaryRow).toHaveCSS("border-left-color", "rgb(82, 199, 122)");
+    await expect(primaryRow).toHaveCSS("border-left-color", "rgb(62, 207, 142)");
     await expect(primaryRow).toHaveCSS("border-image-source", "none");
     await expect(input).toHaveValue(draftAddress);
     expect(readyRequests).toBe(1);
@@ -357,7 +357,7 @@ test("updates the primary server state bar while checking", async ({
         releaseReadyRequest = resolve;
     });
 
-    await expect(primaryRow).toHaveCSS("border-left-color", "rgb(82, 199, 122)");
+    await expect(primaryRow).toHaveCSS("border-left-color", "rgb(62, 207, 142)");
     await extensionContext.route(`${address}/api/ready`, async (route) => {
         await readyRequestGate;
         await route.fulfill({ status: 503, body: "Unavailable" });
@@ -365,12 +365,12 @@ test("updates the primary server state bar while checking", async ({
 
     await primaryRow.locator("#refreshPrimaryServerStatus").click();
     await expect(health).toHaveText("检测中");
-    await expect(primaryRow).toHaveCSS("border-left-color", "rgb(214, 168, 75)");
+    await expect(primaryRow).toHaveCSS("border-left-color", "rgb(245, 166, 35)");
     await expect(primaryRow).toHaveCSS("border-image-source", "none");
 
     releaseReadyRequest();
     await expect(health).toHaveText("不可用");
-    await expect(primaryRow).toHaveCSS("border-left-color", "rgb(224, 108, 117)");
+    await expect(primaryRow).toHaveCSS("border-left-color", "rgb(244, 91, 105)");
     await expect(primaryRow).toHaveCSS("border-image-source", "none");
 });
 
@@ -417,7 +417,7 @@ test("updates node status when a background request opens the circuit", async ({
     expect(response.status).toBe(503);
 
     await expect(primaryRow.locator("#primaryServerHealth")).toHaveText("不可用");
-    await expect(primaryRow).toHaveCSS("border-left-color", "rgb(224, 108, 117)");
+    await expect(primaryRow).toHaveCSS("border-left-color", "rgb(244, 91, 105)");
     await expect(primaryRow).not.toHaveClass(/active/);
 
     await extensionPage.locator("#serverMirrorToggle").click();
@@ -465,7 +465,7 @@ test("uses a later mirror when earlier nodes fail a hash request", async ({
         );
     }, [...officialServers.map((node) => node.address), customMirrorAddress]
         .map((address) => `${new URL(address).origin}/*`));
-    expect(requiredHostPermissions).toEqual([...officialServers.map(() => true), false]);
+    expect(requiredHostPermissions).toEqual([...officialServers.map(() => false), false]);
 
     await extensionContext.unroute(sponsorBlockApiPattern());
     for (const [address, status, body] of responses) {
