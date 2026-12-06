@@ -1,16 +1,24 @@
 import { ConfigProvider, Radio } from "antd";
 import { CheckboxChangeEvent } from "antd/es/checkbox";
 import * as React from "react";
-import * as CompileConfig from "../../config.json";
 import Config from "../config";
 import { isCategoryEnabled } from "../config/categoryConfig";
+import {
+    getCategoryGroupInfo,
+    getCategoryGroupSubIds,
+    getCategoryRecordKey,
+    getCategoryList,
+    getCategorySupport,
+    getCategoryWikiLink,
+    isCategoryGroupKey
+} from "../config/categoryGroups";
 import { keybindToString } from "../config/config";
 import { ContentContainer } from "../ContentContainerTypes";
 import { showMessage } from "../render/MessageNotice";
 import { RectangleTooltip } from "../render/RectangleTooltip";
 import { asyncRequestToServer } from "../requests/requests";
 import { ActionType, Category, ChannelIDStatus, SponsorTime } from "../types";
-import { DEFAULT_CATEGORY } from "../utils/categoryUtils";
+import { categoryDisplayName, DEFAULT_CATEGORY } from "../utils/categoryUtils";
 import { defaultPreviewTime } from "../utils/constants";
 import { getFormattedTime, getFormattedTimeToSeconds } from "../utils/formating";
 import { getFrameRate, getVideo } from "../utils/video";
@@ -49,6 +57,8 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
     configUpdateListener: () => void;
 
     previousSkipType: ActionType;
+    /** 同步保存的类别：组内类别（AIGC 内容）存具体子项，下拉框只显示组名 */
+    currentCategory: Category;
     // Used when selecting POI or Full
     timesBeforeChanging: number[] = [];
     fullVideoWarningShown = false;
@@ -68,10 +78,11 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
         this.previousSkipType = ActionType.Skip;
 
         const sponsorTime = this.props.contentContainer().sponsorTimesSubmitting[this.props.index];
+        this.currentCategory = sponsorTime.category ?? (DEFAULT_CATEGORY as Category);
         this.state = {
             editing: false,
             sponsorTimeEdits: [null, null],
-            selectedCategory: sponsorTime.category ?? (DEFAULT_CATEGORY as Category),
+            selectedCategory: this.currentCategory,
             selectedActionType: sponsorTime.actionType,
             suggestedNames: [],
             chapterNameSelectorOpen: false,
@@ -121,6 +132,7 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
         const timeDisplayStyle: React.CSSProperties = {};
         const sponsorTime = this.props.contentContainer().sponsorTimesSubmitting[this.props.index];
         const segment = sponsorTime.segment;
+        const categorySubOptions = this.getCategorySubOptions();
         if (this.state.selectedActionType === ActionType.Full) timeDisplayStyle.display = "none";
         if (this.state.editing) {
             timeDisplay = (
@@ -229,7 +241,7 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
                         className="sponsorTimeEditSelector sponsorTimeCategories"
                         ref={this.categoryOptionRef}
                         style={{ color: "inherit", backgroundColor: "inherit" }}
-                        value={this.state.selectedCategory}
+                        value={this.getCategorySelectValue(this.currentCategory)}
                         onChange={(event) => this.categorySelectionChange(event)}
                     >
                         {this.getCategoryOptions()}
@@ -238,7 +250,7 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
                     {/* open in new tab */}
                     <a
                         href={
-                            CompileConfig.wikiLinks[sponsorTime.category] ||
+                            getCategoryWikiLink(sponsorTime.category) ||
                             "https://wiki.sponsor.ajay.app/w/Guidelines"
                         }
                         target="_blank"
@@ -253,10 +265,21 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
                     </a>
                 </div>
 
-                {/* Action Type */}
-                {CompileConfig.categorySupport[sponsorTime.category] &&
-                (CompileConfig.categorySupport[sponsorTime.category]?.length > 1 ||
-                    CompileConfig.categorySupport[sponsorTime.category]?.[0] === ActionType.Full) ? (
+                {/* 组内类别（AIGC 内容）复用同一个 radio group 选择子项，其余类别选择动作类型 */}
+                {categorySubOptions.length > 0 ? (
+                    <div style={{ position: "relative", margin: "5px 0" }}>
+                        <ConfigProvider theme={{ token: { colorPrimary: "#00aeec", fontSize: 12 } }}>
+                            <Radio.Group
+                                optionType="button"
+                                buttonStyle="solid"
+                                size="small"
+                                options={categorySubOptions}
+                                value={this.currentCategory}
+                                onChange={(e) => this.categorySubRadioChange(e)}
+                            />
+                        </ConfigProvider>
+                    </div>
+                ) : this.shouldShowActionTypeOptions(sponsorTime) ? (
                     <div style={{ position: "relative", margin: "5px 0" }}>
                         <ConfigProvider theme={{ token: { colorPrimary: "#00aeec", fontSize: 12 } }}>
                             <Radio.Group
@@ -456,15 +479,13 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
             </option>,
         ];
 
-        for (const category of this.props.categoryList ?? CompileConfig.categoryList) {
-            // Missing permission data does not hide a category. Support old boolean caches too.
-            const permission = Config.config.permissions?.[category as Category];
-            const canSubmit = typeof permission === "boolean" ? permission : permission?.canSubmit;
-            if (!Config.config.showCategoryWithoutPermission && canSubmit === false) continue;
+        // 组内类别只占一个入口（如 AIGC内容），具体子项由旁边复用的 radio group 选择
+        for (const category of this.props.categoryList ?? getCategoryList()) {
+            if (!this.canSelectCategory(category)) continue;
 
             elements.push(
                 <option value={category} key={category} className={this.getCategoryLockedClass(category)}>
-                    {chrome.i18n.getMessage("category_" + category)}
+                    {categoryDisplayName(category)}
                 </option>
             );
         }
@@ -472,37 +493,107 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
         return elements;
     }
 
+    /** 组键（如 AIGC内容）在任一组内类别可提交时可选 */
+    private canSelectCategory(category: Category): boolean {
+        const subIds = getCategoryGroupSubIds(category);
+        return subIds.length > 0
+            ? subIds.some((subId) => this.canSubmitCategory(subId))
+            : this.canSubmitCategory(category);
+    }
+
+    /** 下拉框显示组名，具体子项记在 currentCategory 里 */
+    private getCategorySelectValue(category: Category): Category {
+        return getCategoryRecordKey(category) as Category;
+    }
+
+    /** 复用动作类型那排按钮来选择组内子项（配音/文案/视频/整体） */
+    private getCategorySubOptions(): { label: string; value: Category }[] {
+        const group = getCategoryGroupInfo(this.currentCategory)?.group;
+        if (!group) return [];
+
+        return getCategoryGroupSubIds(group)
+            .filter((subId) => this.canSubmitCategory(subId))
+            .map((subId) => ({ label: chrome.i18n.getMessage("category_" + subId), value: subId }));
+    }
+
+    private setSelectedCategory(category: Category): void {
+        this.currentCategory = category;
+        this.setState({ selectedCategory: category });
+    }
+
+    private isCategoryEnabledForSubmit(category: Category): boolean {
+        const selectionName = getCategoryRecordKey(category);
+        return Config.config.categorySelections.some(
+            (selection) => selection.name === selectionName && isCategoryEnabled(selection)
+        );
+    }
+
+    /** 下拉框选的是组键时解析成具体子项：已在该组内保持不变，否则取第一个可用的 */
+    private resolveGroupSelection(chosen: Category, current: Category): Category {
+        if (!isCategoryGroupKey(chosen)) return chosen;
+        if (getCategoryGroupInfo(current)?.group === chosen) return current;
+
+        const subIds = getCategoryGroupSubIds(chosen);
+        return (
+            subIds.find((subId) => this.canSubmitCategory(subId) && this.isCategoryEnabledForSubmit(subId)) ??
+            subIds[0] ??
+            chosen
+        );
+    }
+
+    private promptEnableCategory(category: Category): void {
+        if (
+            confirm(
+                chrome.i18n.getMessage("enableThisCategoryFirst").replace("{0}", categoryDisplayName(category))
+            )
+        ) {
+            // Open options page
+            chrome.runtime.sendMessage({ message: "openConfig", hash: "behavior" });
+        }
+    }
+
+    /** Missing permission data does not hide a category. Support old boolean caches too. */
+    private canSubmitCategory(category: Category): boolean {
+        const permission = Config.config.permissions?.[category];
+        const canSubmit = typeof permission === "boolean" ? permission : permission?.canSubmit;
+        return Config.config.showCategoryWithoutPermission || canSubmit !== false;
+    }
+
     getCategoryLockedClass(category: string): string {
         return this.props.contentContainer().lockedCategories.includes(category) ? "sponsorBlockLockedColor" : "";
     }
 
     categorySelectionChange(event: React.ChangeEvent<HTMLSelectElement>): void {
-        const chosenCategory = event.target.value as Category;
-        this.setState({
-            selectedCategory: chosenCategory,
-        });
+        const previousCategory = this.currentCategory;
+        const chosenCategory = this.resolveGroupSelection(event.target.value as Category, previousCategory);
 
         // See if show more categories was pressed
-        if (
-            chosenCategory !== DEFAULT_CATEGORY &&
-            !Config.config.categorySelections.some((category) => category.name === chosenCategory && isCategoryEnabled(category))
-        ) {
-            event.target.value = DEFAULT_CATEGORY;
-
-            // Alert that they have to enable this category first
-            if (
-                confirm(
-                    chrome.i18n
-                        .getMessage("enableThisCategoryFirst")
-                        .replace("{0}", chrome.i18n.getMessage("category_" + chosenCategory))
-                )
-            ) {
-                // Open options page
-                chrome.runtime.sendMessage({ message: "openConfig", hash: "behavior" });
-            }
-
+        if (chosenCategory !== DEFAULT_CATEGORY && !this.isCategoryEnabledForSubmit(chosenCategory)) {
+            this.promptEnableCategory(chosenCategory);
+            this.setSelectedCategory(previousCategory);
             return;
         }
+
+        this.setSelectedCategory(chosenCategory);
+
+        const sponsorTime = this.props.contentContainer().sponsorTimesSubmitting[this.props.index];
+        this.handleReplacingLostTimes(chosenCategory, sponsorTime.actionType, sponsorTime);
+        this.saveEditTimes();
+
+        if (this.props.categoryChangeListener) {
+            this.props.categoryChangeListener(this.props.index, chosenCategory);
+        }
+    }
+
+    /** 组内子项（配音/文案/视频/整体）切换：仍是整片标记，只换类别 */
+    categorySubRadioChange(event: CheckboxChangeEvent): void {
+        const chosenCategory = event.target.value as Category;
+        if (!this.isCategoryEnabledForSubmit(chosenCategory)) {
+            this.promptEnableCategory(chosenCategory);
+            return;
+        }
+
+        this.setSelectedCategory(chosenCategory);
 
         const sponsorTime = this.props.contentContainer().sponsorTimesSubmitting[this.props.index];
         this.handleReplacingLostTimes(chosenCategory, sponsorTime.actionType, sponsorTime);
@@ -562,13 +653,19 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
 
     getActionTypeOption(sponsorTime: SponsorTime) {
         const options = [];
-        for (const actionType of CompileConfig.categorySupport[sponsorTime.category]) {
+        for (const actionType of getCategorySupport(sponsorTime.category)) {
             options.push({ label: chrome.i18n.getMessage(actionType), value: actionType });
         }
         if (options.length === 0) {
             return [{ label: "", value: "" }];
         }
         return options;
+    }
+
+    /** 动作类型单选组：多个可选动作，或唯一的动作就是“整个视频”时才显示。 */
+    private shouldShowActionTypeOptions(sponsorTime: SponsorTime): boolean {
+        const support = getCategorySupport(sponsorTime.category);
+        return support.length > 1 || support[0] === ActionType.Full;
     }
 
     setTimeToNow(index: number): void {
@@ -657,7 +754,7 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
         const sponsorTime = sponsorTimesSubmitting[this.props.index];
         if (!sponsorTime) return;
 
-        const category = this.categoryOptionRef.current.value as Category;
+        const category = this.currentCategory;
         const previousActionType = sponsorTime.actionType;
 
         if (this.state.editing) {
@@ -717,9 +814,8 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
     }
 
     private getNextActionType(category: Category, actionType: ActionType): ActionType {
-        return actionType && CompileConfig.categorySupport[category]?.includes(actionType)
-            ? actionType
-            : CompileConfig.categorySupport[category]?.[0] ?? ActionType.Skip;
+        const support = getCategorySupport(category);
+        return actionType && support.includes(actionType) ? actionType : (support[0] as ActionType) ?? ActionType.Skip;
     }
 
     previewTime(ctrlPressed = false, shiftPressed = false, skipToEndTime = false): void {

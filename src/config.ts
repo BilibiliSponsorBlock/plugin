@@ -19,6 +19,7 @@ import { Keybind, ProtoConfig, keybindEquals } from "./config/config";
 import { migrateServerPreferences, normalizeServerPreferences, ServerPreferences, OfficialServers } from "./config/officialServers";
 import { migrateSkipRulesRollout, SkipRulesRollout, SkipRulesNotice } from "./config/skipRulesRollout";
 import { migrateCategorySelections } from "./config/categoryConfig";
+import { getCategoryList } from "./config/categoryGroups";
 import { decodeBarColors, encodeBarColors, decodeDynamicSponsorColors, encodeDynamicSponsorColors, RuntimeColors } from "./config/categoryColors";
 import { HashedValue } from "./utils/hash";
 import {
@@ -279,7 +280,7 @@ class ConfigClass extends ProtoConfig<SBConfig, SBStorage> {
 
 function migrateOldSyncFormats(config: SBConfig, initialSyncKeys: ReadonlySet<string>) {
     migrateSkipRulesRollout(config, initialSyncKeys);
-    migrateCategorySelections(config, CompileConfig.categoryList as Category[]);
+    migrateCategorySelections(config, getCategoryList());
     // Unbind key if it matches a previous one set by the user (should be ordered oldest to newest)
     const keybinds = ["skipKeybind", "startSponsorKeybind", "submitKeybind"];
     for (let i = keybinds.length - 1; i >= 0; i--) {
@@ -692,6 +693,8 @@ const syncDefaults = {
             color: "#111111",
             opacity: "0.7",
         },
+        // AIGC 内容整片标签：只有整片标签色，没有预览条（整片标记不进分段条）
+        aigc: { color: "#7c4dff", opacity: "0.7" },
     },
 
     //动态主页UP主贴片广告

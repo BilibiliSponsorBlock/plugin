@@ -212,6 +212,54 @@ test("changes and persists a category skip policy", async ({
     await expect(sponsorPolicy).toHaveValue("manualSkip");
 });
 
+test("lists whole-video AIGC labels last as a single row that only offers display or disable", async ({
+    extensionId,
+    extensionPage,
+    extensionServiceWorker,
+}) => {
+    await openOptions(extensionPage, extensionId);
+    await expect(extensionPage.locator("#aigcOptionsRow")).toBeVisible();
+
+    // 最低显示优先级：整片标签排在类别表最后；子项不单独占行
+    const lastRowId = await extensionPage
+        .locator("#category-type tr.categoryTableElement")
+        .evaluateAll((rows) => rows[rows.length - 1]?.id);
+    expect(lastRowId).toBe("aigcOptionsRow");
+    for (const subCategory of ["aigc_voiceover", "aigc_script", "aigc_video", "aigc_overall"]) {
+        await expect(extensionPage.locator(`#${subCategory}OptionsRow`)).toHaveCount(0);
+    }
+
+    const labels = await extensionServiceWorker.evaluate(() => ({
+        group: chrome.i18n.getMessage("category_aigc"),
+        showOverlay: chrome.i18n.getMessage("showOverlay_full"),
+        disable: chrome.i18n.getMessage("disable"),
+    }));
+
+    const row = extensionPage.locator("#aigcOptionsRow");
+    await expect(row.locator(".categoryTableLabel")).toHaveText(labels.group);
+    const policy = row.locator("select");
+    await expect(policy).toHaveValue("disable");
+    await expect(policy.locator("option")).toHaveText([labels.disable, labels.showOverlay]);
+    // 整片标签没有预览条，只有一个标签颜色
+    await expect(extensionPage.locator("#aigcPreviewColorOption")).toHaveCount(0);
+    await expect(row.locator("input[type='color']")).toHaveCount(1);
+
+    await policy.selectOption("showOverlay");
+    // CategorySkipOption.ShowOverlay 是 0（Disabled = -1）
+    await expect
+        .poll(async () => {
+            const selections = await readSyncStorage<Array<{ name: string; option: number }>>(
+                extensionServiceWorker,
+                "categorySelections"
+            );
+            return selections.find((selection) => selection.name === "aigc")?.option;
+        })
+        .toBe(0);
+
+    await extensionPage.reload();
+    await expect(extensionPage.locator("#aigcOptionsRow select")).toHaveValue("showOverlay");
+});
+
 test("edits and persists a player keyboard shortcut", async ({
     extensionId,
     extensionPage,

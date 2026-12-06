@@ -2,10 +2,10 @@ import * as React from "react";
 
 import Config from "../../config";
 import { setCategorySelection } from "../../config/categoryConfig";
-import * as CompileConfig from "../../../config.json";
+import { getCategoryWikiLink, isFullVideoOnlyCategory } from "../../config/categoryGroups";
 import { Category, CategorySkipOption, DynamicSponsorOption } from "../../types";
 
-import { getCategorySuffix } from "../../utils/categoryUtils";
+import { categoryDescription, categoryDisplayName, getCategorySuffix } from "../../utils/categoryUtils";
 import ToggleOptionComponent from "./ToggleOptionComponent";
 
 export interface CategorySkipOptionsProps {
@@ -64,7 +64,7 @@ class CategorySkipOptionsComponent extends React.Component<CategorySkipOptionsPr
             <>
                 <tr id={this.props.category + "OptionsRow"} className={`categoryTableElement`}>
                     <td id={this.props.category + "OptionName"} className="categoryTableLabel">
-                        {chrome.i18n.getMessage("category_" + this.props.category)}
+                        {categoryDisplayName(this.props.category)}
                     </td>
 
                     <td className="categoryInlineDescription">
@@ -91,7 +91,7 @@ class CategorySkipOptionsComponent extends React.Component<CategorySkipOptionsPr
                         />
                     </td>
 
-                    {!["exclusive_access"].includes(this.props.category) && (
+                    {!isFullVideoOnlyCategory(this.props.category) && (
                         <td id={this.props.category + "PreviewColorOption"} className="previewColorOption" data-label={chrome.i18n.getMessage("previewColor")}>
                             <input
                                 className="categoryColorTextBox option-text-box"
@@ -119,9 +119,9 @@ class CategorySkipOptionsComponent extends React.Component<CategorySkipOptionsPr
     }
 
     renderDescription(): JSX.Element {
-        const description = chrome.i18n.getMessage("category_" + this.props.category + "_description");
+        const description = categoryDescription(this.props.category);
         return <><span title={description}>{description}</span>{" "}
-            <a href={CompileConfig.wikiLinks[this.props.category]} target="_blank" rel="noreferrer">
+            <a href={getCategoryWikiLink(this.props.category)} target="_blank" rel="noreferrer">
                 {chrome.i18n.getMessage("LearnMore")}
             </a></>;
     }
@@ -160,7 +160,8 @@ class CategorySkipOptionsComponent extends React.Component<CategorySkipOptionsPr
         const elements: JSX.Element[] = [];
 
         let optionNames = ["disable", "showOverlay", "manualSkip", "autoSkip"];
-        if (this.props.category === "exclusive_access") optionNames = ["disable", "showOverlay"];
+        // 整片标签不可跳过，只能选择“关闭”或“显示标签”
+        if (isFullVideoOnlyCategory(this.props.category)) optionNames = ["disable", "showOverlay"];
 
         for (const optionName of optionNames) {
             elements.push(

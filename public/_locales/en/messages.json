@@ -936,6 +936,9 @@
     "confirmNoticeTitle": {
         "message": "Submit segment"
     },
+    "confirmNoticeTitleFullVideo": {
+        "message": "Submit whole-video label"
+    },
     "submit": {
         "message": "Submit"
     },
@@ -2920,6 +2923,37 @@
     },
     "category_jumpscare_guideline2": {
         "message": "Do not mark an entire horror video broadly as a jumpscare segment."
+    },
+    "category_aigc": {
+        "message": "AIGC content"
+    },
+    "category_aigc_short": {
+        "message": "AIGC"
+    },
+    "category_aigc_description": {
+        "message": "Marks the whole video only. Use it for videos whose voiceover, script or visuals are AI generated; never for a section of a video."
+    },
+    "category_aigc_guideline1": {
+        "message": "The whole video's voiceover, script or visuals are AI generated"
+    },
+    "category_aigc_guideline2": {
+        "message": "Marks the whole video only; never a section of it"
+    },
+    "category_aigc_pill": {
+        "message": "The whole video is largely made or generated with AI tools",
+        "description": "Short description of this category"
+    },
+    "category_aigc_voiceover": {
+        "message": "Voiceover"
+    },
+    "category_aigc_script": {
+        "message": "Script"
+    },
+    "category_aigc_video": {
+        "message": "Video"
+    },
+    "category_aigc_overall": {
+        "message": "Overall"
     },
     "dynamicSponsorRegexRuleReset": {
         "message": "Reset"

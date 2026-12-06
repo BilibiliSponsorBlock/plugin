@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import * as CompileConfig from "../../../config.json";
+import { getCategoryList } from "../../config/categoryGroups";
 import { Category } from "../../types";
 import {CategorySkipOptionsComponent, DynamicSponsorHideOptionsComponent} from "./CategorySkipOptionsComponent";
 
@@ -48,7 +48,7 @@ class CategoryChooserComponent extends React.Component<CategoryChooserProps, Cat
     getCategorySkipOptions(): JSX.Element[] {
         const elements: JSX.Element[] = [];
 
-        for (const category of CompileConfig.categoryList) {
+        for (const category of getCategoryList()) {
             elements.push(
                 <CategorySkipOptionsComponent
                     category={category as Category}
