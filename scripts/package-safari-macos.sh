@@ -7,7 +7,7 @@ cd "$ROOT_DIR"
 # Keep CI output separate from the Xcode project used for local development.
 export BSB_SAFARI_PROJECT_DIR="safari/ci"
 export BSB_SAFARI_APP_NAME="${BSB_SAFARI_APP_NAME:-BiliFlashDrop}"
-export BSB_SAFARI_BUNDLE_ID="${BSB_SAFARI_BUNDLE_ID:-top.nkbe.biliflashdrop}"
+export BSB_SAFARI_BUNDLE_ID="${BSB_SAFARI_BUNDLE_ID:-top.nkbe.BiliFlashDrop}"
 bash scripts/build-safari-macos.sh
 
 DERIVED_DATA="$ROOT_DIR/safari/ci-derived-data"

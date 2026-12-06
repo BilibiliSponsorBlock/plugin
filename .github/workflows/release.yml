@@ -75,6 +75,17 @@ jobs:
             --input builds/chrome-extension.zip \
             --output release-assets/ChromeExtension.crx
 
+          # Firefox (temporary ZIP package while AMO store review is pending)
+          npm run clean
+          npm run build:firefox
+          test -s dist/manifest.json
+          npx --no-install web-ext build \
+            --source-dir dist \
+            --artifacts-dir builds \
+            --filename firefox-extension.zip \
+            --overwrite-dest
+          cp builds/firefox-extension.zip release-assets/FirefoxExtension.zip
+
       - name: Create release if missing and upload packages
         env:
           GH_TOKEN: ${{ github.token }}
@@ -119,6 +130,7 @@ jobs:
       contents: write
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      BSB_SAFARI_BUNDLE_ID: top.nkbe.BiliFlashDrop
     steps:
       - uses: actions/checkout@v4
         with:
