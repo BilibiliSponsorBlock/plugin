@@ -66,14 +66,15 @@ jobs:
           done
 
       - name: Sign Chrome extension CRX package
-        if: ${{ secrets.CHROME_CRX_PRIVATE_KEY != '' }}
         env:
           CHROME_CRX_PRIVATE_KEY: ${{ secrets.CHROME_CRX_PRIVATE_KEY }}
         shell: bash
         run: |
-          node scripts/pack-crx3.mjs \
-            --input builds/ChromeExtension.zip \
-            --output builds/ChromeExtension.crx
+          if [[ -n "${CHROME_CRX_PRIVATE_KEY:-}" ]]; then
+            node scripts/pack-crx3.mjs \
+              --input builds/ChromeExtension.zip \
+              --output builds/ChromeExtension.crx
+          fi
 
       - name: Create release if missing and upload packages
         env:
