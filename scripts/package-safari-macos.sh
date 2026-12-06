@@ -48,4 +48,4 @@ hdiutil create \
     -format UDZO \
     "$DMG_PATH"
 rm -rf "$DMG_STAGING"
-echo "Safari 安装镜像：$DMG_PATH（ad-hoc 签名，未公证）"
+echo "Safari 安装镜像：${DMG_PATH}（ad-hoc 签名，未公证）"

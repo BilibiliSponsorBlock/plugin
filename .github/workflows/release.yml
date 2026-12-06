@@ -147,6 +147,11 @@ jobs:
         run: npm ci
       - name: Prepare configuration
         run: cp config.json.example config.json
+      - name: Use latest Safari packaging script on manual backfill
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          git fetch --no-tags --depth=1 origin "${{ github.sha }}"
+          git checkout FETCH_HEAD -- scripts/build-safari-macos.sh scripts/package-safari-macos.sh
       - name: Build and package Safari universal app
         run: npm run build:safari:app
       - name: Upload Safari package to release
