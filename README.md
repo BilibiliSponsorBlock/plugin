@@ -1,14 +1,14 @@
 <p align="center">
-  <a href="https://github.com/HSSkyBoy/BiliSponsorBlockPlugin"><img src="public/icons/LogoSponsorBlocker.svg" width="256" height="256" alt="Logo"></img></a>
+  <a href="https://github.com/HSSkyBoy/BiliFlashDrop"><img src="public/icons/LogoSponsorBlocker.svg" width="256" height="256" alt="Logo"></img></a>
   <br/>
   <sub>Logo based on <a href="https://github.com/munadikieh">@munadikieh</a></sub>
 </p>
 
-<h1 align="center">我将如闪电般空降</h1>
+<h1 align="center">我将如闪电般空降 (BiliFlashDrop)</h1>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/HSSkyBoy/BiliSponsorBlockPlugin" alt="LICENSE" /></a>
-  <a href="https://github.com/HSSkyBoy/BiliSponsorBlockPlugin/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/HSSkyBoy/BiliSponsorBlockPlugin/ci.yml" alt="CI Status" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/HSSkyBoy/BiliFlashDrop" alt="LICENSE" /></a>
+  <a href="https://github.com/HSSkyBoy/BiliFlashDrop/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/HSSkyBoy/BiliFlashDrop/ci.yml" alt="CI Status" /></a>
 </p>
 
 恰饭？桌子都给你掀了(/= _ =)/~┴┴ 带你精准空降到赞助广告结束或者高能时刻，自动跳过视频中的赞助广告、片头片尾、一键三连提醒等片段，让你的视频体验毫无中断！
@@ -23,11 +23,12 @@
 
 # 安装
 
-- Chrome、Edge 及其他 Chromium 浏览器需要 102 或更新的内核版本；Firefox 需要 103 或更新版本。
-- 也可以从 [GitHub Release](https://github.com/HSSkyBoy/BiliSponsorBlockPlugin/releases/latest) 页面下载压缩包手动侧载安装：
+- 环境要求：Chrome、Edge 及其他 Chromium 浏览器需要 102 或更新版本；Firefox 需要 140 或更新版本（Android 版需要 142+）；macOS Safari 支持 Apple Silicon 与 Intel 通用应用。
+- 前往 [GitHub Release](https://github.com/HSSkyBoy/BiliFlashDrop/releases/latest) 页面按浏览器下载对应安装包：
 
-    1. 根据浏览器类型下载对应压缩包（`ChromeExtension.zip` / `EdgeExtension.zip` / `FirefoxExtension.zip`）并解压缩。
-    2. 打开浏览器的扩展管理页面，启用“开发者模式”，点击“加载已解压的扩展程序”，选择解压后的目录即可完成安装。
+  - **Chrome / Edge（及其他 Chromium 浏览器）**：下载 `ChromeExtension.crx`（Edge 可直接使用同一 CRX 包）。打开扩展管理页面（`chrome://extensions/` 或 `edge://extensions/`），开启“开发者模式”，将 `.crx` 文件直接拖入页面即可安装。
+  - **Firefox**：下载已通过 AMO 签名的 `FirefoxExtension.xpi`，直接拖入 Firefox 窗口，或在 `about:addons` 中选择“从文件安装附加组件”完成安装。
+  - **Safari（macOS，实验性支持）**：下载 `Safari-macOS-universal.zip` 并解压得到 `BiliFlashDrop.app`（ad-hoc 签名、未公证）。在 Safari 中依次开启 **设置 → 高级 → 显示网页开发者功能**，并在 **开发者** 中勾选 **允许未签名的扩展**；随后运行 `BiliFlashDrop.app` 并在 Safari 扩展设置中启用即可。
 
 # 自行构建
 
@@ -39,6 +40,10 @@ npm ci
 npm run build:chrome
 npm run build:edge
 npm run build:firefox
+npm run build:safari
+
+# Safari macOS 通用应用打包（需 macOS + Xcode）
+npm run build:safari:app
 
 # 商店版构建（禁用商店外下载提示并精简权限）
 npm run build:chrome:store
