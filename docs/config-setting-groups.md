@@ -1,6 +1,6 @@
-# 设置键组
+﻿# 设置键组
 
-插件的设置原本是一张扁平的键表：109 个同步键、10 个本地键，默认值、格式修正、一次性迁移都堆在 `src/config.ts` 里。现在按功能把它们拆成 17 个**设置组**，每组只负责自己那一簇键（合并上游 0.21.0 后为 108 个同步键 + 14 个本地键：捐赠入口已随上游移除，新增贡献日历、插件更新检查与按 UP 主跳过片头）。
+插件的设置原本是一张扁平的键表：109 个同步键、10 个本地键，默认值、格式修正、一次性迁移都堆在 `src/config.ts` 里。现在按功能把它们拆成 6 个**设置组**（每组一个文件，文件里由若干小的功能模块合成，见 `compose.ts`），每组只负责自己那一簇键（合并上游 0.21.0 后为 108 个同步键 + 14 个本地键：捐赠入口已随上游移除，新增贡献日历、插件更新检查与按 UP 主跳过片头）。
 
 分组只是**代码与文档层面的归属**：存储键名、导出/导入格式、老用户的同步数据都保持原样，不会改名也不会迁移。`Config.config.xxx`、`Config.local.xxx` 的访问方式也没有变化。
 
@@ -40,12 +40,35 @@ npm run settings:overview
 
 ## 分组一览
 
-### 账号与统计
+### 账号与服务（`account`）
+
+#### 账号与统计
 
 - id: `account`
 - 同步（7）: `userID`, `isVip`, `permissions`, `minutesSaved`, `skipCount`, `sponsorTimesContributed`, `submissionCountSinceCategories`
 
-### 跳过引擎与规则灰度
+#### 服务器与镜像
+
+- id: `server`
+- 同步（5）: `invidiousInstances`, `serverAddress`, `mirrorServerAddresses`, `serverPreferences`, `testingServer`
+- 本地（1）: `officialServers`
+- 格式修正：`serverPreferences`
+- 迁移：两个历史默认地址 → 当前默认；没存过偏好时从旧地址字段推导一次（**依赖「先改地址、后推导偏好」的顺序**）
+
+#### 统计上报
+
+- id: `tracking`
+- 同步（4）: `trackViewCount`, `trackViewCountInPrivate`, `trackDownvotes`, `trackDownvotesInPrivate`
+
+#### 贡献统计
+
+- id: `contributions`
+- 本地（1）: `contributionCalendarNewDismissed`
+- 说明：贡献日历页面只保存「新标记已读」这类界面状态，统计数字来自服务端，不落同步存储
+
+### 跳过引擎与行为（`skip`）
+
+#### 跳过引擎与规则灰度
 
 - id: `skipEngine`
 - 同步（3）: `skipEngineMode`, `skipRulesRollout`, `skipRulesNotice`
@@ -54,76 +77,55 @@ npm run settings:overview
   重置全部设置时 `ConfigClass.resetToDefault()` 也会先跑一遍这个迁移，把 `pending`
   解析成明确的引擎选择
 
-### 按 UP 主跳过片头
+#### 按 UP 主跳过片头
 
 - id: `uploaderSkip`
 - 本地（1）: `uploaderSkipRules`
 - 说明：按 UP 主配置的片头跳过秒数只存本地，避免别人的规则随账号同步覆盖过来
 
-### 跳过行为与快进
+#### 跳过行为与快进
 
 - id: `skipBehavior`
 - 同步（13）: `disableSkipping`, `enableSpeedUp`, `speedUpPlaybackRate`, `skipResumeAction`, `speedUpResumeAction`, `skipOnSeekToSegment`, `previewIncludeOtherSegments`, `minDuration`, `manualSkipOnFullVideo`, `fullVideoSegments`, `autoSkipOnMusicVideos`, `muteSegments`, `showTimeWithSkips`
 
-### 类别、颜色与白名单
+### 类别、颜色与白名单（`categories`）
+
+#### 类别、颜色与白名单
 
 - id: `categories`
 - 同步（11）: `defaultCategory`, `categorySelections`, `paddingCategoryMigrated`, `categoryPillUpdate`, `showCategoryWithoutPermission`, `forceChannelCheck`, `whitelistedChannels`, `fullVideoLabelsOnThumbnailsMode`, `categoryPillColors`, `colorPalette`, `barTypes`
 - 格式修正：`barTypes`（存储为 `[正常色, 预览色]`，内存里是 `{ color, opacity }`；含 AIGC 整片标签色 `aigc`）
 - 迁移：类别表补齐（含 padding 一次性迁移、AICG→AIGC 组改名）、白名单 `string[]` → `{ id, name }[]`、`fullVideoLabelsOnThumbnails` → 三态枚举（写入落地后才删旧键）；类别列表取自 `categoryGroups.getCategoryList()`
 
-### 跳过通知与提示
+### 界面、提示与快捷键（`ui`）
+
+#### 跳过通知与提示
 
 - id: `notices`
 - 同步（11）: `dontShowNotice`, `noticeVisibilityMode`, `skipNoticeDuration`, `skipNoticeDurationBefore`, `advanceSkipNotice`, `audioNotificationOnSkip`, `skipSoundVolume`, `skipSoundFadeStart`, `showCategoryGuidelines`, `showShortcutPopover`, `showSegmentFailedToFetchWarning`
 - 本地（1）: `customSkipSound`
 
-### 弹幕时间点
+#### 播放器与界面
+
+- id: `interface`
+- 同步（20）: `hideVideoPlayerControls`, `hideInfoButtonPlayerControls`, `hideDeleteButtonPlayerControls`, `hideUploadButtonPlayerControls`, `hideSkipButtonPlayerControls`, `autoHideInfoButton`, `allowScrollingToEdit`, `showPortVideoButton`, `showPreviewYoutubeButton`, `showChapterInfoMessage`, `showSegmentNameInChapterBar`, `useVirtualTime`, `renderSegmentsAsChapters`, `scrollToEditTimeUpdate`, `showNewIcon`, `darkMode`, `cleanPopup`, `showNewFeaturePopups`, `hideDiscordLink`, `hideDiscordLaunches`
+
+#### 快捷键
+
+- id: `keybinds`
+- 同步（9）: `skipKeybind`, `skipToHighlightKeybind`, `startSponsorKeybind`, `submitKeybind`, `actuallySubmitKeybind`, `previewKeybind`, `nextFrameKeybind`, `previousFrameKeybind`, `closeSkipNoticeKeybind`
+- 迁移：同一个快捷键绑给多个动作时按「越新的绑定越有效」解绑
+
+### 弹幕、动态与评论过滤（`contentFilter`）
+
+#### 弹幕时间点
 
 - id: `danmaku`
 - 同步（6）: `enableClickableTimeDanmaku`, `enableDanmakuSkip`, `enableAutoSkipDanmakuSkip`, `enableMenuDanmakuSkip`, `danmakuOffsetMatchingRegexPattern`, `checkTimeDanmakuSkip`
 - 旧键（`legacyKeys`，直接丢弃）: `danmakuRegexPattern`（0.6.0 移除）、`danmakuTimeMatchingRegexPattern`（0.6.1 移除）
 - 迁移：替换 0.6.0 的默认正则（末尾要求行尾匹配）
 
-### 快捷键
-
-- id: `keybinds`
-- 同步（9）: `skipKeybind`, `skipToHighlightKeybind`, `startSponsorKeybind`, `submitKeybind`, `actuallySubmitKeybind`, `previewKeybind`, `nextFrameKeybind`, `previousFrameKeybind`, `closeSkipNoticeKeybind`
-- 迁移：同一个快捷键绑给多个动作时按「越新的绑定越有效」解绑
-
-### 播放器与界面
-
-- id: `interface`
-- 同步（20）: `hideVideoPlayerControls`, `hideInfoButtonPlayerControls`, `hideDeleteButtonPlayerControls`, `hideUploadButtonPlayerControls`, `hideSkipButtonPlayerControls`, `autoHideInfoButton`, `allowScrollingToEdit`, `showPortVideoButton`, `showPreviewYoutubeButton`, `showChapterInfoMessage`, `showSegmentNameInChapterBar`, `useVirtualTime`, `renderSegmentsAsChapters`, `scrollToEditTimeUpdate`, `showNewIcon`, `darkMode`, `cleanPopup`, `showNewFeaturePopups`, `hideDiscordLink`, `hideDiscordLaunches`
-
-### 贡献统计
-
-- id: `contributions`
-- 本地（1）: `contributionCalendarNewDismissed`
-- 说明：贡献日历页面只保存「新标记已读」这类界面状态，统计数字来自服务端，不落同步存储
-
-### 插件更新检查
-
-- id: `extensionUpdate`
-- 同步（2）: `extensionUpdateChannel`, `extensionUpdateFrequency`
-- 本地（2）: `extensionUpdate`, `extensionUpdateNotices`
-- 格式修正：通道始终归一为 `stable`，频率用 `normalizeUpdateFrequency()` 收敛到 daily/weekly/monthly
-- 说明：检查频率跟随账号同步；最近一次检查结果与「新版本提示已看/忽略」记录只存本地
-
-### 服务器与镜像
-
-- id: `server`
-- 同步（5）: `invidiousInstances`, `serverAddress`, `mirrorServerAddresses`, `serverPreferences`, `testingServer`
-- 本地（1）: `officialServers`
-- 格式修正：`serverPreferences`
-- 迁移：两个历史默认地址 → 当前默认；没存过偏好时从旧地址字段推导一次（**依赖「先改地址、后推导偏好」的顺序**）
-
-### 统计上报
-
-- id: `tracking`
-- 同步（4）: `trackViewCount`, `trackViewCountInPrivate`, `trackDownvotes`, `trackDownvotesInPrivate`
-
-### 动态与评论区商品链接（含匹配正则 / OTA）
+#### 动态与评论区商品链接（含匹配正则 / OTA）
 
 - id: `dynamicSponsor`
 - 同步（10）: `dynamicAndCommentSponsorWhitelistedChannels`, `dynamicAndCommentSponsorBlocker`, `dynamicAndCommentSponsorRegexUserRules`, `dynamicAndCommentSponsorRegexFlags`, `dynamicAndCommentSponsorRegexPatternKeywordNumber`, `dynamicSponsorBlock`, `dynamicSponsorBlockerDebug`, `dynamicSpaceSponsorBlocker`, `dynamicSponsorSelections`, `dynamicSponsorTypes`
@@ -135,26 +137,37 @@ npm run settings:overview
 
 这一组就是「动态匹配 / OTA 正则这些相关设置归为一组」的落点：总开关、白名单、匹配词条与 flags、关键词命中数、OTA 快照与检查状态、类别表与颜色都在同一处，改正则相关逻辑不用再横跨整个 `config.ts`。
 
-### 评论区广告
+#### 评论区广告
 
 - id: `commentSponsor`
 - 同步（2）: `commentSponsorBlock`, `commentSponsorReplyBlock`
 
-### 实验与诊断
+### 更新、实验与运行数据（`system`）
+
+#### 插件更新检查
+
+- id: `extensionUpdate`
+- 同步（2）: `extensionUpdateChannel`, `extensionUpdateFrequency`
+- 本地（2）: `extensionUpdate`, `extensionUpdateNotices`
+- 格式修正：通道始终归一为 `stable`，频率用 `normalizeUpdateFrequency()` 收敛到 daily/weekly/monthly
+- 说明：检查频率跟随账号同步；最近一次检查结果与「新版本提示已看/忽略」记录只存本地
+
+#### 实验与诊断
 
 - id: `experimental`
 - 同步（5）: `allowExperiments`, `enableCache`, `lifecycleDebug`, `checkForUnlistedVideos`, `ytInfoPermissionGranted`
 
-### 本地运行数据
+#### 本地运行数据
 
 - id: `runtime`
 - 本地（5）: `downvotedSegments`, `navigationApiAvailable`, `alreadyInstalled`, `unsubmittedSegments`, `videoPageCidMap`
 
 ## 迁移顺序
 
-`src/config/settingGroups/index.ts` 里 `settingGroups` 的**数组顺序就是迁移顺序**。跨组之间只有一处内部依赖，已经由数组顺序保证：
+`src/config/settingGroups/index.ts` 里 `settingGroups` 的**数组顺序就是迁移顺序**，组内按部件顺序依次迁移。目前没有跨组的迁移依赖；两处内部依赖都在各自部件里：
 
-1. `server`：先改旧默认地址，再据此推导 `serverPreferences`；
+1. `server` 部件：先改旧默认地址，再据此推导 `serverPreferences`；
+2. `dynamicSponsor` 部件：先改旧键名，再迁移旧正则。
 
 新增迁移时优先写进所属组的 `migrate`；如果必须依赖另一组的迁移结果，就写明理由并把两组顺序固定下来。
 
@@ -215,5 +228,5 @@ migrate(config, context) {
 - 每个键只能由一个组声明：`mergeGroupDefaults()` 发现重复键会直接抛错。
 - 分片键、`numbers` 里列出的键必须出现在本组的同步默认值里；`legacyKeys` 的旧键不能和当前键同名——都在加载阶段抛错。
 - `test/settingGroups.test.ts` 守住：键覆盖完整、无重复归属、默认值与组声明一致、分片键归属正确、动态正则/OTA 相关键同组。
-- `test/settingGroupMigrations.test.ts` 守住：改名搬值、当前键优先、写入失败保留旧键、`drop` 清理、`numbers` 规范化，以及 `clampNumber` / `truncateText` / `mergeMissingEntries` 的行为。
+- `test/settingGroupMigrations.test.ts` 守住：改名搬值、当前键优先、写入失败保留旧键、`drop` 清理，以及 `clampNumber` / `truncateText` / `mergeMissingEntries` 的行为。
 - 重构前后逐键对比过默认值（109 同步 + 10 本地完全一致），迁移行为由既有用例覆盖：`test/configShardedSync.test.ts`、`test/skipRulesRollout.test.ts`、`test/serverRouter.test.ts` 以及 `e2e/sponsor-regex-rules.spec.ts`、`e2e/rule-settings.spec.ts`。

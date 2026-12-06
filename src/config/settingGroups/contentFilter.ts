@@ -1,20 +1,57 @@
 import * as shippedSponsorRegexConfig from "../../../ota/sponsorRegex.json";
 import { Category, DynamicSponsorOption, DynamicSponsorSelection, PreviewBarOption } from "../../types";
-import {
-    DynamicSponsorRegexRule,
-    sanitizeSponsorRegexFlags,
-    splitLegacySponsorPattern,
-    splitTopLevelAlternatives,
-    stripEmptySponsorAlternatives,
-    todaySponsorRuleDate,
-} from "../../utils/sponsorRegex";
-import {
-    decodeDynamicSponsorColors,
-    encodeDynamicSponsorColors,
-    RuntimeColors,
-} from "../categoryColors";
+import { DynamicSponsorRegexRule, sanitizeSponsorRegexFlags, splitLegacySponsorPattern, splitTopLevelAlternatives, stripEmptySponsorAlternatives, todaySponsorRuleDate } from "../../utils/sponsorRegex";
+import { RuntimeColors, decodeDynamicSponsorColors, encodeDynamicSponsorColors } from "../categoryColors";
 import type { SponsorRegexRemoteConfig } from "../sponsorRegexOTA";
+import { composeSettingGroup } from "./compose";
 import { defineSettingGroup } from "./types";
+
+// ───── danmaku ─────
+
+export interface DanmakuSettings {
+    enableClickableTimeDanmaku: boolean;
+    enableDanmakuSkip: boolean;
+    enableAutoSkipDanmakuSkip: boolean;
+    enableMenuDanmakuSkip: boolean;
+    danmakuOffsetMatchingRegexPattern: string;
+    checkTimeDanmakuSkip: boolean;
+}
+
+const danmakuDefaults = {
+    enableClickableTimeDanmaku: false,
+    enableDanmakuSkip: false,
+    enableAutoSkipDanmakuSkip: false,
+    enableMenuDanmakuSkip: false,
+    danmakuOffsetMatchingRegexPattern: "(?:^|(右|右滑|按|右下|右向|右方向|→|⇒|⇢|⇨|⮕|🡆|🠺|🠾|🢒|👉))(\\d+)(下|次)?",
+    checkTimeDanmakuSkip: true,
+};
+
+/** 时间点弹幕（"空降"）相关的识别与跳过开关。 */
+export const danmakuGroup = defineSettingGroup<DanmakuSettings>({
+    id: "danmaku",
+    label: "弹幕时间点",
+    sync: danmakuDefaults,
+    local: {},
+
+    legacyKeys: {
+        // "danmakuRegexPattern" 在 0.6.0 被拆分后移除
+        danmakuRegexPattern: "drop",
+        // "danmakuTimeMatchingRegexPattern" 在 0.6.1 移除
+        danmakuTimeMatchingRegexPattern: "drop",
+    },
+
+    migrate(config) {
+        // 0.6.0 的默认表达式末尾要求匹配到行尾，升级后换成当前默认值
+        const legacyDefaults = [
+            "(?:^|(右|右滑|按|右下|右向|右方向|→|⇒|⇢|⇨|⮕|🡆|🠺|🠾|🢒|👉))(\\d+)(下|次)?$",
+        ];
+        if (legacyDefaults.includes(config["danmakuOffsetMatchingRegexPattern"])) {
+            config["danmakuOffsetMatchingRegexPattern"] = danmakuDefaults.danmakuOffsetMatchingRegexPattern;
+        }
+    },
+});
+
+// ───── dynamicSponsor ─────
 
 export interface DynamicSponsorSettings {
     dynamicAndCommentSponsorWhitelistedChannels: boolean;
@@ -44,7 +81,7 @@ export interface DynamicSponsorStorage {
     lastSponsorRegexConfigCheckFailed: boolean;
 }
 
-const defaults = {
+const dynamicSponsorDefaults = {
     dynamicAndCommentSponsorWhitelistedChannels: false,
     dynamicAndCommentSponsorBlocker: false,
     dynamicAndCommentSponsorRegexUserRules: [],
@@ -123,7 +160,7 @@ function getKnownSponsorAlternatives(): Set<string> {
 export const dynamicSponsorGroup = defineSettingGroup<DynamicSponsorSettings, DynamicSponsorStorage>({
     id: "dynamicSponsor",
     label: "动态与评论区商品链接（含匹配正则 / OTA）",
-    sync: defaults,
+    sync: dynamicSponsorDefaults,
     local: {
         sponsorRegexRemoteConfig: null,
         lastSponsorRegexConfigCheck: 0,
@@ -143,7 +180,7 @@ export const dynamicSponsorGroup = defineSettingGroup<DynamicSponsorSettings, Dy
 
     normalize(key, value) {
         if (value === undefined) return value;
-        if (key === "dynamicSponsorTypes") return decodeDynamicSponsorColors(value, defaults.dynamicSponsorTypes);
+        if (key === "dynamicSponsorTypes") return decodeDynamicSponsorColors(value, dynamicSponsorDefaults.dynamicSponsorTypes);
         return value;
     },
 
@@ -192,3 +229,24 @@ export const dynamicSponsorGroup = defineSettingGroup<DynamicSponsorSettings, Dy
         }
     },
 });
+
+// ───── commentSponsor ─────
+
+export interface CommentSponsorSettings {
+    commentSponsorBlock: boolean;
+    commentSponsorReplyBlock: boolean;
+}
+
+/** 评论区广告识别开关。 */
+export const commentSponsorGroup = defineSettingGroup<CommentSponsorSettings>({
+    id: "commentSponsor",
+    label: "评论区广告",
+    sync: {
+        commentSponsorBlock: true,
+        commentSponsorReplyBlock: false,
+    },
+    local: {},
+});
+
+/** 弹幕、动态与评论过滤：由 danmaku, dynamicSponsor, commentSponsor 几个功能模块合成。 */
+export const contentFilterSettingGroup = composeSettingGroup("contentFilter", "弹幕、动态与评论过滤", [danmakuGroup, dynamicSponsorGroup, commentSponsorGroup]);

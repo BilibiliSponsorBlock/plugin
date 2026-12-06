@@ -1,8 +1,8 @@
 /**
  * 设置键组的组装层。
  *
- * 每个功能模块（[account.ts](./account.ts)、[dynamicSponsor.ts](./dynamicSponsor.ts) …）
- * 声明自己那一组键，这里按固定顺序把它们合并成：
+ * 每个设置组一个文件（[account.ts](./account.ts)、[contentFilter.ts](./contentFilter.ts) …），
+ * 文件里的功能模块由 [compose.ts](./compose.ts) 合成一个组；这里按固定顺序把各组合并成：
  * - `syncDefaults` / `localDefaults`：与 `Config.config` / `Config.local` 一一对应的默认值；
  * - `syncShardedCodecs`：需要分片存储的键与连接器；
  * - `runSettingGroupMigrations()`：旧键搬运 + 各组的迁移流水线；
@@ -11,51 +11,30 @@
  * 存储键名保持不变：分组只是代码与文档层面的归属，不会改名、不会迁移用户数据。
  */
 import { createArrayShardCodec, createStringShardCodec, ShardedCodec } from "../shardedStorage";
-import { accountGroup } from "./account";
+import { accountSettingGroup } from "./account";
 import { categoriesGroup } from "./categories";
-import { commentSponsorGroup } from "./commentSponsor";
-import { contributionsGroup } from "./contributions";
-import { danmakuGroup } from "./danmaku";
-import { dynamicSponsorGroup } from "./dynamicSponsor";
-import { experimentalGroup } from "./experimental";
-import { extensionUpdateGroup } from "./extensionUpdate";
+import { contentFilterSettingGroup } from "./contentFilter";
+import { skipSettingGroup } from "./skip";
+import { systemSettingGroup } from "./system";
+import { uiSettingGroup } from "./ui";
 import { asNumberSetting } from "./helpers";
-import { interfaceGroup } from "./interface";
-import { keybindsGroup } from "./keybinds";
-import { noticesGroup } from "./notices";
-import { runtimeGroup } from "./runtime";
-import { serverGroup } from "./server";
 import type { SBConfig, SBStorage } from "./settings";
-import { skipBehaviorGroup } from "./skipBehavior";
-import { skipEngineGroup } from "./skipEngine";
-import { trackingGroup } from "./tracking";
-import { uploaderSkipGroup } from "./uploaderSkip";
 import { AnySettingGroup, MigrationContext, MigrationValues, SettingGroupHost } from "./types";
 
 /**
- * 全部设置组。
+ * 全部设置组：每个组文件里由若干功能模块（部件）合成，见 [compose.ts](./compose.ts)。
  *
- * **顺序就是迁移顺序**：同一组内部的步骤保持原有先后，跨组的顺序只在
- * `server`（先改地址再推导偏好）和 `dynamicSponsor`（先改旧键名再迁移旧正则）内部有依赖。
+ * **顺序就是迁移顺序**，组内按部件顺序依次迁移。跨组的依赖只有两处：
+ * `server` 部件先改旧地址再推导偏好；`dynamicSponsor` 部件先改旧键名再迁移旧正则，
+ * 它们都在各自部件内部，不依赖组与组之间的顺序。
  */
 export const settingGroups: readonly AnySettingGroup[] = [
-    accountGroup,
-    skipEngineGroup,
-    uploaderSkipGroup,
-    skipBehaviorGroup,
+    accountSettingGroup,
+    skipSettingGroup,
     categoriesGroup,
-    noticesGroup,
-    danmakuGroup,
-    keybindsGroup,
-    interfaceGroup,
-    contributionsGroup,
-    serverGroup,
-    trackingGroup,
-    extensionUpdateGroup,
-    dynamicSponsorGroup,
-    commentSponsorGroup,
-    experimentalGroup,
-    runtimeGroup,
+    uiSettingGroup,
+    contentFilterSettingGroup,
+    systemSettingGroup,
 ];
 
 /** 逻辑键 -> 声明它的组，用于读写时的格式修正与调试 */

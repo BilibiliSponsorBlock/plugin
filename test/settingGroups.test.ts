@@ -1,4 +1,4 @@
-/** @jest-environment jsdom */
+﻿/** @jest-environment jsdom */
 /**
  * 设置键组的结构约束。
  *
@@ -66,7 +66,7 @@ describe("setting groups", () => {
 
         // 会增长到 8KB 以上的用户词条在自己的组里声明分片
         expect([...syncShardedCodecs.keys()].sort()).toEqual(["dynamicAndCommentSponsorRegexUserRules"]);
-        expect(settingGroupOf("dynamicAndCommentSponsorRegexUserRules")?.id).toBe("dynamicSponsor");
+        expect(settingGroupOf("dynamicAndCommentSponsorRegexUserRules")?.id).toBe("contentFilter");
     });
 
     test("动态匹配 / OTA 正则相关设置归在同一组", () => {
@@ -80,11 +80,11 @@ describe("setting groups", () => {
             "dynamicSponsorSelections",
             "dynamicSponsorTypes",
         ];
-        for (const key of dynamicSponsorKeys) expect(settingGroupOf(key)?.id).toBe("dynamicSponsor");
+        for (const key of dynamicSponsorKeys) expect(settingGroupOf(key)?.id).toBe("contentFilter");
 
         // OTA 快照与检查节流状态也在这一组，虽然它们存在 local
         for (const key of ["sponsorRegexRemoteConfig", "lastSponsorRegexConfigCheck", "lastSponsorRegexConfigCheckFailed"]) {
-            expect(settingGroupOf(key)?.id).toBe("dynamicSponsor");
+            expect(settingGroupOf(key)?.id).toBe("contentFilter");
         }
     });
 });

@@ -24,7 +24,7 @@ import type { SBConfig, SBStorage } from "./config/settingGroups/settings";
 import { migrateSkipRulesRollout } from "./config/skipRulesRollout";
 
 export type { Permission } from "./config/settingGroups/account";
-export type { VideoDownvotes } from "./config/settingGroups/runtime";
+export type { VideoDownvotes } from "./config/settingGroups/system";
 
 class ConfigClass extends ProtoConfig<SBConfig, SBStorage> {
     finalizeSyncMigration = (): void => runSettingGroupFinalizers(this);

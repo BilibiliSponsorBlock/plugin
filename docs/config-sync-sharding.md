@@ -14,7 +14,7 @@
 
 | 键 | 所属组 | 连接器 | 为什么会超限 |
 | --- | --- | --- | --- |
-| `dynamicAndCommentSponsorRegexUserRules` | `dynamicSponsor` | 数组 | 用户词条可以有几十条，每条又是长正则；这个键同时是旧正则迁移的写入目标，写入被拒会让迁移内容永久丢失 |
+| `dynamicAndCommentSponsorRegexUserRules` | `contentFilter` | 数组 | 用户词条可以有几十条，每条又是长正则；这个键同时是旧正则迁移的写入目标，写入被拒会让迁移内容永久丢失 |
 
 新增一个可能增长到 8KB 以上的键时，在**它所属的设置组**里加一行 `sharded`：数组用 `"array"`，单段文本用 `"string"`。组装时会检查这个键确实在本组的 `sync` 默认值里，写错组会启动即报错。不要给上限明确的标量键（布尔、枚举、短字符串、固定长度的对象）注册，分片只会让每项多占一个 `__0` 后缀。分组规则见 [config-setting-groups.md](./config-setting-groups.md)。
 
