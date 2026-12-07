@@ -1,6 +1,5 @@
 import { expect, test } from "./fixtures/extension";
 import { readLocalStorage, readSyncStorage, writeLocalStorage } from "./support/extensionStorage";
-import { sponsorBlockApiPattern } from "./support/serverConfig";
 
 // All API traffic is intercepted by the shared fixture, including fallback servers.
 test("checks extension releases manually, retains cache on failure and advertises updates in the popup", async ({
@@ -8,17 +7,19 @@ test("checks extension releases manually, retains cache on failure and advertise
 }) => {
     const release = {
         channel: "stable", version: "65535.0.0",
-        releaseUrl: "https://github.com/BilibiliSponsorBlock/plugin/releases/tag/65535.0.0",
+        releaseUrl: "https://github.com/HSSkyBoy/BiliFlashDrop/releases/tag/65535.0.0",
         publishedAt: "2026-12-05T00:00:00Z",
     };
     let status = 200;
     let checks = 0;
-    await extensionContext.route(sponsorBlockApiPattern("/api/update*"), async route => {
-        expect(route.request().method()).toBe("GET");
-        expect(new URL(route.request().url()).searchParams.get("channel")).toBe("stable");
-        checks++;
-        await route.fulfill({ status, contentType: "application/json", body: status === 200 ? JSON.stringify(release) : "{}" });
-    });
+    await extensionContext.route(
+        /https:\/\/(nkbe\.top\/api\/bilisponsorblock\/update|api\.github\.com\/repos\/HSSkyBoy\/BiliFlashDrop\/releases\/latest)/,
+        async route => {
+            expect(route.request().method()).toBe("GET");
+            checks++;
+            await route.fulfill({ status, contentType: "application/json", body: status === 200 ? JSON.stringify(release) : "{}" });
+        }
+    );
     // Finish any startup request before resetting state. Manual checks bypass the saved interval.
     await extensionPage.goto(`chrome-extension://${extensionId}/options/options.html#advanced`);
     await expect(extensionPage.locator("#extension-update-check")).toBeEnabled();
@@ -63,7 +64,7 @@ test("checks extension releases manually, retains cache on failure and advertise
     await writeLocalStorage(extensionServiceWorker, { extensionUpdate: {
         lastCheck: Date.now(), status: "success", release: {
             ...release, version: installed,
-            releaseUrl: `https://github.com/BilibiliSponsorBlock/plugin/releases/tag/${installed}`,
+            releaseUrl: `https://github.com/HSSkyBoy/BiliFlashDrop/releases/tag/${installed}`,
         },
     } });
     await expect(popup.locator("#extension-update-download")).toHaveCount(0);

@@ -73,6 +73,16 @@ export const test = base.extend<ExtensionFixtures>({
         try {
             // Install mocks before waiting for background startup/migrations.
             if (process.env.BSB_E2E_LIVE_API !== "1") {
+                await context.route(
+                    /https:\/\/(nkbe\.top\/api\/bilisponsorblock\/update|api\.github\.com\/repos\/HSSkyBoy\/BiliFlashDrop\/releases\/latest)/,
+                    async (route) => {
+                        await route.fulfill({
+                            status: 404,
+                            contentType: "application/json; charset=utf-8",
+                            body: JSON.stringify({ error: "unpublished" }),
+                        });
+                    }
+                );
                 await context.route(sponsorBlockApiPattern(), async (route) => {
                     const pathName = new URL(route.request().url()).pathname;
                     const isUserInfo = pathName === "/api/userInfo";

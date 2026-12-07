@@ -2,6 +2,13 @@ export type UpdateChannel = "stable";
 export type UpdateFrequency = "daily" | "weekly" | "monthly";
 export type UpdateStatus = "never" | "checking" | "success" | "unpublished" | "failed";
 
+export const EXTENSION_RELEASE_REPOSITORY = "HSSkyBoy/BiliFlashDrop";
+export const EXTENSION_RELEASE_TAG_PREFIX = `https://github.com/${EXTENSION_RELEASE_REPOSITORY}/releases/tag/`;
+export const EXTENSION_UPDATE_ENDPOINTS = [
+    "https://nkbe.top/api/bilisponsorblock/update",
+    `https://api.github.com/repos/${EXTENSION_RELEASE_REPOSITORY}/releases/latest`,
+] as const;
+
 export interface ExtensionRelease {
     channel: UpdateChannel;
     version: string;
@@ -47,12 +54,36 @@ export function parseExtensionRelease(value: unknown): ExtensionRelease | null {
     if (!value || typeof value !== "object") return null;
     const release = value as ExtensionRelease;
     if (release.channel !== "stable" || !versionParts(release.version)) return null;
-    const prefix = "https://github.com/BilibiliSponsorBlock/plugin/releases/tag/";
-    if (release.releaseUrl !== prefix + release.version && release.releaseUrl !== prefix + "v" + release.version) return null;
+    if (
+        release.releaseUrl !== EXTENSION_RELEASE_TAG_PREFIX + release.version &&
+        release.releaseUrl !== EXTENSION_RELEASE_TAG_PREFIX + "v" + release.version
+    ) {
+        return null;
+    }
     if (typeof release.publishedAt !== "string" || release.publishedAt.trim() !== release.publishedAt
         || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(release.publishedAt)
         || !Number.isFinite(Date.parse(release.publishedAt))) return null;
     return { channel: "stable", version: release.version, releaseUrl: release.releaseUrl, publishedAt: release.publishedAt };
+}
+
+export function parseGitHubLatestRelease(value: unknown): ExtensionRelease | null {
+    if (!value || typeof value !== "object") return null;
+    const release = value as {
+        draft?: unknown;
+        prerelease?: unknown;
+        tag_name?: unknown;
+        html_url?: unknown;
+        published_at?: unknown;
+    };
+    if (release.draft === true || release.prerelease === true) return null;
+    if (typeof release.tag_name !== "string") return null;
+    const version = release.tag_name.startsWith("v") ? release.tag_name.slice(1) : release.tag_name;
+    return parseExtensionRelease({
+        channel: "stable",
+        version,
+        releaseUrl: release.html_url,
+        publishedAt: release.published_at,
+    });
 }
 
 export function readUpdateState(value: unknown): ExtensionUpdateState {

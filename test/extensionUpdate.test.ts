@@ -1,19 +1,46 @@
 /** @jest-environment node */
 import Config from "../src/config";
-import { availableExtensionRelease, compareVersions, parseExtensionRelease, readUpdateState, updateInterval, updateStatusMessage } from "../src/config/extensionUpdate";
-import { callAPI } from "../src/requests/background-request-proxy";
+import {
+    EXTENSION_UPDATE_ENDPOINTS,
+    availableExtensionRelease,
+    compareVersions,
+    parseExtensionRelease,
+    parseGitHubLatestRelease,
+    readUpdateState,
+    updateInterval,
+    updateStatusMessage,
+} from "../src/config/extensionUpdate";
 import { checkExtensionUpdate, EXTENSION_UPDATE_ALARM, scheduleExtensionUpdate, setupExtensionUpdates } from "../src/requests/background/extensionUpdate";
 
 jest.mock("../src/config", () => ({ __esModule: true, default: {
     ready: Promise.resolve(), config: {}, local: {}, configSyncListeners: [],
 } }));
-jest.mock("../src/requests/background-request-proxy", () => ({ callAPI: jest.fn() }));
 jest.mock("../src/utils/browserApi", () => ({ chromeP: { alarms: { create: jest.fn() } } }));
 import { chromeP } from "../src/utils/browserApi";
 
-const release = { channel: "stable", version: "0.19.0", releaseUrl: "https://github.com/BilibiliSponsorBlock/plugin/releases/tag/0.19.0", publishedAt: "2026-12-05T00:00:00Z" };
-const api = jest.mocked(callAPI);
+const release = {
+    channel: "stable",
+    version: "0.19.0",
+    releaseUrl: "https://github.com/HSSkyBoy/BiliFlashDrop/releases/tag/0.19.0",
+    publishedAt: "2026-12-05T00:00:00Z",
+};
+const githubReleasePayload = {
+    tag_name: "v0.19.5",
+    html_url: "https://github.com/HSSkyBoy/BiliFlashDrop/releases/tag/v0.19.5",
+    published_at: "2026-12-07T15:37:00Z",
+    draft: false,
+    prerelease: false,
+};
 const day = 24 * 60 * 60 * 1000;
+let fetchMock: jest.Mock<Promise<Response>, [RequestInfo | URL, RequestInit?]>;
+
+function jsonResponse(status: number, body: unknown): Response {
+    const text = typeof body === "string" ? body : JSON.stringify(body);
+    return new Response(text, {
+        status,
+        headers: { "Content-Type": "application/json" },
+    });
+}
 
 beforeEach(() => {
     jest.clearAllMocks();
@@ -22,7 +49,8 @@ beforeEach(() => {
     Config.config.extensionUpdateFrequency = "daily";
     Config.local.extensionUpdate = { lastCheck: 0, status: "never", release: null };
     Config.configSyncListeners = [];
-    api.mockResolvedValue({ ok: true, status: 200, responseText: JSON.stringify(release) });
+    fetchMock = jest.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => jsonResponse(200, release));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
 });
 afterEach(() => jest.useRealTimers());
 
@@ -44,18 +72,18 @@ it.each(["daily", "weekly", "monthly"] as const)("throttles %s by its persisted 
     expect(Config.local.extensionUpdate.status).toBe("success");
     jest.advanceTimersByTime(interval - 1);
     await checkExtensionUpdate();
-    expect(api).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     jest.advanceTimersByTime(1);
     await checkExtensionUpdate();
-    expect(api).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     await checkExtensionUpdate(true);
-    expect(api).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(chromeP.alarms.create).toHaveBeenLastCalledWith(EXTENSION_UPDATE_ALARM, {
         when: Date.now() + interval, periodInMinutes: interval / 60_000,
     });
 });
 
-it("accepts only the contracted version, channel, date and exact release URLs", () => {
+it("accepts only the contracted version, channel, date and BiliFlashDrop release URLs", () => {
     expect(parseExtensionRelease(release)).toEqual(release);
     expect(parseExtensionRelease({ ...release, releaseUrl: release.releaseUrl.replace("tag/", "tag/v"), secret: "discard" }))
         .toEqual({ ...release, releaseUrl: release.releaseUrl.replace("tag/", "tag/v") });
@@ -63,7 +91,8 @@ it("accepts only the contracted version, channel, date and exact release URLs", 
         { channel: "beta" }, { version: "01.19.0" }, { version: "65536" }, { publishedAt: "tomorrow" },
         { releaseUrl: release.releaseUrl + "?download=1" }, { releaseUrl: release.releaseUrl + "#assets" },
         { releaseUrl: release.releaseUrl + "\n" }, { releaseUrl: " " + release.releaseUrl },
-        { version: "1.2\n", releaseUrl: "https://github.com/BilibiliSponsorBlock/plugin/releases/tag/1.2\n" },
+        { version: "1.2\n", releaseUrl: "https://github.com/HSSkyBoy/BiliFlashDrop/releases/tag/1.2\n" },
+        { releaseUrl: "https://github.com/BilibiliSponsorBlock/plugin/releases/tag/0.19.0" },
         { releaseUrl: release.releaseUrl.replace("https://", "http://") },
         { releaseUrl: release.releaseUrl.replace("github.com", "github.com.evil.test") },
         { releaseUrl: release.releaseUrl.replace("github.com", "user@github.com") },
@@ -71,37 +100,65 @@ it("accepts only the contracted version, channel, date and exact release URLs", 
     ]) expect(parseExtensionRelease({ ...release, ...patch })).toBeNull();
 });
 
+it("parses GitHub Releases API payloads and rejects drafts or prereleases", () => {
+    expect(parseGitHubLatestRelease(githubReleasePayload)).toEqual({
+        channel: "stable",
+        version: "0.19.5",
+        releaseUrl: githubReleasePayload.html_url,
+        publishedAt: githubReleasePayload.published_at,
+    });
+    expect(parseGitHubLatestRelease({ ...githubReleasePayload, draft: true })).toBeNull();
+    expect(parseGitHubLatestRelease({ ...githubReleasePayload, prerelease: true })).toBeNull();
+    expect(parseGitHubLatestRelease({
+        ...githubReleasePayload,
+        html_url: "https://github.com/BilibiliSponsorBlock/plugin/releases/tag/v0.19.5",
+    })).toBeNull();
+});
+
 it("deduplicates automatic and manual requests while persisting the attempt before fetch", async () => {
-    let resolve: (value: Awaited<ReturnType<typeof callAPI>>) => void;
-    api.mockImplementation(() => new Promise(done => { resolve = done; }));
+    let resolve: (value: Response) => void;
+    fetchMock.mockImplementation(() => new Promise(done => { resolve = done; }));
     const first = checkExtensionUpdate();
     const second = checkExtensionUpdate(true);
     await Promise.resolve();
-    expect(api).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(Config.local.extensionUpdate).toMatchObject({ lastCheck: Date.now(), status: "checking" });
-    resolve!({ ok: true, status: 200, responseText: JSON.stringify(release) });
+    resolve!(jsonResponse(200, release));
     expect(await first).toEqual(await second);
 });
 
 it.each([
     [404, "", "unpublished"], [500, "", "failed"], [200, "{}", "failed"], [200, "not json", "failed"],
-])("preserves validated cache on HTTP %s without reporting up to date", async (status, body, expected) => {
+])("preserves validated cache on HTTP %s across endpoints without reporting up to date", async (status, body, expected) => {
     await checkExtensionUpdate();
-    api.mockResolvedValue({ ok: status === 200, status, responseText: body });
+    fetchMock.mockImplementation(async () => jsonResponse(status, body));
     const state = await checkExtensionUpdate(true);
     expect(state.status).toBe(expected);
     expect(state.release).toEqual(release);
     expect(updateStatusMessage(state, "0.19.0")).not.toBe("extensionUpdateCurrent");
     expect(availableExtensionRelease(state, "0.18.0")).toEqual(release);
     await checkExtensionUpdate();
-    expect(api).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
 });
 
-it("retains the newest validated release when a lagging mirror returns an older version", async () => {
+it("falls back to GitHub Releases API when nkbe.top fails and avoids calling GitHub when nkbe.top succeeds", async () => {
     await checkExtensionUpdate();
-    api.mockResolvedValue({ ok: true, status: 200, responseText: JSON.stringify({
-        ...release, version: "0.9.0", releaseUrl: "https://github.com/BilibiliSponsorBlock/plugin/releases/tag/0.9.0",
-    }) });
+    expect(fetchMock.mock.calls.map(call => call[0])).toEqual([EXTENSION_UPDATE_ENDPOINTS[0]]);
+
+    fetchMock
+        .mockRejectedValueOnce(new Error("proxy down"))
+        .mockResolvedValueOnce(jsonResponse(200, githubReleasePayload));
+    const fallbackResult = await checkExtensionUpdate(true);
+    expect(fallbackResult.status).toBe("success");
+    expect(fallbackResult.release?.version).toBe("0.19.5");
+    expect(fetchMock.mock.calls.slice(1).map(call => call[0])).toEqual([...EXTENSION_UPDATE_ENDPOINTS]);
+});
+
+it("retains the newest validated release when a lagging cache returns an older version", async () => {
+    await checkExtensionUpdate();
+    fetchMock.mockResolvedValue(jsonResponse(200, {
+        ...release, version: "0.9.0", releaseUrl: "https://github.com/HSSkyBoy/BiliFlashDrop/releases/tag/0.9.0",
+    }));
     const result = await checkExtensionUpdate(true);
     expect(result.status).toBe("success");
     expect(result.release).toEqual(release);
@@ -111,7 +168,7 @@ it("retains the newest validated release when a lagging mirror returns an older 
 
 it("handles transport errors and revalidates persisted data before using the cache", async () => {
     Config.local.extensionUpdate = { lastCheck: 0, status: "success", release: { ...release, channel: "stable", releaseUrl: "javascript:alert(1)" } };
-    api.mockRejectedValue(new Error("offline"));
+    fetchMock.mockRejectedValue(new Error("offline"));
     const result = await checkExtensionUpdate();
     expect(result).toMatchObject({ status: "failed", release: null });
     expect(availableExtensionRelease(result, "0.18.0")).toBeNull();
@@ -126,17 +183,17 @@ it("removes old update notices after installing the same or newer version", asyn
     expect(updateStatusMessage(state, "0.19.0")).toBe("extensionUpdateCurrent");
 });
 
-it("requests only HTTPS GET metadata with bounded responses, validation and failover", async () => {
+it("requests nkbe.top update endpoint with GET and no-store cache", async () => {
     await checkExtensionUpdate();
-    expect(api).toHaveBeenCalledWith("GET", "/api/update", { channel: "stable" }, false, {}, expect.objectContaining({
-        httpsOnly: true, retry: true, maxResponseBytes: 8192, timeoutMs: 5000,
-        recordFailure: false, switchOnRetrySuccess: false,
-    }));
-    const validate = api.mock.calls[0][5]!.validateResponse!;
-    expect(validate({ ok: true, status: 200, responseText: JSON.stringify(release) })).toBe(true);
-    expect(validate({ ok: true, status: 200, responseText: "{}" })).toBe(false);
-    expect(validate({ ok: false, status: 404, responseText: "" })).toBe(true);
-    expect(validate({ ok: false, status: 500, responseText: "" })).toBe(false);
+    expect(fetchMock).toHaveBeenCalledWith(
+        EXTENSION_UPDATE_ENDPOINTS[0],
+        expect.objectContaining({
+            method: "GET",
+            cache: "no-store",
+            headers: { Accept: "application/json" },
+            signal: expect.any(AbortSignal),
+        })
+    );
 });
 
 it("recreates alarms on startup, recovers interrupted checks and reschedules preference changes", async () => {
@@ -152,22 +209,22 @@ it("recreates alarms on startup, recovers interrupted checks and reschedules pre
     // Flush the asynchronous ready/check chain without advancing the wall clock.
     for (let i = 0; i < 10; i++) await Promise.resolve();
     expect(Config.local.extensionUpdate.status).toBe("failed");
-    expect(api).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(chromeP.alarms.create).toHaveBeenLastCalledWith(EXTENSION_UPDATE_ALARM, {
         when: Date.now() + 5 * day, periodInMinutes: 7 * day / 60_000,
     });
     Config.config.extensionUpdateFrequency = "daily";
     Config.configSyncListeners[0]({ extensionUpdateFrequency: { newValue: "daily" } });
     for (let i = 0; i < 10; i++) await Promise.resolve();
-    expect(api).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     startupListener.mock.calls[0][0]();
     alarmListener.mock.calls[0][0]({ name: "unrelated" });
     for (let i = 0; i < 10; i++) await Promise.resolve();
-    expect(api).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     jest.advanceTimersByTime(day);
     alarmListener.mock.calls[0][0]({ name: EXTENSION_UPDATE_ALARM });
     for (let i = 0; i < 10; i++) await Promise.resolve();
-    expect(api).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
 });
 
 it("uses a safe default frequency and recovers from future timestamps", async () => {
@@ -178,5 +235,5 @@ it("uses a safe default frequency and recovers from future timestamps", async ()
         when: Date.now() + day, periodInMinutes: day / 60_000,
     });
     await checkExtensionUpdate();
-    expect(api).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
 });

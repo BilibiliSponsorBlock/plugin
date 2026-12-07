@@ -1,9 +1,21 @@
 import Config from "../../config";
-import { ExtensionUpdateState, compareVersions, parseExtensionRelease, readUpdateState, updateInterval } from "../../config/extensionUpdate";
+import {
+    EXTENSION_UPDATE_ENDPOINTS,
+    ExtensionRelease,
+    ExtensionUpdateState,
+    compareVersions,
+    parseExtensionRelease,
+    parseGitHubLatestRelease,
+    readUpdateState,
+    updateInterval,
+} from "../../config/extensionUpdate";
 import { chromeP } from "../../utils/browserApi";
-import { callAPI } from "../background-request-proxy";
+import { readResponseText } from "../readResponseText";
 
 export const EXTENSION_UPDATE_ALARM = "bsb-extension-update";
+const UPDATE_REQUEST_TIMEOUT_MS = 5000;
+const PROXY_MAX_BYTES = 8 * 1024;
+const GITHUB_MAX_BYTES = 64 * 1024;
 let inFlight: Promise<ExtensionUpdateState> | null = null;
 
 /** A repeating alarm survives idle background suspension; startup recreates it if the browser removed it. */
@@ -16,33 +28,66 @@ export function scheduleExtensionUpdate(): void {
     });
 }
 
-async function fetchExtensionUpdate(state: ExtensionUpdateState): Promise<ExtensionUpdateState> {
-    let result: ExtensionUpdateState = { ...state, status: "failed" };
+async function queryUpdateEndpoint(
+    url: string,
+    isGitHub: boolean
+): Promise<{ kind: "release"; release: ExtensionRelease } | { kind: "unpublished" } | { kind: "failed" }> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), UPDATE_REQUEST_TIMEOUT_MS);
     try {
-        const response = await callAPI("GET", "/api/update", { channel: "stable" }, false, {}, {
-            httpsOnly: true, retry: true, recordFailure: false, switchOnRetrySuccess: false,
-            timeoutMs: 5000, maxResponseBytes: 8 * 1024,
-            validateResponse: response => {
-                if (response.status === 404) return true;
-                if (response.status !== 200 || !response.ok) return false;
-                try { return Boolean(parseExtensionRelease(JSON.parse(response.responseText))); }
-                catch { return false; }
+        const response = await fetch(url, {
+            method: "GET",
+            cache: "no-store",
+            headers: {
+                Accept: isGitHub ? "application/vnd.github+json" : "application/json",
             },
+            signal: controller.signal,
         });
         if (response.status === 404) {
-            result.status = "unpublished";
-        } else if (response.status === 200 && response.ok) {
-            const release = parseExtensionRelease(JSON.parse(response.responseText));
-            if (release) {
-                // Mirrors can lag behind a previously checked node. Never downgrade a known release.
-                const latest = state.release && compareVersions(release.version, state.release.version) === -1
-                    ? state.release : release;
-                result = { ...state, status: "success", release: latest };
-            }
+            return { kind: "unpublished" };
         }
+        if (response.status !== 200 || !response.ok) {
+            return { kind: "failed" };
+        }
+        const text = await readResponseText(response, isGitHub ? GITHUB_MAX_BYTES : PROXY_MAX_BYTES);
+        const parsedJson: unknown = JSON.parse(text);
+        const release = isGitHub
+            ? parseGitHubLatestRelease(parsedJson)
+            : parseExtensionRelease(parsedJson);
+        return release ? { kind: "release", release } : { kind: "failed" };
     } catch {
-        // Retain only validated cache, and keep failures distinct from successful checks.
+        return { kind: "failed" };
+    } finally {
+        clearTimeout(timer);
     }
+}
+
+async function fetchExtensionUpdate(state: ExtensionUpdateState): Promise<ExtensionUpdateState> {
+    let result: ExtensionUpdateState = { ...state, status: "failed" };
+    let allUnpublished = true;
+
+    for (const url of EXTENSION_UPDATE_ENDPOINTS) {
+        const isGitHub = url.startsWith("https://api.github.com/");
+        const outcome = await queryUpdateEndpoint(url, isGitHub);
+        if (outcome.kind === "release") {
+            // Mirrors or caches can lag behind a previously checked release. Never downgrade a known release.
+            const latest =
+                state.release && compareVersions(outcome.release.version, state.release.version) === -1
+                    ? state.release
+                    : outcome.release;
+            result = { ...state, status: "success", release: latest };
+            allUnpublished = false;
+            break;
+        }
+        if (outcome.kind !== "unpublished") {
+            allUnpublished = false;
+        }
+    }
+
+    if (result.status !== "success" && allUnpublished) {
+        result = { ...state, status: "unpublished" };
+    }
+
     Config.local.extensionUpdate = result;
     return result;
 }
