@@ -779,6 +779,12 @@
     "serverImportFetchRecommended": {
         "message": "擷取 nkbe.top 推薦節點"
     },
+    "serverSpeedtestAction": {
+        "message": "節點測速"
+    },
+    "serverPromotePrimary": {
+        "message": "設為主站"
+    },
     "serverImportApply": {
         "message": "授權並套用"
     },

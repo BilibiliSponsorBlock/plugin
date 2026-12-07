@@ -85,6 +85,33 @@ export function applyImportedServers(
     });
 }
 
+export function promoteMirrorToPrimary(address: string): void {
+    const normalizedTarget = normalizeServerAddress(address);
+    if (!normalizedTarget) return;
+
+    const effective = getEffectiveServers();
+    const currentPrimary = normalizeServerAddress(effective.primary);
+    if (currentPrimary === normalizedTarget) return;
+
+    const remainingMirrors = [
+        ...(currentPrimary ? [currentPrimary] : []),
+        ...effective.mirrors.map(normalizeServerAddress),
+    ].filter((item) => item && item !== normalizedTarget);
+
+    const preferences = Config.config.serverPreferences;
+    const official = getOfficialServers();
+    const isOfficial = official.nodes.some(
+        (node) => normalizeServerAddress(node.address) === normalizedTarget
+    );
+
+    Config.config.serverPreferences = normalizeServerPreferences({
+        ...preferences,
+        primary: normalizedTarget,
+        followOfficial: isOfficial && preferences.followOfficial,
+        added: [...new Set(remainingMirrors)],
+    });
+}
+
 export function resetServerList(): void {
     Config.config.serverPreferences = {
         ...Config.config.serverPreferences, followOfficial: true, excludedIds: [], added: [],

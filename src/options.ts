@@ -9,8 +9,8 @@ import {
 } from "./config/serverConfig";
 
 import {
-    getEffectiveServers, getOfficialServers, getServerMetadata, setPrimaryServer, addServer as addConfiguredServer,
-    removeServer, resetServerList, applyImportedServers,
+    getEffectiveServers, getOfficialServers, getServerMetadata, promoteMirrorToPrimary,
+    setPrimaryServer, addServer as addConfiguredServer, removeServer, resetServerList, applyImportedServers,
 } from "./config/serverPreferences";
 import {
     COMMUNITY_SERVER_CONFIG_URL,
@@ -843,7 +843,20 @@ function setupServerList(element: HTMLElement): void {
         const address = row?.dataset.serverAddress;
         if (!button || !address) return;
 
-        if (button.dataset.serverAction === "check") {
+        if (button.dataset.serverAction === "promote") {
+            void (async () => {
+                if (!(await requestServerPermissions([address]))) return;
+                promoteMirrorToPrimary(address);
+                const primaryInput = document.querySelector<HTMLInputElement>("#primaryServerRow .server-address-input");
+                const saveButton = document.querySelector<HTMLButtonElement>("#primaryServerRow .text-change-set");
+                if (primaryInput) {
+                    primaryInput.value = address;
+                    primaryInput.dataset.resolvedAddress = address;
+                    if (saveButton) updatePrimaryServerSaveButton(primaryInput, saveButton);
+                }
+                setTimeout(() => probeServerNode(address), 100);
+            })();
+        } else if (button.dataset.serverAction === "check") {
             void probeServerNode(address, button);
         } else if (button.dataset.serverAction === "remove") {
             removeServer(address);
@@ -870,7 +883,6 @@ function setupServerList(element: HTMLElement): void {
     });
 
     setupServerImport();
-    setupCommunityServerPreset();
     refreshServerStatus();
 }
 
@@ -1081,6 +1093,18 @@ async function applyServerImport(parsed: ParsedServerImport, onApplied?: () => v
         if (saveButton) updatePrimaryServerSaveButton(primaryInput, saveButton);
     }
 
+    if (parsed.mirrors.length > 0) {
+        const toggleButton = document.getElementById("serverMirrorToggle");
+        const mirrorContent = document.getElementById("serverMirrorContent");
+        const toggleCaret = toggleButton?.querySelector<HTMLElement>(".server-mirror-caret");
+        if (toggleButton && mirrorContent && mirrorContent.hidden) {
+            toggleButton.setAttribute("aria-expanded", "true");
+            toggleButton.setAttribute("aria-label", chrome.i18n.getMessage("collapseMirrorServers"));
+            if (toggleCaret) toggleCaret.textContent = "▼";
+            mirrorContent.hidden = false;
+        }
+    }
+
     showMessage(chrome.i18n.getMessage("serverImportSuccess"), "success");
     setTimeout(() => probeServerNode(parsed.primary), 100);
 }
@@ -1160,39 +1184,6 @@ function setupServerImport(): void {
                 input.value = "";
                 clearPreview();
             });
-        }
-    });
-    cancelButton.addEventListener("click", clearPreview);
-}
-
-function setupCommunityServerPreset(): void {
-    const fetchButton = document.getElementById("fetchCommunityServerButton") as HTMLButtonElement | null;
-    const preview = document.getElementById("communityServerPreview");
-    const previewList = document.getElementById("communityServerPreviewList");
-    const applyButton = document.getElementById("communityServerApplyButton") as HTMLButtonElement | null;
-    const cancelButton = document.getElementById("communityServerCancelButton") as HTMLButtonElement | null;
-    if (!fetchButton || !preview || !previewList || !applyButton || !cancelButton) return;
-
-    let getPendingImport: (() => ParsedServerImport | null) | null = null;
-
-    const clearPreview = (): void => {
-        getPendingImport = null;
-        applyButton.disabled = false;
-        preview.hidden = true;
-        previewList.replaceChildren();
-    };
-
-    fetchButton.addEventListener("click", async () => {
-        const parsed = await fetchRemoteServerConfig(COMMUNITY_SERVER_CONFIG_URL, fetchButton);
-        if (!parsed) return;
-        getPendingImport = renderServerImportPreview(previewList, parsed, applyButton, "communityServerPrimary");
-        preview.hidden = false;
-    });
-
-    applyButton.addEventListener("click", () => {
-        const selectedImport = getPendingImport?.();
-        if (selectedImport) {
-            void applyServerImport(selectedImport, clearPreview);
         }
     });
     cancelButton.addEventListener("click", clearPreview);
@@ -1392,6 +1383,7 @@ function renderServerStatus(status: ServerRouterStatus): void {
         const actions = document.createElement("div");
         actions.className = "server-node-actions";
         actions.append(
+            createServerNodeAction("serverPromotePrimary", "promote"),
             createServerNodeAction("checkServerStatus", "check"),
             createServerNodeAction("removeServer", "remove")
         );

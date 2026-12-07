@@ -804,7 +804,7 @@ div[data-type="keybind-change"] .optionLabel {
 
 .server-primary-row {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) 120px 210px;
+	grid-template-columns: minmax(0, 1fr) 120px 240px;
 	gap: 10px;
 	align-items: center;
 }
@@ -941,7 +941,14 @@ div[data-type="keybind-change"] .optionLabel {
 	cursor: pointer;
 	font: inherit;
 	font-size: 13px;
+	white-space: nowrap;
 	transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.server-speedtest-link {
+	display: inline-flex;
+	align-items: center;
+	text-decoration: none;
 }
 
 .server-node-action:hover:not(:disabled) {
@@ -963,7 +970,7 @@ div[data-type="keybind-change"] .optionLabel {
 
 .server-mirror-heading {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) 120px 210px;
+	grid-template-columns: minmax(0, 1fr) 120px 240px;
 	align-items: center;
 	gap: 10px;
 	min-height: 38px;
@@ -998,7 +1005,7 @@ div[data-type="keybind-change"] .optionLabel {
 
 .server-node-row {
 	display: grid;
-	grid-template-columns: minmax(200px, 1fr) 120px 210px;
+	grid-template-columns: minmax(200px, 1fr) 120px 240px;
 	gap: 10px;
 	align-items: center;
 	min-height: 52px;
@@ -1192,19 +1199,6 @@ div[data-type="keybind-change"] .optionLabel {
 	display: flex;
 	gap: 8px;
 	align-items: center;
-}
-
-#communityServerPreset {
-	margin-top: 16px;
-	padding: 18px 20px;
-	background-color: var(--surface);
-	border: 1px solid var(--border-color);
-	border-radius: 14px;
-	box-shadow: var(--panel-shadow);
-}
-#communityServerPreset h2 {
-	font-size: 15px;
-	margin: 0;
 }
 
 @media only screen and (max-width: 800px) {

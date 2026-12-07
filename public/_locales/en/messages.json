@@ -779,6 +779,12 @@
     "serverImportFetchRecommended": {
         "message": "Fetch nkbe.top Preset"
     },
+    "serverSpeedtestAction": {
+        "message": "Speed Test"
+    },
+    "serverPromotePrimary": {
+        "message": "Make Primary"
+    },
     "serverImportApply": {
         "message": "Authorize & Apply"
     },

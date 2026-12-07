@@ -3,7 +3,7 @@ import Config from "../src/config";
 import { builtinServers, getServerKind, isOfficialServers, migrateServerPreferences, resolveServers } from "../src/config/officialServers";
 import {
     addServer, applyImportedServers, getEffectiveServers, getOfficialServers,
-    removeServer, resetServerList, setPrimaryServer,
+    promoteMirrorToPrimary, removeServer, resetServerList, setPrimaryServer,
 } from "../src/config/serverPreferences";
 
 jest.mock("../src/config", () => ({
@@ -161,6 +161,20 @@ test("applyImportedServers sets normalized primary and deduplicated mirrors", ()
     expect(getEffectiveServers()).toEqual({
         primary: "https://primary.example",
         mirrors: ["https://mirror1.example", "https://mirror2.example"],
+    });
+});
+
+test("promoteMirrorToPrimary swaps mirror to primary and retains previous primary as mirror", () => {
+    applyImportedServers("https://primary.example", [
+        "https://mirror1.example",
+        "https://mirror2.example",
+    ]);
+
+    promoteMirrorToPrimary("https://mirror2.example/");
+
+    expect(getEffectiveServers()).toEqual({
+        primary: "https://mirror2.example",
+        mirrors: ["https://primary.example", "https://mirror1.example"],
     });
 });
 
