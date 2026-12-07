@@ -820,6 +820,26 @@
     "serverNodeFallback": {
         "message": "Mirror"
     },
+    "serverModeReadWrite": {
+        "message": "Read-Write"
+    },
+    "serverModeUpstreamFirst": {
+        "message": "Upstream-First"
+    },
+    "serverModeReadOnly": {
+        "message": "Read-Only"
+    },
+    "serverReferenceLatency": {
+        "message": "Ref. ~$MS$ms",
+        "placeholders": {
+            "MS": {
+                "content": "$1"
+            }
+        }
+    },
+    "serverImportSelectPrimary": {
+        "message": "Primary"
+    },
     "serverNodeAvailable": {
         "message": "Available"
     },

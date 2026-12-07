@@ -9,7 +9,7 @@ import {
 } from "./config/serverConfig";
 
 import {
-    getEffectiveServers, getOfficialServers, setPrimaryServer, addServer as addConfiguredServer,
+    getEffectiveServers, getOfficialServers, getServerMetadata, setPrimaryServer, addServer as addConfiguredServer,
     removeServer, resetServerList, applyImportedServers,
 } from "./config/serverPreferences";
 import {
@@ -17,6 +17,8 @@ import {
     isServerConfigUrl,
     parseServerImportText,
     ParsedServerImport,
+    ServerNodeMetadata,
+    ServerNodeMode,
     SERVER_IMPORT_MAX_BYTES,
     SERVER_IMPORT_TIMEOUT_MS,
 } from "./config/serverImport";
@@ -872,24 +874,163 @@ function setupServerList(element: HTMLElement): void {
     refreshServerStatus();
 }
 
-function renderServerImportPreview(previewList: HTMLElement, parsed: ParsedServerImport): void {
+const SERVER_MODE_MESSAGE: Record<Exclude<ServerNodeMode, "">, string> = {
+    "read-write": "serverModeReadWrite",
+    "upstream-first": "serverModeUpstreamFirst",
+    "read-only": "serverModeReadOnly",
+};
+
+function appendServerMetadataBadges(container: HTMLElement, meta?: ServerNodeMetadata): void {
+    if (!meta) return;
+
+    if (meta.region) {
+        const badge = document.createElement("span");
+        badge.className = "server-node-badge";
+        badge.textContent = meta.region;
+        container.append(badge);
+    }
+
+    if (meta.mode) {
+        const badge = document.createElement("span");
+        badge.className = `server-node-badge${meta.mode === "read-only" ? " readonly" : ""}`;
+        badge.textContent = chrome.i18n.getMessage(SERVER_MODE_MESSAGE[meta.mode]);
+        container.append(badge);
+    }
+
+    if (meta.providerName) {
+        const badge = document.createElement("span");
+        badge.className = "server-node-badge";
+        badge.textContent = meta.providerName;
+        container.append(badge);
+    }
+
+    if (meta.referenceLatency) {
+        const badge = document.createElement("span");
+        badge.className = "server-node-badge latency";
+        badge.textContent = chrome.i18n.getMessage("serverReferenceLatency", [
+            String(meta.referenceLatency.approxLatencyMs),
+        ]);
+        const details = [meta.referenceLatency.checkedAt, meta.referenceLatency.measuredFrom].filter(Boolean);
+        if (details.length > 0) badge.title = details.join(" · ");
+        container.append(badge);
+    }
+}
+
+function renderServerImportPreview(
+    previewList: HTMLElement,
+    parsed: ParsedServerImport,
+    applyButton: HTMLButtonElement,
+    radioGroupName: string
+): () => ParsedServerImport | null {
     previewList.replaceChildren();
 
+    const addresses = [parsed.primary, ...parsed.mirrors];
+    const selected = new Set<string>(addresses);
+    let chosenPrimary = parsed.primary;
+
     const summary = document.createElement("div");
-    summary.textContent = chrome.i18n.getMessage("serverImportPreviewSummary", [
-        String(1 + parsed.mirrors.length),
-    ]);
+    const updateSummary = (): void => {
+        summary.textContent = chrome.i18n.getMessage("serverImportPreviewSummary", [String(selected.size)]);
+        applyButton.disabled = selected.size === 0;
+    };
     previewList.append(summary);
 
-    const primaryLine = document.createElement("div");
-    primaryLine.textContent = `${chrome.i18n.getMessage("serverNodePreferred")}: ${parsed.primary}`;
-    previewList.append(primaryLine);
+    const rows = new Map<string, { row: HTMLElement; radio: HTMLInputElement }>();
 
-    for (const mirror of parsed.mirrors) {
-        const mirrorLine = document.createElement("div");
-        mirrorLine.textContent = `${chrome.i18n.getMessage("serverNodeFallback")}: ${mirror}`;
-        previewList.append(mirrorLine);
+    const syncSelectionUI = (): void => {
+        if (!selected.has(chosenPrimary)) {
+            chosenPrimary = addresses.find((address) => selected.has(address)) ?? "";
+        }
+        for (const [address, { row, radio }] of rows) {
+            const isChecked = selected.has(address);
+            row.classList.toggle("unchecked", !isChecked);
+            radio.disabled = !isChecked;
+            radio.checked = isChecked && address === chosenPrimary;
+        }
+        updateSummary();
+    };
+
+    for (const address of addresses) {
+        const row = document.createElement("div");
+        row.className = "server-import-preview-item";
+
+        const checkLabel = document.createElement("label");
+        checkLabel.className = "server-import-preview-check";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = true;
+        checkbox.addEventListener("change", () => {
+            if (checkbox.checked) {
+                selected.add(address);
+            } else {
+                selected.delete(address);
+            }
+            syncSelectionUI();
+        });
+
+        const body = document.createElement("div");
+        body.className = "server-import-preview-body";
+
+        const urlLine = document.createElement("span");
+        urlLine.textContent = address;
+        body.append(urlLine);
+
+        const meta = parsed.metadata?.[address];
+        const metaRow = document.createElement("div");
+        metaRow.className = "server-node-meta";
+
+        const roleBadge = document.createElement("span");
+        roleBadge.className = "server-node-badge";
+        const isCatalogPrimary = meta?.role ? meta.role === "primary" : address === parsed.primary;
+        roleBadge.textContent = chrome.i18n.getMessage(
+            isCatalogPrimary ? "serverNodePreferred" : "serverNodeFallback"
+        );
+        metaRow.append(roleBadge);
+        appendServerMetadataBadges(metaRow, meta);
+        body.append(metaRow);
+
+        checkLabel.append(checkbox, body);
+
+        const primaryLabel = document.createElement("label");
+        primaryLabel.className = "server-import-preview-primary";
+        const radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = radioGroupName;
+        radio.checked = address === chosenPrimary;
+        radio.addEventListener("change", () => {
+            if (radio.checked) {
+                chosenPrimary = address;
+                syncSelectionUI();
+            }
+        });
+        const radioText = document.createElement("span");
+        radioText.textContent = chrome.i18n.getMessage("serverImportSelectPrimary");
+        primaryLabel.append(radio, radioText);
+
+        row.append(checkLabel, primaryLabel);
+        previewList.append(row);
+        rows.set(address, { row, radio });
     }
+
+    syncSelectionUI();
+
+    return () => {
+        if (selected.size === 0 || !chosenPrimary) return null;
+        const selectedMirrors = addresses.filter((address) => selected.has(address) && address !== chosenPrimary);
+        let filteredMetadata: Record<string, ServerNodeMetadata> | undefined;
+        if (parsed.metadata) {
+            filteredMetadata = {};
+            for (const address of [chosenPrimary, ...selectedMirrors]) {
+                if (parsed.metadata[address]) filteredMetadata[address] = parsed.metadata[address];
+            }
+        }
+        return {
+            primary: chosenPrimary,
+            mirrors: selectedMirrors,
+            ...(filteredMetadata ? { metadata: filteredMetadata } : {}),
+        };
+    };
 }
 
 async function fetchRemoteServerConfig(
@@ -929,7 +1070,7 @@ async function applyServerImport(parsed: ParsedServerImport, onApplied?: () => v
     const granted = await requestServerPermissions([parsed.primary, ...parsed.mirrors]);
     if (!granted) return;
 
-    applyImportedServers(parsed.primary, parsed.mirrors);
+    applyImportedServers(parsed.primary, parsed.mirrors, parsed.metadata);
     onApplied?.();
 
     const primaryInput = document.querySelector<HTMLInputElement>("#primaryServerRow .server-address-input");
@@ -953,10 +1094,11 @@ function setupServerImport(): void {
     const cancelButton = document.getElementById("serverImportCancelButton") as HTMLButtonElement | null;
     if (!input || !importButton || !preview || !previewList || !applyButton || !cancelButton) return;
 
-    let pendingImport: ParsedServerImport | null = null;
+    let getPendingImport: (() => ParsedServerImport | null) | null = null;
 
     const clearPreview = (): void => {
-        pendingImport = null;
+        getPendingImport = null;
+        applyButton.disabled = false;
         preview.hidden = true;
         previewList.replaceChildren();
     };
@@ -972,8 +1114,7 @@ function setupServerImport(): void {
         if (configUrl) {
             const parsed = await fetchRemoteServerConfig(configUrl, importButton);
             if (!parsed) return;
-            pendingImport = parsed;
-            renderServerImportPreview(previewList, parsed);
+            getPendingImport = renderServerImportPreview(previewList, parsed, applyButton, "serverImportPrimary");
             preview.hidden = false;
             return;
         }
@@ -997,8 +1138,9 @@ function setupServerImport(): void {
         if (event.key === "Enter") void handleImport();
     });
     applyButton.addEventListener("click", () => {
-        if (pendingImport) {
-            void applyServerImport(pendingImport, () => {
+        const selectedImport = getPendingImport?.();
+        if (selectedImport) {
+            void applyServerImport(selectedImport, () => {
                 input.value = "";
                 clearPreview();
             });
@@ -1015,10 +1157,11 @@ function setupCommunityServerPreset(): void {
     const cancelButton = document.getElementById("communityServerCancelButton") as HTMLButtonElement | null;
     if (!fetchButton || !preview || !previewList || !applyButton || !cancelButton) return;
 
-    let pendingImport: ParsedServerImport | null = null;
+    let getPendingImport: (() => ParsedServerImport | null) | null = null;
 
     const clearPreview = (): void => {
-        pendingImport = null;
+        getPendingImport = null;
+        applyButton.disabled = false;
         preview.hidden = true;
         previewList.replaceChildren();
     };
@@ -1026,14 +1169,14 @@ function setupCommunityServerPreset(): void {
     fetchButton.addEventListener("click", async () => {
         const parsed = await fetchRemoteServerConfig(COMMUNITY_SERVER_CONFIG_URL, fetchButton);
         if (!parsed) return;
-        pendingImport = parsed;
-        renderServerImportPreview(previewList, parsed);
+        getPendingImport = renderServerImportPreview(previewList, parsed, applyButton, "communityServerPrimary");
         preview.hidden = false;
     });
 
     applyButton.addEventListener("click", () => {
-        if (pendingImport) {
-            void applyServerImport(pendingImport, clearPreview);
+        const selectedImport = getPendingImport?.();
+        if (selectedImport) {
+            void applyServerImport(selectedImport, clearPreview);
         }
     });
     cancelButton.addEventListener("click", clearPreview);
@@ -1131,6 +1274,14 @@ function renderServerStatus(status: ServerRouterStatus): void {
                   : "serverSourceManual"
         );
     }
+    const primaryMeta = document.getElementById("primaryServerMeta");
+    if (primaryMeta) {
+        primaryMeta.replaceChildren();
+        if (primaryAddress) {
+            appendServerMetadataBadges(primaryMeta, getServerMetadata(primaryAddress));
+        }
+        primaryMeta.hidden = primaryMeta.childElementCount === 0;
+    }
     if (primaryInput && primaryInput.dataset.resolvedAddress !== primaryAddress &&
         document.activeElement !== primaryInput &&
         (!primaryInput.dataset.resolvedAddress || primaryInput.value === primaryInput.dataset.resolvedAddress)) {
@@ -1201,6 +1352,7 @@ function renderServerStatus(status: ServerRouterStatus): void {
         source.textContent = chrome.i18n.getMessage(Config.config.serverPreferences.added.includes(node.address)
             ? "serverSourceManual" : "serverSourceOfficial");
         meta.append(source);
+        appendServerMetadataBadges(meta, getServerMetadata(node.address));
 
         copy.append(address, meta);
 

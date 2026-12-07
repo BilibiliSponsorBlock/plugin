@@ -4,6 +4,7 @@ import {
     resolveServers, OfficialServers,
 } from "./officialServers";
 import { normalizeServerAddress } from "./serverConfig";
+import type { ServerNodeMetadata } from "./serverImport";
 
 export function getOfficialServers(): OfficialServers {
     const remote = Config.local?.officialServers;
@@ -48,11 +49,34 @@ export function removeServer(address: string): void {
     });
 }
 
-export function applyImportedServers(primary: string, mirrors: string[]): void {
+export function getServerMetadata(address: string): ServerNodeMetadata | undefined {
+    const normalized = normalizeServerAddress(address);
+    if (!normalized) return undefined;
+    return Config.local?.serverMetadata?.[normalized];
+}
+
+export function mergeServerMetadata(metadata?: Record<string, ServerNodeMetadata>): void {
+    if (!metadata) return;
+    const entries = Object.entries(metadata);
+    if (entries.length === 0) return;
+    const next: Record<string, ServerNodeMetadata> = { ...(Config.local?.serverMetadata ?? {}) };
+    for (const [address, meta] of entries) {
+        const normalized = normalizeServerAddress(address);
+        if (normalized) next[normalized] = meta;
+    }
+    Config.local.serverMetadata = next;
+}
+
+export function applyImportedServers(
+    primary: string,
+    mirrors: string[],
+    metadata?: Record<string, ServerNodeMetadata>
+): void {
     const normalizedPrimary = normalizeServerAddress(primary);
     const uniqueMirrors = [...new Set(mirrors.map(normalizeServerAddress))].filter(
         (address) => address && address !== normalizedPrimary
     );
+    mergeServerMetadata(metadata);
     Config.config.serverPreferences = normalizeServerPreferences({
         ...Config.config.serverPreferences,
         primary: normalizedPrimary,

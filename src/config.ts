@@ -17,6 +17,7 @@ import {
 } from "./types";
 import { Keybind, ProtoConfig, keybindEquals } from "./config/config";
 import { migrateServerPreferences, normalizeServerPreferences, ServerPreferences, OfficialServers } from "./config/officialServers";
+import type { ServerNodeMetadata } from "./config/serverImport";
 import { migrateSkipRulesRollout, SkipRulesRollout, SkipRulesNotice } from "./config/skipRulesRollout";
 import { migrateCategorySelections } from "./config/categoryConfig";
 import { getCategoryList } from "./config/categoryGroups";
@@ -213,6 +214,7 @@ interface SBStorage {
     extensionUpdate: ExtensionUpdateState;
     contributionCalendarNewDismissed: boolean;
     officialServers: OfficialServers | null;
+    serverMetadata: Record<string, ServerNodeMetadata>;
     /* VideoID prefixes to UUID prefixes */
     downvotedSegments: Record<BVID & HashedValue, VideoDownvotes>;
     navigationApiAvailable: boolean;
@@ -733,6 +735,7 @@ const localDefaults = {
     extensionUpdate: { lastCheck: 0, status: "never", release: null } as ExtensionUpdateState,
     contributionCalendarNewDismissed: false,
     officialServers: null,
+    serverMetadata: {} as Record<string, ServerNodeMetadata>,
     downvotedSegments: {},
     navigationApiAvailable: null,
     alreadyInstalled: false,

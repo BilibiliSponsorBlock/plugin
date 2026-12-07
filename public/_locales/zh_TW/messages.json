@@ -820,6 +820,26 @@
     "serverNodeFallback": {
         "message": "鏡像"
     },
+    "serverModeReadWrite": {
+        "message": "可讀寫"
+    },
+    "serverModeUpstreamFirst": {
+        "message": "上游優先"
+    },
+    "serverModeReadOnly": {
+        "message": "僅讀"
+    },
+    "serverReferenceLatency": {
+        "message": "參考延遲 ~$MS$ms",
+        "placeholders": {
+            "MS": {
+                "content": "$1"
+            }
+        }
+    },
+    "serverImportSelectPrimary": {
+        "message": "設為主站"
+    },
     "serverNodeAvailable": {
         "message": "可用"
     },

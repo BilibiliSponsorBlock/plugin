@@ -1131,10 +1131,60 @@ div[data-type="keybind-change"] .optionLabel {
 .server-import-preview-list {
 	display: flex;
 	flex-direction: column;
-	gap: 4px;
+	gap: 6px;
 	font-size: 13px;
 	color: var(--white);
 	word-break: break-all;
+}
+
+.server-import-preview-item {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 6px 8px;
+	border: 1px solid var(--border-color);
+	border-radius: 8px;
+	background: var(--surface);
+}
+
+.server-import-preview-item.unchecked {
+	opacity: 0.55;
+}
+
+.server-import-preview-check {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	flex: 1;
+	min-width: 0;
+	cursor: pointer;
+}
+
+.server-import-preview-body {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+
+.server-import-preview-primary {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	white-space: nowrap;
+	font-size: 12px;
+	color: var(--text-muted, #9aa0a6);
+	cursor: pointer;
+}
+
+.server-node-badge.readonly {
+	border-color: rgba(245, 158, 11, 0.5);
+	color: #f59e0b;
+}
+
+.server-node-badge.latency {
+	border-color: rgba(59, 130, 246, 0.45);
 }
 
 .server-import-preview-actions {

@@ -92,6 +92,81 @@ describe("parseServerImportText", () => {
         });
     });
 
+    test("parses server_list schema v3 and v4 catalogs with metadata and referenceLatency", () => {
+        const parsed = parseServerImportText(
+            JSON.stringify({
+                schemaVersion: 4,
+                updatedAt: "2026-12-07",
+                servers: [
+                    {
+                        owner: "HSSkyBoy",
+                        url: "https://bsb.nkbe.top/",
+                        upstreamUrl: "https://bsb.prts.cc",
+                        role: "mirror",
+                        region: "Global-CDN",
+                        mode: "upstream-first",
+                        provider: { name: "NkBe", url: "https://nkbe.top" },
+                        referenceLatency: {
+                            approxLatencyMs: 42.4,
+                            checkedAt: "2026-12-07",
+                            measuredFrom: "SG",
+                        },
+                    },
+                    {
+                        owner: "BilibiliSponsorBlock",
+                        url: "https://bsb.prts.cc",
+                        upstreamUrl: "",
+                        role: "primary",
+                        region: "",
+                        mode: "read-write",
+                        provider: { name: "Re:BSB", url: "https://t.me/ReBiliSponsorBlock" },
+                    },
+                    {
+                        owner: "ReadOnlyNode",
+                        url: "https://ro.example",
+                        upstreamUrl: "https://bsb.prts.cc",
+                        role: "mirror",
+                        region: "JP",
+                        mode: "read-only",
+                        provider: { name: "", url: "" },
+                    },
+                ],
+            })
+        );
+
+        expect(parsed).toEqual({
+            primary: "https://bsb.prts.cc",
+            mirrors: ["https://bsb.nkbe.top", "https://ro.example"],
+            metadata: {
+                "https://bsb.nkbe.top": {
+                    role: "mirror",
+                    region: "Global-CDN",
+                    mode: "upstream-first",
+                    upstreamUrl: "https://bsb.prts.cc",
+                    providerName: "NkBe",
+                    providerUrl: "https://nkbe.top",
+                    referenceLatency: {
+                        approxLatencyMs: 42,
+                        checkedAt: "2026-12-07",
+                        measuredFrom: "SG",
+                    },
+                },
+                "https://bsb.prts.cc": {
+                    role: "primary",
+                    mode: "read-write",
+                    providerName: "Re:BSB",
+                    providerUrl: "https://t.me/ReBiliSponsorBlock",
+                },
+                "https://ro.example": {
+                    role: "mirror",
+                    region: "JP",
+                    mode: "read-only",
+                    upstreamUrl: "https://bsb.prts.cc",
+                },
+            },
+        });
+    });
+
     test("rejects empty or invalid payloads", () => {
         expect(parseServerImportText("")).toBeNull();
         expect(parseServerImportText("{}")).toBeNull();

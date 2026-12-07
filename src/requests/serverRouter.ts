@@ -6,6 +6,7 @@ import {
     normalizeServerAddress,
     SERVER_ROUTER_CONFIG,
 } from "../config/serverConfig";
+import type { ServerNodeMode } from "../config/serverImport";
 
 interface NodeHealth {
     openUntil: number;
@@ -48,6 +49,7 @@ type RetryMode = "none" | "single" | "all";
 
 interface ServerRouterOptions {
     getServerAddresses: () => string[] | Promise<string[]>;
+    getServerMode?: (address: string) => ServerNodeMode | undefined | Promise<ServerNodeMode | undefined>;
     executeRequest: (
         type: string,
         url: string,
@@ -206,15 +208,20 @@ export class ServerRouter {
         clientOptions: RequestClientOptions = {}
     ): Promise<FetchResponse> {
         const configuredAddresses = await this.getAddresses();
-        const addresses = clientOptions.httpsOnly ? configuredAddresses.filter((address) => {
+        const protocolAddresses = clientOptions.httpsOnly ? configuredAddresses.filter((address) => {
             try { return new URL(address).protocol === "https:"; }
             catch { return false; }
         }) : configuredAddresses;
-        if (addresses.length === 0) return failedResponse();
+        if (protocolAddresses.length === 0) return failedResponse();
+
+        const isWriteRequest = type !== "GET" && type !== "HEAD" && type !== "OPTIONS";
+        const addresses = isWriteRequest
+            ? await this.filterWritableAddresses(protocolAddresses)
+            : protocolAddresses;
 
         const retryRequest = retryMode !== "none";
         const validateHashResponse = isMergeableHashRequest(type, endpoint);
-        const selection = await this.selectRequestNode(addresses, retryRequest);
+        const selection = await this.selectRequestNode(addresses, retryRequest, !isWriteRequest);
         const rawResponse = await this.execute(type, selection.address + endpoint, data, headers, validateHashResponse, clientOptions);
         const validationPassed = this.passesValidation(rawResponse, clientOptions.validateResponse);
         const response = validationPassed === false ? { ...rawResponse, ok: false } : rawResponse;
@@ -349,7 +356,23 @@ export class ServerRouter {
         }
     }
 
-    private async selectRequestNode(addresses: string[], allowRecoveryProbe: boolean): Promise<RequestSelection> {
+    private async filterWritableAddresses(addresses: string[]): Promise<string[]> {
+        if (!this.options.getServerMode) return addresses;
+        const modes = await Promise.all(
+            addresses.map(async (address) => ({
+                address,
+                mode: await this.options.getServerMode!(address),
+            }))
+        );
+        const writable = modes.filter((item) => item.mode !== "read-only").map((item) => item.address);
+        return writable.length > 0 ? writable : addresses;
+    }
+
+    private async selectRequestNode(
+        addresses: string[],
+        allowRecoveryProbe: boolean,
+        allowSwitchActive: boolean = true
+    ): Promise<RequestSelection> {
         const activeIndex = addresses.indexOf(this.state.activeAddress);
         const normalizedActiveIndex = activeIndex >= 0 ? activeIndex : 0;
 
@@ -368,7 +391,7 @@ export class ServerRouter {
 
         const availableAddress = this.findAvailableNode(addresses, new Set());
         if (availableAddress) {
-            await this.setActiveNode(availableAddress);
+            if (allowSwitchActive) await this.setActiveNode(availableAddress);
             return { address: availableAddress, recoveryProbe: false };
         }
 

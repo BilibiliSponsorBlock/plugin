@@ -1,5 +1,6 @@
 import { contributionValidator } from "../src/contributions/model";
 import { ServerRouter, ServerRouterState } from "../src/requests/serverRouter";
+import type { ServerNodeMode } from "../src/config/serverImport";
 import { FetchResponse } from "../src/requests/type/requestType";
 
 const PRIMARY = "https://primary.test";
@@ -20,9 +21,13 @@ describe("ServerRouter", () => {
     let executeRequest: jest.Mock<Promise<FetchResponse>>;
     let savedState: ServerRouterState | null;
 
-    function createRouter(addresses = [PRIMARY, MIRROR]): ServerRouter {
+    function createRouter(
+        addresses = [PRIMARY, MIRROR],
+        modes: Record<string, ServerNodeMode> = {}
+    ): ServerRouter {
         return new ServerRouter({
             getServerAddresses: () => addresses,
+            getServerMode: (address) => modes[address],
             executeRequest,
             loadState: async () => savedState,
             saveState: async (state) => {
@@ -801,5 +806,40 @@ describe("ServerRouter", () => {
         status = await router.getStatus();
         expect(status.activeAddress).toBe(SECOND_MIRROR);
         expect(status.nodes.find((node) => node.address === PRIMARY)?.healthState).toBe("open");
+    });
+
+    test("skips read-only nodes for write requests while keeping them for GET reads", async () => {
+        executeRequest.mockResolvedValue(response(200));
+        const router = createRouter([PRIMARY, MIRROR, SECOND_MIRROR], {
+            [PRIMARY]: "read-only",
+            [MIRROR]: "upstream-first",
+            [SECOND_MIRROR]: "read-write",
+        });
+
+        await router.request("GET", HASH_ENDPOINT);
+        await router.request("POST", "/api/skipSegments", { segments: [] });
+
+        expect(executeRequest.mock.calls.map((call) => [call[0], call[1]])).toEqual([
+            ["GET", PRIMARY + HASH_ENDPOINT],
+            ["POST", MIRROR + "/api/skipSegments"],
+        ]);
+        expect((await router.getStatus()).activeAddress).toBe(PRIMARY);
+    });
+
+    test("falls back to read-only nodes on write requests when all nodes are read-only", async () => {
+        executeRequest.mockResolvedValue(response(403));
+        const router = createRouter([PRIMARY], {
+            [PRIMARY]: "read-only",
+        });
+
+        await expect(router.request("POST", "/api/skipSegments", { segments: [] })).resolves.toEqual(response(403));
+        expect(executeRequest).toHaveBeenCalledWith(
+            "POST",
+            PRIMARY + "/api/skipSegments",
+            { segments: [] },
+            {},
+            expect.any(AbortSignal),
+            {}
+        );
     });
 });

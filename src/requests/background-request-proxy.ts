@@ -1,6 +1,6 @@
 import * as CompileConfig from "../../config.json";
 import Config from "../config";
-import { getEffectiveServers } from "../config/serverPreferences";
+import { getEffectiveServers, getServerMetadata } from "../config/serverPreferences";
 import { SERVER_ROUTER_STORAGE_KEY } from "../config/serverConfig";
 import { readResponseText } from "./readResponseText";
 import { objectToURI } from "../utils/";
@@ -69,6 +69,10 @@ async function getServerAddresses(): Promise<string[]> {
 
 export const serverRouter = new ServerRouter({
     getServerAddresses,
+    getServerMode: async (address) => {
+        await Config.ready;
+        return getServerMetadata(address)?.mode;
+    },
     executeRequest: (type, url, data, headers, signal, clientOptions) =>
         sendRealRequestToCustomServer(type, url, data, headers, signal, clientOptions),
     loadState: () =>
