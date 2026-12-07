@@ -733,7 +733,7 @@
         "message": "伺服器連線"
     },
     "serverNodeStatusDescription": {
-        "message": "本擴充功能預設不內建任何伺服器位址。請在下方手動填寫主站與備用位址，或直接貼上節點設定檔連結（.json）或設定內容一鍵匯入並授權。"
+        "message": "本擴充功能預設不內建任何伺服器位址。請在下方手動填寫主站與備用位址，或直接擷取/貼上節點設定 JSON 連結（推薦 https://nkbe.top/bilisponsorblock/servers.v4.json）並勾選授權。"
     },
     "refreshServerStatus": {
         "message": "重新整理節點狀態"
@@ -771,10 +771,13 @@
         "message": "尚未設定片段伺服器，點擊前往設定頁匯入或填寫"
     },
     "serverImportPlaceholder": {
-        "message": "貼上設定 JSON URL（如 https://.../servers.json）或直接貼上位址/JSON"
+        "message": "貼上設定 JSON URL（推薦 https://nkbe.top/bilisponsorblock/servers.v4.json）或直接貼上位址/JSON"
     },
     "serverImportAction": {
         "message": "讀取/匯入"
+    },
+    "serverImportFetchRecommended": {
+        "message": "擷取 nkbe.top 推薦節點"
     },
     "serverImportApply": {
         "message": "授權並套用"
@@ -800,7 +803,7 @@
         "message": "社群節點設定擷取"
     },
     "communityServerPresetDescription": {
-        "message": "從 nkbe.top 擷取公開節點設定並在確認授權後自動寫入主站與備用位址。"
+        "message": "從 nkbe.top 擷取公開 v4 節點設定（含地區、讀寫模式與參考延遲），在預覽勾選並確認授權後寫入主站與備用位址。"
     },
     "fetchCommunityServerAction": {
         "message": "從 nkbe.top 擷取節點設定"
@@ -832,7 +835,7 @@
     "serverReferenceLatency": {
         "message": "參考延遲 ~$MS$ms",
         "placeholders": {
-            "MS": {
+            "ms": {
                 "content": "$1"
             }
         }

@@ -1106,12 +1106,13 @@ div[data-type="keybind-change"] .optionLabel {
 
 .server-import-row {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 8px;
 	align-items: center;
 }
 
 .server-import-row .server-address-input {
-	flex: 1;
+	flex: 1 1 240px;
 }
 
 .server-import-preview {

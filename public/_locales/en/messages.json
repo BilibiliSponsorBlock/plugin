@@ -733,7 +733,7 @@
         "message": "Server Connection"
     },
     "serverNodeStatusDescription": {
-        "message": "This extension comes with no built-in server addresses by default. Manually enter primary and mirror addresses below, or paste a node config URL (.json) or config content to import and authorize in one click."
+        "message": "This extension comes with no built-in server addresses by default. Manually enter primary and mirror addresses below, or fetch/paste a node config JSON URL (recommended: https://nkbe.top/bilisponsorblock/servers.v4.json) to select and authorize nodes."
     },
     "refreshServerStatus": {
         "message": "Refresh Node Status"
@@ -771,10 +771,13 @@
         "message": "No segment server configured yet. Click to go to Settings to import or enter one."
     },
     "serverImportPlaceholder": {
-        "message": "Paste config JSON URL (e.g. https://.../servers.json) or paste address/JSON directly"
+        "message": "Paste config JSON URL (recommended: https://nkbe.top/bilisponsorblock/servers.v4.json) or paste address/JSON"
     },
     "serverImportAction": {
         "message": "Load / Import"
+    },
+    "serverImportFetchRecommended": {
+        "message": "Fetch nkbe.top Preset"
     },
     "serverImportApply": {
         "message": "Authorize & Apply"
@@ -800,7 +803,7 @@
         "message": "Fetch Community Node Config"
     },
     "communityServerPresetDescription": {
-        "message": "Fetch the public node config from nkbe.top and automatically populate primary and mirror addresses after authorization."
+        "message": "Fetch the public v4 node config from nkbe.top (with region, mode, and reference latency), preview and select nodes, and apply after authorization."
     },
     "fetchCommunityServerAction": {
         "message": "Fetch Node Config from nkbe.top"
@@ -832,7 +835,7 @@
     "serverReferenceLatency": {
         "message": "Ref. ~$MS$ms",
         "placeholders": {
-            "MS": {
+            "ms": {
                 "content": "$1"
             }
         }

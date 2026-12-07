@@ -733,7 +733,7 @@
         "message": "服务器连接"
     },
     "serverNodeStatusDescription": {
-        "message": "本扩展默认不内置任何服务器地址。请在下方手动填写主站和备用地址，或直接粘贴节点配置文件链接（.json）或配置内容一键导入并授权。"
+        "message": "本扩展默认不内置任何服务器地址。请在下方手动填写主站和备用地址，或直接拉取/粘贴节点配置 JSON 链接（推荐 https://nkbe.top/bilisponsorblock/servers.v4.json）并勾选授权。"
     },
     "refreshServerStatus": {
         "message": "刷新节点状态"
@@ -771,10 +771,13 @@
         "message": "尚未配置片段服务器，点击前往设置页导入或填写"
     },
     "serverImportPlaceholder": {
-        "message": "粘贴配置 JSON URL（如 https://.../servers.json）或直接粘贴地址/JSON"
+        "message": "粘贴配置 JSON URL（推荐 https://nkbe.top/bilisponsorblock/servers.v4.json）或直接粘贴地址/JSON"
     },
     "serverImportAction": {
         "message": "读取/导入"
+    },
+    "serverImportFetchRecommended": {
+        "message": "拉取 nkbe.top 推荐节点"
     },
     "serverImportApply": {
         "message": "授权并应用"
@@ -800,7 +803,7 @@
         "message": "社区节点配置拉取"
     },
     "communityServerPresetDescription": {
-        "message": "从 nkbe.top 拉取公开节点配置并在确认授权后自动写入主站与备用地址。"
+        "message": "从 nkbe.top 拉取公开 v4 节点配置（含地区、读写模式与参考延迟），在预览勾选并确认授权后写入主站与备用地址。"
     },
     "fetchCommunityServerAction": {
         "message": "从 nkbe.top 拉取节点配置"
@@ -832,7 +835,7 @@
     "serverReferenceLatency": {
         "message": "参考延迟 ~$MS$ms",
         "placeholders": {
-            "MS": {
+            "ms": {
                 "content": "$1"
             }
         }

@@ -588,7 +588,7 @@ function optionsConfigUpdateListener(changes: StorageChangesObject) {
 }
 
 function optionsLocalConfigUpdateListener(changes: StorageChangesObject) {
-    if (changes[SERVER_ROUTER_STORAGE_KEY] || changes.officialServers) {
+    if (changes[SERVER_ROUTER_STORAGE_KEY] || changes.officialServers || changes.serverMetadata) {
         refreshServerStatus();
     }
 
@@ -1088,6 +1088,7 @@ async function applyServerImport(parsed: ParsedServerImport, onApplied?: () => v
 function setupServerImport(): void {
     const input = document.getElementById("serverImportInput") as HTMLInputElement | null;
     const importButton = document.getElementById("serverImportButton") as HTMLButtonElement | null;
+    const nkbeButton = document.getElementById("serverImportNkbeButton") as HTMLButtonElement | null;
     const preview = document.getElementById("serverImportPreview");
     const previewList = document.getElementById("serverImportPreviewList");
     const applyButton = document.getElementById("serverImportApplyButton") as HTMLButtonElement | null;
@@ -1103,6 +1104,11 @@ function setupServerImport(): void {
         previewList.replaceChildren();
     };
 
+    const showPreview = (parsed: ParsedServerImport): void => {
+        getPendingImport = renderServerImportPreview(previewList, parsed, applyButton, "serverImportPrimary");
+        preview.hidden = false;
+    };
+
     const handleImport = async (): Promise<void> => {
         const raw = input.value.trim();
         if (!raw) {
@@ -1114,14 +1120,18 @@ function setupServerImport(): void {
         if (configUrl) {
             const parsed = await fetchRemoteServerConfig(configUrl, importButton);
             if (!parsed) return;
-            getPendingImport = renderServerImportPreview(previewList, parsed, applyButton, "serverImportPrimary");
-            preview.hidden = false;
+            showPreview(parsed);
             return;
         }
 
         const parsed = parseServerImportText(raw);
         if (!parsed) {
             showMessage(chrome.i18n.getMessage("serverImportInvalid"), "error");
+            return;
+        }
+
+        if (parsed.metadata || parsed.mirrors.length > 0) {
+            showPreview(parsed);
             return;
         }
 
@@ -1133,6 +1143,12 @@ function setupServerImport(): void {
 
     importButton.addEventListener("click", () => {
         void handleImport();
+    });
+    nkbeButton?.addEventListener("click", async () => {
+        input.value = COMMUNITY_SERVER_CONFIG_URL;
+        const parsed = await fetchRemoteServerConfig(COMMUNITY_SERVER_CONFIG_URL, nkbeButton);
+        if (!parsed) return;
+        showPreview(parsed);
     });
     input.addEventListener("keydown", (event) => {
         if (event.key === "Enter") void handleImport();
