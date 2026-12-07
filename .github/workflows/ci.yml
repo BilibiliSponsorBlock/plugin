@@ -15,13 +15,13 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # Initialization
       - uses: actions/checkout@v4
         with:
           submodules: recursive
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+          cache: npm
       - run: npm ci
       - name: Copy configuration
         run: cp config.json.example config.json
@@ -29,40 +29,84 @@ jobs:
       - name: Validate OTA configuration
         run: npx ts-node scripts/validate-ota.ts
 
-      # Run linter
       - name: Lint
         run: npm run lint
 
-      # Create Chrome artifacts
-      - name: Create Chrome artifacts
-        run: npm run build:chrome
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ChromeExtension
-          path: dist
-      - run: mkdir ./builds
-      - uses: montudor/action-zip@0852c26906e00f8a315c704958823928d8018b28
-        with:
-          args: zip -qq -r ./builds/ChromeExtension.zip ./dist
+      - name: Build release-format browser packages
+        env:
+          CHROME_CRX_PRIVATE_KEY: ${{ secrets.CHROME_CRX_PRIVATE_KEY }}
+        shell: bash
+        run: |
+          mkdir -p builds release-assets
 
-      # Create Firefox artifacts
-      - name: Create Firefox artifacts
-        run: npm run build:firefox
-      - uses: actions/upload-artifact@v4
-        with:
-          name: FirefoxExtension
-          path: dist
-      - uses: montudor/action-zip@0852c26906e00f8a315c704958823928d8018b28
-        with:
-          args: zip -qq -r ./builds/FirefoxExtension.zip ./dist
+          # Chrome / Edge (CRX3 signed with repo key when secret is available)
+          npm run clean
+          npm run build:chrome
+          test -s dist/manifest.json
+          npx --no-install web-ext build \
+            --source-dir dist \
+            --artifacts-dir builds \
+            --filename chrome-extension.zip \
+            --overwrite-dest
+          if [[ -n "${CHROME_CRX_PRIVATE_KEY:-}" ]]; then
+            node scripts/pack-crx3.mjs \
+              --input builds/chrome-extension.zip \
+              --output release-assets/ChromeExtension.crx
+          else
+            echo "::notice::CHROME_CRX_PRIVATE_KEY unavailable (e.g. fork PR); skipping ChromeExtension.crx signing"
+          fi
 
-      # Create Safari artifacts
-      - name: Create Safari artifacts
-        run: npm run build:safari
-      - uses: actions/upload-artifact@v4
+          # Firefox (ZIP until AMO review provides signed XPI)
+          npm run clean
+          npm run build:firefox
+          test -s dist/manifest.json
+          npx --no-install web-ext build \
+            --source-dir dist \
+            --artifacts-dir builds \
+            --filename firefox-extension.zip \
+            --overwrite-dest
+          cp builds/firefox-extension.zip release-assets/FirefoxExtension.zip
+
+      - name: Upload Chrome CRX artifact
+        if: ${{ hashFiles('release-assets/ChromeExtension.crx') != '' }}
+        uses: actions/upload-artifact@v4
         with:
-          name: SafariExtension
-          path: dist
-      - uses: montudor/action-zip@0852c26906e00f8a315c704958823928d8018b28
+          name: ChromeExtension.crx
+          path: release-assets/ChromeExtension.crx
+
+      - name: Upload Firefox ZIP artifact
+        uses: actions/upload-artifact@v4
         with:
-          args: zip -qq -r ./builds/SafariExtension.zip ./dist
+          name: FirefoxExtension.zip
+          path: release-assets/FirefoxExtension.zip
+
+  safari:
+    name: Build Safari macOS app
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      BSB_SAFARI_BUNDLE_ID: top.nkbe.BiliFlashDrop
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Check Xcode
+        run: xcodebuild -version
+      - name: Install dependencies
+        run: npm ci
+      - name: Prepare configuration
+        run: cp config.json.example config.json
+      - name: Build and package Safari universal app
+        run: npm run build:safari:app
+      - name: Upload Safari DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Safari-macOS-universal.dmg
+          path: safari/artifacts/Safari-macOS-universal.dmg

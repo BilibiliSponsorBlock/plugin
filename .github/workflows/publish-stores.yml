@@ -71,18 +71,27 @@ jobs:
         run: npm run test
 
       - name: Prepare artifact directory
-        run: mkdir -p artifacts
+        run: mkdir -p artifacts builds
 
       - name: Package Chrome store extension
+        env:
+          CHROME_CRX_PRIVATE_KEY: ${{ secrets.CHROME_CRX_PRIVATE_KEY }}
         shell: bash
         run: |
           npm run clean
           npm run build:chrome:store
           npx web-ext build \
             --source-dir dist \
-            --artifacts-dir artifacts \
+            --artifacts-dir builds \
             --filename chrome-extension.zip \
             --overwrite-dest
+          if [[ -n "${CHROME_CRX_PRIVATE_KEY:-}" ]]; then
+            node scripts/pack-crx3.mjs \
+              --input builds/chrome-extension.zip \
+              --output artifacts/ChromeExtension.crx
+          else
+            cp builds/chrome-extension.zip artifacts/chrome-extension.zip
+          fi
 
       - name: Package Firefox store extension
         shell: bash
@@ -92,11 +101,12 @@ jobs:
           npx web-ext build \
             --source-dir dist \
             --artifacts-dir artifacts \
-            --filename firefox-extension.zip \
+            --filename FirefoxExtension.zip \
             --overwrite-dest
           git archive --format=zip --output=artifacts/firefox-source.zip HEAD
 
       - name: Package Edge store extension
+        if: ${{ inputs.edge }}
         shell: bash
         run: |
           npm run clean
@@ -111,7 +121,11 @@ jobs:
         shell: bash
         run: |
           expected_version="${{ steps.version.outputs.version }}"
-          for package in artifacts/chrome-extension.zip artifacts/firefox-extension.zip artifacts/edge-extension.zip; do
+          packages=(builds/chrome-extension.zip artifacts/FirefoxExtension.zip)
+          if [[ -f artifacts/edge-extension.zip ]]; then
+            packages+=(artifacts/edge-extension.zip)
+          fi
+          for package in "${packages[@]}"; do
             packaged_version="$(unzip -p "$package" manifest.json | node -e 'let input = ""; process.stdin.on("data", chunk => input += chunk); process.stdin.on("end", () => process.stdout.write(JSON.parse(input).version));')"
             if [[ "$packaged_version" != "$expected_version" ]]; then
               echo "::error file=$package::Expected version $expected_version, found $packaged_version"
@@ -188,12 +202,15 @@ jobs:
           CHROME_CRX_PRIVATE_KEY: ${{ secrets.CHROME_CRX_PRIVATE_KEY }}
         shell: bash
         run: |
-          CHROME_PACKAGE="artifacts/chrome-extension.zip"
-          if [[ -n "${CHROME_CRX_PRIVATE_KEY:-}" ]]; then
+          if [[ -f artifacts/ChromeExtension.crx ]]; then
+            CHROME_PACKAGE="artifacts/ChromeExtension.crx"
+          elif [[ -n "${CHROME_CRX_PRIVATE_KEY:-}" ]]; then
             node artifacts/pack-crx3.mjs \
               --input artifacts/chrome-extension.zip \
-              --output artifacts/chrome-extension.crx
-            CHROME_PACKAGE="artifacts/chrome-extension.crx"
+              --output artifacts/ChromeExtension.crx
+            CHROME_PACKAGE="artifacts/ChromeExtension.crx"
+          else
+            CHROME_PACKAGE="artifacts/chrome-extension.zip"
           fi
           wepub chrome "$CHROME_PACKAGE" --publish-type default
 
@@ -237,7 +254,7 @@ jobs:
           WEPUB_FIREFOX_API_KEY: ${{ secrets.FIREFOX_API_KEY }}
           WEPUB_FIREFOX_API_SECRET: ${{ secrets.FIREFOX_API_SECRET }}
         run: |
-          wepub firefox artifacts/firefox-extension.zip \
+          wepub firefox artifacts/FirefoxExtension.zip \
             --channel listed \
             --compatibility firefox,android \
             --source artifacts/firefox-source.zip
