@@ -1,0 +1,84 @@
+name: 问题反馈
+description: 提交您在使用插件中遇到的 Bug 或错误
+title: "[BUG] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前请先确认插件已更新到最新版，并注明安装来源。本仓库版本尚未上架 Edge 商店，Edge 商店版的问题请勿在此反馈；自行构建的版本也不接受反馈。
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 简要描述您遇到的 Bug 或错误
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 请提供详细的复现步骤
+      placeholder: |
+        1. 打开网址：
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期表现
+      description: 描述您期望的正确表现
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际表现
+      description: 描述目前实际出现的错误或不符合预期的行为
+    validations:
+      required: true
+  - type: dropdown
+    id: browser
+    attributes:
+      label: 浏览器
+      options:
+        - Chrome
+        - Edge
+        - Firefox
+        - Safari
+        - 其他
+    validations:
+      required: true
+  - type: dropdown
+    id: install-source
+    attributes:
+      label: 安装来源
+      options:
+        - Chrome Web Store
+        - Firefox AMO
+        - GitHub Release zip 自行加载
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: 运行环境
+      description: 操作系统 / 浏览器版本 / 插件版本
+      placeholder: "例如：Windows 11 / Chrome 131 / 插件 0.19.5"
+    validations:
+      required: true
+  - type: input
+    id: server
+    attributes:
+      label: 使用的服务端节点
+      description: 插件设置里当前使用的 API 服务器地址
+      placeholder: "例如：https://bsb.nkbe.top"
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: 其他信息
+      description: 补充任何相关信息、截图或日志

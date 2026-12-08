@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Chrome Web Store
+    url: https://chromewebstore.google.com/detail/bpheenkkpfbnibpaigfbpgpdgegicnlk
+    about: 先确认装的是商店最新版
+  - name: Telegram 群
+    url: https://t.me/ReBSBChat
+    about: 普通使用问题可以先去群里问
