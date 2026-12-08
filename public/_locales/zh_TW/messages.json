@@ -444,6 +444,18 @@
     "setSkipToPoiShortcut": {
         "message": "跳至精彩時刻"
     },
+    "setNextSegmentKeybind": {
+        "message": "跳轉至下一個標記片段"
+    },
+    "setPreviousSegmentKeybind": {
+        "message": "跳轉至上一個標記片段"
+    },
+    "timelineHoverJumpEnd": {
+        "message": "Shift+點擊跳至片段結尾"
+    },
+    "timelineHoverJumpPoi": {
+        "message": "Shift+點擊空降此處"
+    },
     "setStartSponsorShortcut": {
         "message": "片段開始/結束",
         "description": "Keybind label"

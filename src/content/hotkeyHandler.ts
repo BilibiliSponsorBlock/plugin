@@ -2,6 +2,7 @@ import Config from "../config";
 import { Keybind, keybindEquals } from "../config/config";
 import Utils from "../utils";
 import { addCleanupListener } from "../utils/cleanup";
+import { findNextSegmentJumpTime } from "../utils/segmentJump";
 import { getFrameRate, getVideo } from "../utils/video";
 import { getContentApp } from "./app";
 import { getRuleRuntime } from "./skipRules/bridge";
@@ -9,6 +10,29 @@ import { contentState } from "./state";
 import { observePlayerSurfaces } from "../player/PlayerSurface";
 
 const utils = new Utils();
+let hotkeyHighlightTimer: ReturnType<typeof setTimeout> | null = null;
+
+function jumpToMarkedSegment(direction: "next" | "prev"): boolean {
+    const video = getVideo();
+    if (!video) return false;
+    const found = findNextSegmentJumpTime(contentState.sponsorTimes, video.currentTime, direction);
+    if (!found) return false;
+
+    video.currentTime = found.targetTime;
+    const app = getContentApp();
+    const uuid = found.segment.UUID;
+    if (uuid) {
+        void app.commands.execute("segments/select", { UUID: uuid });
+        if (hotkeyHighlightTimer !== null) clearTimeout(hotkeyHighlightTimer);
+        hotkeyHighlightTimer = setTimeout(() => {
+            hotkeyHighlightTimer = null;
+            if (app.ui.getState().selectedSegment === uuid) {
+                void app.commands.execute("segments/select", { UUID: null });
+            }
+        }, 1500);
+    }
+    return true;
+}
 
 function getSkipButtonControlBar() {
     return getContentApp().ui.getState().skipButtonControlBar;
@@ -65,6 +89,8 @@ function hotkeyListener(e: KeyboardEvent): void {
         return;
     }
     const skipToHighlightKey = Config.config.skipToHighlightKeybind;
+    const nextSegmentKey = Config.config.nextSegmentKeybind;
+    const previousSegmentKey = Config.config.previousSegmentKeybind;
     const closeSkipNoticeKey = Config.config.closeSkipNoticeKeybind;
     const startSponsorKey = Config.config.startSponsorKeybind;
     const submitKey = Config.config.actuallySubmitKeybind;
@@ -98,6 +124,12 @@ function hotkeyListener(e: KeyboardEvent): void {
             getSkipButtonControlBar().toggleSkip.call(getSkipButtonControlBar());
         }
 
+        return;
+    } else if (keybindEquals(key, nextSegmentKey)) {
+        if (jumpToMarkedSegment("next")) e.preventDefault();
+        return;
+    } else if (keybindEquals(key, previousSegmentKey)) {
+        if (jumpToMarkedSegment("prev")) e.preventDefault();
         return;
     } else if (keybindEquals(key, closeSkipNoticeKey)) {
         void getContentApp().commands.execute("skip/closeNotices", { includeAdvance: false, dismiss: true });

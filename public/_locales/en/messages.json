@@ -444,6 +444,18 @@
     "setSkipToPoiShortcut": {
         "message": "Jump to Highlight"
     },
+    "setNextSegmentKeybind": {
+        "message": "Jump to Next Marked Segment"
+    },
+    "setPreviousSegmentKeybind": {
+        "message": "Jump to Previous Marked Segment"
+    },
+    "timelineHoverJumpEnd": {
+        "message": "Shift+Click to skip to end"
+    },
+    "timelineHoverJumpPoi": {
+        "message": "Shift+Click to jump here"
+    },
     "setStartSponsorShortcut": {
         "message": "Start/End Segment",
         "description": "Keybind label"

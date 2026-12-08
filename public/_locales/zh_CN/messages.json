@@ -444,6 +444,18 @@
     "setSkipToPoiShortcut": {
         "message": "空降高能时刻"
     },
+    "setNextSegmentKeybind": {
+        "message": "跳转到下一个标记片段"
+    },
+    "setPreviousSegmentKeybind": {
+        "message": "跳转到上一个标记片段"
+    },
+    "timelineHoverJumpEnd": {
+        "message": "Shift+点击跳至片段结尾"
+    },
+    "timelineHoverJumpPoi": {
+        "message": "Shift+点击空降此处"
+    },
     "setStartSponsorShortcut": {
         "message": "片段开始/结束",
         "description": "Keybind label"

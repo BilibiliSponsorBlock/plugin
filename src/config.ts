@@ -162,6 +162,8 @@ interface SBConfig {
 
     skipKeybind: Keybind;
     skipToHighlightKeybind: Keybind;
+    nextSegmentKeybind: Keybind;
+    previousSegmentKeybind: Keybind;
     startSponsorKeybind: Keybind;
     submitKeybind: Keybind;
     actuallySubmitKeybind: Keybind;
@@ -541,6 +543,8 @@ const syncDefaults = {
      */
     skipKeybind: { key: "Enter" },
     skipToHighlightKeybind: { key: "Enter", ctrl: true },
+    nextSegmentKeybind: { key: "]", alt: true },
+    previousSegmentKeybind: { key: "[", alt: true },
     startSponsorKeybind: { key: ";" },
     submitKeybind: { key: "'" },
     actuallySubmitKeybind: { key: "'", ctrl: true },

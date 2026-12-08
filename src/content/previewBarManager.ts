@@ -2,12 +2,13 @@ import Config from "../config";
 import PreviewBar, { PreviewBarSegment } from "../js-components/previewBar";
 import { VoteResponse } from "../messageTypes";
 import { ChapterVote } from "../render/ChapterVote";
-import { ActionType, Category, SegmentUUID, SponsorHideType } from "../types";
+import { ActionType, Category, SegmentUUID, SponsorHideType, SponsorTime } from "../types";
 import Utils from "../utils";
 import { getPlayerContainer } from "../utils/pageUtils";
 import { getPlayerSurface, observePlayerSurfaces } from "../player/PlayerSurface";
 import { getFormattedTime } from "../utils/formating";
 import { getPlayerTimelineDuration } from "../utils/playerDuration";
+import { getSegmentJumpTarget } from "../utils/segmentJump";
 import { logUiLifecycle } from "../utils/logger";
 import { addCleanupListener } from "../utils/cleanup";
 import { getVideo, getVideoID } from "../utils/video";
@@ -20,6 +21,7 @@ let removeDurationWidthListener: (() => void) | null = null;
 let durationObserver: MutationObserver | null = null;
 let durationHost: Element | null = null;
 let stopObservingTimelines: (() => void) | null = null;
+let highlightClearTimer: ReturnType<typeof setTimeout> | null = null;
 
 function getPreviewBarState() {
     return getContentApp().ui.getState();
@@ -34,6 +36,10 @@ export function resetPreviewBarState(): void {
     durationHost = null;
     stopObservingTimelines?.();
     stopObservingTimelines = null;
+    if (highlightClearTimer !== null) {
+        clearTimeout(highlightClearTimer);
+        highlightClearTimer = null;
+    }
     removeDurationAfterSkip();
     const { previewBar } = getPreviewBarState();
     if (previewBar) {
@@ -105,7 +111,25 @@ export function createPreviewBar(): void {
     const { previewBar } = app.ui.getState();
     if (previewBar !== null) return;
     if (!getVideo()) return;
-    app.ui.patchState({ previewBar: new PreviewBar(new ChapterVote(voteAsync)) });
+    app.ui.patchState({
+        previewBar: new PreviewBar(new ChapterVote(voteAsync), (segment) => {
+            const video = getVideo();
+            if (!video) return;
+            const target = getSegmentJumpTarget(segment, getPlayerTimelineDuration(video));
+            video.currentTime = target;
+            if (segment.UUID) {
+                selectSegment(segment.UUID);
+                if (highlightClearTimer !== null) clearTimeout(highlightClearTimer);
+                const selectedUuid = segment.UUID;
+                highlightClearTimer = setTimeout(() => {
+                    highlightClearTimer = null;
+                    if (getPreviewBarState().selectedSegment === selectedUuid) {
+                        selectSegment(null);
+                    }
+                }, 1500);
+            }
+        }),
+    });
     updatePreviewBar();
 }
 
@@ -129,6 +153,8 @@ export function updatePreviewBar(): void {
                 showLarger: segment.actionType === ActionType.Poi,
                 source: segment.source,
                 selectedSegment: selectedSegment && segment.UUID === selectedSegment,
+                UUID: segment.UUID,
+                description: (segment as SponsorTime & { description?: string }).description,
             });
         });
     }
@@ -141,6 +167,8 @@ export function updatePreviewBar(): void {
             unsubmitted: true,
             showLarger: segment.actionType === ActionType.Poi,
             source: segment.source,
+            UUID: segment.UUID,
+            description: (segment as SponsorTime & { description?: string }).description,
         });
     });
 
