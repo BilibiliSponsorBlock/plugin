@@ -9,8 +9,24 @@ import {
 } from "./config/serverConfig";
 
 import {
-    getEffectiveServers, getOfficialServers, setPrimaryServer, addServer as addConfiguredServer,
-    removeServer, resetServerList,
+    isServerConfigUrl,
+    parseServerImportText,
+    type ParsedServerImport,
+    SERVER_IMPORT_MAX_BYTES,
+    SERVER_IMPORT_TIMEOUT_MS,
+    type ServerNodeMetadata,
+    type ServerNodeMode,
+} from "./config/serverImport";
+import {
+    applyImportedServers,
+    getEffectiveServers,
+    getOfficialServers,
+    getServerMetadata,
+    promoteMirrorToPrimary,
+    setPrimaryServer,
+    addServer as addConfiguredServer,
+    removeServer,
+    resetServerList,
 } from "./config/serverPreferences";
 
 import { getServerKind, SERVER_KIND_MESSAGE } from "./config/officialServers";
@@ -28,6 +44,7 @@ import UnsubmittedVideos from "./render/UnsubmittedVideos";
 import WhitelistManager from "./render/WhitelistManager";
 import UploaderSkipRules from "./render/UploaderSkipRules";
 import { asyncRequestToServer } from "./requests/requests";
+import { readResponseText } from "./requests/readResponseText";
 import type { ServerAddressCheckResult, ServerRouterStatus } from "./requests/serverRouter";
 import { CacheStats } from "./types";
 import { waitFor } from "./utils/";
@@ -547,7 +564,7 @@ function optionsConfigUpdateListener(changes: StorageChangesObject) {
 }
 
 function optionsLocalConfigUpdateListener(changes: StorageChangesObject) {
-    if (changes[SERVER_ROUTER_STORAGE_KEY] || changes.officialServers) {
+    if (changes[SERVER_ROUTER_STORAGE_KEY] || changes.officialServers || changes.serverMetadata) {
         refreshServerStatus();
     }
 
@@ -804,7 +821,20 @@ function setupServerList(element: HTMLElement): void {
         const address = row?.dataset.serverAddress;
         if (!button || !address) return;
 
-        if (button.dataset.serverAction === "check") {
+        if (button.dataset.serverAction === "promote") {
+            void (async () => {
+                if (!(await requestServerPermissions([address]))) return;
+                promoteMirrorToPrimary(address);
+                const primaryInput = document.querySelector<HTMLInputElement>("#primaryServerRow .server-address-input");
+                const saveButton = document.querySelector<HTMLButtonElement>("#primaryServerRow .text-change-set");
+                if (primaryInput) {
+                    primaryInput.value = address;
+                    primaryInput.dataset.resolvedAddress = address;
+                    if (saveButton) updatePrimaryServerSaveButton(primaryInput, saveButton);
+                }
+                setTimeout(() => probeServerNode(address), 100);
+            })();
+        } else if (button.dataset.serverAction === "check") {
             void probeServerNode(address, button);
         } else if (button.dataset.serverAction === "remove") {
             removeServer(address);
@@ -830,7 +860,325 @@ function setupServerList(element: HTMLElement): void {
         }
     });
 
+    setupServerImport();
     refreshServerStatus();
+}
+
+const SERVER_MODE_MESSAGE: Record<Exclude<ServerNodeMode, "">, string> = {
+    "read-write": "serverModeReadWrite",
+    "upstream-first": "serverModeUpstreamFirst",
+    "read-only": "serverModeReadOnly",
+};
+
+function appendServerMetadataBadges(container: HTMLElement, meta?: ServerNodeMetadata): void {
+    if (!meta) return;
+    if (meta.upstreamUrl) container.title = meta.upstreamUrl;
+
+    if (meta.owner) {
+        const badge = document.createElement("span");
+        badge.className = "server-node-badge";
+        badge.textContent = meta.owner;
+        container.append(badge);
+    }
+
+    if (meta.region) {
+        const badge = document.createElement("span");
+        badge.className = "server-node-badge";
+        badge.textContent = meta.region;
+        container.append(badge);
+    }
+
+    if (meta.mode) {
+        const badge = document.createElement("span");
+        badge.className = `server-node-badge${meta.mode === "read-only" ? " readonly" : ""}`;
+        badge.textContent = chrome.i18n.getMessage(SERVER_MODE_MESSAGE[meta.mode]);
+        container.append(badge);
+    }
+
+    if (meta.providerName) {
+        if (meta.providerUrl) {
+            const link = document.createElement("a");
+            link.className = "server-node-badge server-node-provider-link";
+            link.href = meta.providerUrl;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = meta.providerName;
+            container.append(link);
+        } else {
+            const badge = document.createElement("span");
+            badge.className = "server-node-badge";
+            badge.textContent = meta.providerName;
+            container.append(badge);
+        }
+    }
+
+    if (meta.referenceLatency) {
+        const badge = document.createElement("span");
+        badge.className = "server-node-badge latency";
+        badge.textContent = chrome.i18n.getMessage("serverReferenceLatency", [
+            String(meta.referenceLatency.approxLatencyMs),
+        ]);
+        const details = [meta.referenceLatency.checkedAt, meta.referenceLatency.measuredFrom].filter(Boolean);
+        if (details.length > 0) badge.title = details.join(" · ");
+        container.append(badge);
+    }
+}
+
+function renderServerImportPreview(
+    previewList: HTMLElement,
+    parsed: ParsedServerImport,
+    applyButton: HTMLButtonElement,
+    radioGroupName: string
+): () => ParsedServerImport | null {
+    previewList.replaceChildren();
+
+    const addresses = [parsed.primary, ...parsed.mirrors];
+    const selected = new Set<string>(addresses);
+    let chosenPrimary = parsed.primary;
+
+    const summary = document.createElement("div");
+    const updateSummary = (): void => {
+        summary.textContent = chrome.i18n.getMessage("serverImportPreviewSummary", [String(selected.size)]);
+        applyButton.disabled = selected.size === 0;
+    };
+    previewList.append(summary);
+
+    const rows = new Map<string, { row: HTMLElement; radio: HTMLInputElement }>();
+
+    const syncSelectionUI = (): void => {
+        if (!selected.has(chosenPrimary)) {
+            chosenPrimary = addresses.find((address) => selected.has(address)) ?? "";
+        }
+        for (const [address, { row, radio }] of rows) {
+            const isChecked = selected.has(address);
+            row.classList.toggle("unchecked", !isChecked);
+            radio.disabled = !isChecked;
+            radio.checked = isChecked && address === chosenPrimary;
+        }
+        updateSummary();
+    };
+
+    for (const address of addresses) {
+        const row = document.createElement("div");
+        row.className = "server-import-preview-item";
+
+        const checkLabel = document.createElement("label");
+        checkLabel.className = "server-import-preview-check";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = true;
+        checkbox.addEventListener("change", () => {
+            if (checkbox.checked) {
+                selected.add(address);
+            } else {
+                selected.delete(address);
+            }
+            syncSelectionUI();
+        });
+
+        const body = document.createElement("div");
+        body.className = "server-import-preview-body";
+
+        const urlLine = document.createElement("span");
+        urlLine.textContent = address;
+        body.append(urlLine);
+
+        const meta = parsed.metadata?.[address];
+        const metaRow = document.createElement("div");
+        metaRow.className = "server-node-meta";
+
+        const roleBadge = document.createElement("span");
+        roleBadge.className = "server-node-badge";
+        const isCatalogPrimary = meta?.role ? meta.role === "primary" : address === parsed.primary;
+        roleBadge.textContent = chrome.i18n.getMessage(
+            isCatalogPrimary ? "serverNodePreferred" : "serverNodeFallback"
+        );
+        metaRow.append(roleBadge);
+        appendServerMetadataBadges(metaRow, meta);
+        body.append(metaRow);
+
+        checkLabel.append(checkbox, body);
+
+        const primaryLabel = document.createElement("label");
+        primaryLabel.className = "server-import-preview-primary";
+        const radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = radioGroupName;
+        radio.checked = address === chosenPrimary;
+        radio.addEventListener("change", () => {
+            if (radio.checked) {
+                chosenPrimary = address;
+                syncSelectionUI();
+            }
+        });
+        const radioText = document.createElement("span");
+        radioText.textContent = chrome.i18n.getMessage("serverImportSelectPrimary");
+        primaryLabel.append(radio, radioText);
+
+        row.append(checkLabel, primaryLabel);
+        previewList.append(row);
+        rows.set(address, { row, radio });
+    }
+
+    syncSelectionUI();
+
+    return () => {
+        if (selected.size === 0 || !chosenPrimary) return null;
+        const selectedMirrors = addresses.filter((address) => selected.has(address) && address !== chosenPrimary);
+        let filteredMetadata: Record<string, ServerNodeMetadata> | undefined;
+        if (parsed.metadata) {
+            filteredMetadata = {};
+            for (const address of [chosenPrimary, ...selectedMirrors]) {
+                if (parsed.metadata[address]) filteredMetadata[address] = parsed.metadata[address];
+            }
+        }
+        return {
+            primary: chosenPrimary,
+            mirrors: selectedMirrors,
+            ...(filteredMetadata ? { metadata: filteredMetadata } : {}),
+        };
+    };
+}
+
+async function fetchRemoteServerConfig(
+    configUrl: string,
+    triggerButton: HTMLButtonElement
+): Promise<ParsedServerImport | null> {
+    if (!(await requestServerPermissions([configUrl]))) return null;
+    triggerButton.disabled = true;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), SERVER_IMPORT_TIMEOUT_MS);
+    try {
+        const response = await fetch(configUrl, {
+            headers: { Accept: "application/json" },
+            cache: "no-store",
+            credentials: "omit",
+            referrerPolicy: "no-referrer",
+            signal: controller.signal,
+        });
+        if (!response.ok || (response.url && new URL(response.url).protocol !== "https:")) {
+            showMessage(chrome.i18n.getMessage("serverImportFetchError"), "error");
+            return null;
+        }
+        const text = await readResponseText(response, SERVER_IMPORT_MAX_BYTES);
+        const parsed = parseServerImportText(text);
+        if (!parsed) {
+            showMessage(chrome.i18n.getMessage("serverImportInvalid"), "error");
+            return null;
+        }
+        return parsed;
+    } catch {
+        showMessage(chrome.i18n.getMessage("serverImportFetchError"), "error");
+        return null;
+    } finally {
+        clearTimeout(timer);
+        triggerButton.disabled = false;
+    }
+}
+
+async function applyServerImport(parsed: ParsedServerImport, onApplied?: () => void): Promise<void> {
+    const granted = await requestServerPermissions([parsed.primary, ...parsed.mirrors]);
+    if (!granted) return;
+
+    applyImportedServers(parsed.primary, parsed.mirrors, parsed.metadata);
+    onApplied?.();
+
+    const primaryInput = document.querySelector<HTMLInputElement>("#primaryServerRow .server-address-input");
+    const saveButton = document.querySelector<HTMLButtonElement>("#primaryServerRow .text-change-set");
+    if (primaryInput) {
+        primaryInput.value = parsed.primary;
+        primaryInput.dataset.resolvedAddress = parsed.primary;
+        if (saveButton) updatePrimaryServerSaveButton(primaryInput, saveButton);
+    }
+
+    if (parsed.mirrors.length > 0) {
+        const toggleButton = document.getElementById("serverMirrorToggle");
+        const mirrorContent = document.getElementById("serverMirrorContent");
+        const toggleCaret = toggleButton?.querySelector<HTMLElement>(".server-mirror-caret");
+        if (toggleButton && mirrorContent && mirrorContent.hidden) {
+            toggleButton.setAttribute("aria-expanded", "true");
+            toggleButton.setAttribute("aria-label", chrome.i18n.getMessage("collapseMirrorServers"));
+            if (toggleCaret) toggleCaret.textContent = "▼";
+            mirrorContent.hidden = false;
+        }
+    }
+
+    showMessage(chrome.i18n.getMessage("serverImportSuccess"), "success");
+    setTimeout(() => probeServerNode(parsed.primary), 100);
+}
+
+function setupServerImport(): void {
+    const input = document.getElementById("serverImportInput") as HTMLInputElement | null;
+    const importButton = document.getElementById("serverImportButton") as HTMLButtonElement | null;
+    const preview = document.getElementById("serverImportPreview");
+    const previewList = document.getElementById("serverImportPreviewList");
+    const applyButton = document.getElementById("serverImportApplyButton") as HTMLButtonElement | null;
+    const cancelButton = document.getElementById("serverImportCancelButton") as HTMLButtonElement | null;
+    if (!input || !importButton || !preview || !previewList || !applyButton || !cancelButton) return;
+
+    let getPendingImport: (() => ParsedServerImport | null) | null = null;
+
+    const clearPreview = (): void => {
+        getPendingImport = null;
+        applyButton.disabled = false;
+        preview.hidden = true;
+        previewList.replaceChildren();
+    };
+
+    const showPreview = (parsed: ParsedServerImport): void => {
+        getPendingImport = renderServerImportPreview(previewList, parsed, applyButton, "serverImportPrimary");
+        preview.hidden = false;
+    };
+
+    const handleImport = async (): Promise<void> => {
+        const raw = input.value.trim();
+        if (!raw) {
+            showMessage(chrome.i18n.getMessage("serverImportInvalid"), "error");
+            return;
+        }
+
+        const configUrl = isServerConfigUrl(raw);
+        if (configUrl) {
+            const parsed = await fetchRemoteServerConfig(configUrl, importButton);
+            if (!parsed) return;
+            showPreview(parsed);
+            return;
+        }
+
+        const parsed = parseServerImportText(raw);
+        if (!parsed) {
+            showMessage(chrome.i18n.getMessage("serverImportInvalid"), "error");
+            return;
+        }
+
+        if (parsed.metadata || parsed.mirrors.length > 0) {
+            showPreview(parsed);
+            return;
+        }
+
+        await applyServerImport(parsed, () => {
+            input.value = "";
+            clearPreview();
+        });
+    };
+
+    importButton.addEventListener("click", () => {
+        void handleImport();
+    });
+    input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") void handleImport();
+    });
+    applyButton.addEventListener("click", () => {
+        const selectedImport = getPendingImport?.();
+        if (selectedImport) {
+            void applyServerImport(selectedImport, () => {
+                input.value = "";
+                clearPreview();
+            });
+        }
+    });
+    cancelButton.addEventListener("click", clearPreview);
 }
 
 function checkPrimaryServerAddress(
@@ -915,6 +1263,11 @@ function renderServerStatus(status: ServerRouterStatus): void {
     if (primarySource) primarySource.textContent = chrome.i18n.getMessage(
         Config.config.serverPreferences.primary === null ? "serverSourceOfficial" : "serverSourceManual"
     );
+    const primaryMeta = document.getElementById("primaryServerMeta");
+    if (primaryMeta) {
+        primaryMeta.replaceChildren();
+        appendServerMetadataBadges(primaryMeta, getServerMetadata(primaryAddress));
+    }
     if (primaryInput && primaryInput.dataset.resolvedAddress !== primaryAddress &&
         document.activeElement !== primaryInput &&
         (!primaryInput.dataset.resolvedAddress || primaryInput.value === primaryInput.dataset.resolvedAddress)) {
@@ -980,6 +1333,7 @@ function renderServerStatus(status: ServerRouterStatus): void {
         source.textContent = chrome.i18n.getMessage(Config.config.serverPreferences.added.includes(node.address)
             ? "serverSourceManual" : "serverSourceOfficial");
         meta.append(source);
+        appendServerMetadataBadges(meta, getServerMetadata(node.address));
 
         copy.append(address, meta);
 
@@ -1003,6 +1357,7 @@ function renderServerStatus(status: ServerRouterStatus): void {
         const actions = document.createElement("div");
         actions.className = "server-node-actions";
         actions.append(
+            createServerNodeAction("promoteServerToPrimary", "promote"),
             createServerNodeAction("checkServerStatus", "check"),
             createServerNodeAction("removeServer", "remove")
         );

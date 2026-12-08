@@ -1,6 +1,7 @@
 import * as CompileConfig from "../../../config.json";
 import { Category } from "../../types";
 import { OfficialServers, ServerPreferences, migrateServerPreferences, normalizeServerPreferences } from "../officialServers";
+import type { ServerNodeMetadata } from "../serverImport";
 import { composeSettingGroup } from "./compose";
 import { defineSettingGroup } from "./types";
 
@@ -49,6 +50,7 @@ export interface ServerSettings {
 export interface ServerStorage {
     // 官方服务器节点列表由 OTA 下发，仅保存在本地
     officialServers: OfficialServers | null;
+    serverMetadata: Record<string, ServerNodeMetadata>;
 }
 
 const serverDefaults = {
@@ -72,6 +74,7 @@ export const serverGroup = defineSettingGroup<ServerSettings, ServerStorage>({
     sync: serverDefaults,
     local: {
         officialServers: null,
+        serverMetadata: {},
     },
 
     normalize(key, value) {

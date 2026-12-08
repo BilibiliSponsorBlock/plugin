@@ -2914,5 +2914,54 @@
     },
     "dynamicSponsorRegexRuleReset": {
         "message": "重置"
+    },
+    "serverImportPlaceholder": {
+        "message": "Paste HTTPS JSON URL (https://...json) or server list JSON"
+    },
+    "serverImportAction": {
+        "message": "Import"
+    },
+    "serverImportApply": {
+        "message": "Apply Selected"
+    },
+    "serverImportPreviewSummary": {
+        "message": "$COUNT$ node(s) selected; choose the preferred primary server below.",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "serverImportSelectPrimary": {
+        "message": "Set as Primary"
+    },
+    "serverImportSuccess": {
+        "message": "Server configuration imported."
+    },
+    "serverImportInvalid": {
+        "message": "Invalid server configuration: only HTTPS URLs or valid server list JSON are accepted."
+    },
+    "serverImportFetchError": {
+        "message": "Failed to fetch remote server configuration JSON."
+    },
+    "serverModeReadWrite": {
+        "message": "Read/Write"
+    },
+    "serverModeUpstreamFirst": {
+        "message": "Upstream-First"
+    },
+    "serverModeReadOnly": {
+        "message": "Read-Only"
+    },
+    "serverReferenceLatency": {
+        "message": "Ref $MS$ms",
+        "placeholders": {
+            "ms": {
+                "content": "$1"
+            }
+        }
+    },
+    "promoteServerToPrimary": {
+        "message": "Set Primary"
     }
 }

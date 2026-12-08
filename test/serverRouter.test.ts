@@ -802,4 +802,86 @@ describe("ServerRouter", () => {
         expect(status.activeAddress).toBe(SECOND_MIRROR);
         expect(status.nodes.find((node) => node.address === PRIMARY)?.healthState).toBe("open");
     });
+
+    test("skips read-only servers on write methods while keeping GET and HEAD allowed", async () => {
+        executeRequest.mockResolvedValue(response(200));
+        const router = new ServerRouter({
+            getServerAddresses: () => [PRIMARY, MIRROR],
+            canWriteToServer: (address) => address !== PRIMARY,
+            executeRequest,
+            loadState: async () => savedState,
+            saveState: async (state) => {
+                savedState = JSON.parse(JSON.stringify(state));
+            },
+            now: () => now,
+            random: () => 0.5,
+        });
+
+        await router.request("GET", HASH_ENDPOINT);
+        expect(executeRequest).toHaveBeenLastCalledWith(
+            "GET",
+            PRIMARY + HASH_ENDPOINT,
+            {},
+            {},
+            expect.any(AbortSignal),
+            {}
+        );
+
+        await router.request("HEAD", "/api/ready");
+        expect(executeRequest).toHaveBeenLastCalledWith(
+            "HEAD",
+            PRIMARY + "/api/ready",
+            {},
+            {},
+            expect.any(AbortSignal),
+            {}
+        );
+
+        await router.request("post", "/api/skipSegments", { videoID: "BV1xx" });
+        expect(executeRequest).toHaveBeenLastCalledWith(
+            "POST",
+            MIRROR + "/api/skipSegments",
+            { videoID: "BV1xx" },
+            {},
+            expect.any(AbortSignal),
+            {}
+        );
+
+        await router.request("PUT", "/api/lockCategories", {});
+        expect(executeRequest).toHaveBeenLastCalledWith(
+            "PUT",
+            MIRROR + "/api/lockCategories",
+            {},
+            {},
+            expect.any(AbortSignal),
+            {}
+        );
+
+        await router.request("DELETE", "/api/lockCategories", {});
+        expect(executeRequest).toHaveBeenLastCalledWith(
+            "DELETE",
+            MIRROR + "/api/lockCategories",
+            {},
+            {},
+            expect.any(AbortSignal),
+            {}
+        );
+    });
+
+    test("returns a failed response without sending when all configured servers are read-only for writes", async () => {
+        const router = new ServerRouter({
+            getServerAddresses: () => [PRIMARY, MIRROR],
+            canWriteToServer: () => false,
+            executeRequest,
+            loadState: async () => savedState,
+            saveState: async () => undefined,
+        });
+
+        await expect(router.request("POST", "/api/voteOnSponsorTime", { UUID: "seg" })).resolves.toEqual({
+            responseText: "",
+            status: -1,
+            ok: false,
+        });
+        expect(executeRequest).not.toHaveBeenCalled();
+    });
 });

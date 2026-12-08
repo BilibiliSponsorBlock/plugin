@@ -2914,5 +2914,54 @@
     },
     "dynamicSponsorRegexRuleReset": {
         "message": "重置"
+    },
+    "serverImportPlaceholder": {
+        "message": "粘贴 HTTPS 配置 URL（https://...json）或服务器列表 JSON"
+    },
+    "serverImportAction": {
+        "message": "导入"
+    },
+    "serverImportApply": {
+        "message": "应用所选节点"
+    },
+    "serverImportPreviewSummary": {
+        "message": "已选 $COUNT$ 个节点，可在右侧指定首选主站。",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "serverImportSelectPrimary": {
+        "message": "设为主站"
+    },
+    "serverImportSuccess": {
+        "message": "服务器配置已导入。"
+    },
+    "serverImportInvalid": {
+        "message": "服务器配置格式无效：仅支持 https:// 地址或有效的服务器列表 JSON。"
+    },
+    "serverImportFetchError": {
+        "message": "获取远程服务器配置 JSON 失败。"
+    },
+    "serverModeReadWrite": {
+        "message": "读写"
+    },
+    "serverModeUpstreamFirst": {
+        "message": "上游优先"
+    },
+    "serverModeReadOnly": {
+        "message": "只读"
+    },
+    "serverReferenceLatency": {
+        "message": "参考 $MS$ms",
+        "placeholders": {
+            "ms": {
+                "content": "$1"
+            }
+        }
+    },
+    "promoteServerToPrimary": {
+        "message": "设为主站"
     }
 }

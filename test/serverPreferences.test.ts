@@ -2,7 +2,8 @@
 import Config from "../src/config";
 import { builtinServers, getServerKind, isOfficialServers, migrateServerPreferences, resolveServers } from "../src/config/officialServers";
 import {
-    addServer, getEffectiveServers, getOfficialServers,
+    addServer, applyImportedServers, getEffectiveServers, getOfficialServers,
+    getServerMetadata, mergeServerMetadata, promoteMirrorToPrimary,
     removeServer, resetServerList, setPrimaryServer,
 } from "../src/config/serverPreferences";
 
@@ -24,6 +25,7 @@ const remote = (version = builtinServers.version + 1) => ({
 beforeEach(() => {
     Config.config.serverPreferences = defaults();
     Config.local.officialServers = null;
+    Config.local.serverMetadata = {};
 });
 
 test.each([
@@ -215,5 +217,55 @@ test("an empty official list preserves manual addresses without restoring retire
     });
     expect(resolveServers({ version: 2, nodes: [] }, { ...preferences, primary: "https://pinned.example" }))
         .toEqual({ primary: "https://pinned.example", mirrors: ["https://user.example"] });
+});
+
+test("mergeServerMetadata and getServerMetadata normalize keys and preserve existing entries", () => {
+    mergeServerMetadata({
+        "https://a.example/": { role: "primary", region: "SG", mode: "read-write" },
+    });
+    mergeServerMetadata({
+        "https://b.example": { role: "mirror", region: "HK", mode: "read-only" },
+    });
+
+    expect(getServerMetadata("https://a.example")).toEqual({ role: "primary", region: "SG", mode: "read-write" });
+    expect(getServerMetadata("https://b.example/")).toEqual({ role: "mirror", region: "HK", mode: "read-only" });
+    expect(getServerMetadata("")).toBeUndefined();
+});
+
+test("applyImportedServers replaces active routing with normalized imported nodes and stores metadata", () => {
+    applyImportedServers(
+        "https://imported-primary.example/",
+        ["https://imported-mirror.example/", "https://imported-primary.example", "https://imported-mirror.example"],
+        {
+            "https://imported-primary.example/": { role: "primary", mode: "read-write" },
+            "https://imported-mirror.example/": { role: "mirror", mode: "read-only" },
+        }
+    );
+
+    expect(Config.config.serverPreferences.followOfficial).toBe(false);
+    expect(getEffectiveServers()).toEqual({
+        primary: "https://imported-primary.example",
+        mirrors: ["https://imported-mirror.example"],
+    });
+    expect(getServerMetadata("https://imported-mirror.example")?.mode).toBe("read-only");
+});
+
+test("promoteMirrorToPrimary swaps primary and keeps previous primary as first fallback", () => {
+    applyImportedServers("https://p.example", ["https://m1.example", "https://m2.example"]);
+    promoteMirrorToPrimary("https://m2.example/");
+
+    expect(getEffectiveServers()).toEqual({
+        primary: "https://m2.example",
+        mirrors: ["https://p.example", "https://m1.example"],
+    });
+    expect(Config.config.serverPreferences.followOfficial).toBe(false);
+
+    Config.config.serverPreferences = defaults();
+    promoteMirrorToPrimary("https://bsb.mugendaimewtype.com");
+    expect(getEffectiveServers()).toEqual({
+        primary: "https://bsb.mugendaimewtype.com",
+        mirrors: ["https://bsb.prts.cc"],
+    });
+    expect(Config.config.serverPreferences.followOfficial).toBe(true);
 });
 

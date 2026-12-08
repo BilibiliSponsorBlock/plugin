@@ -2904,5 +2904,54 @@
     },
     "dynamicSponsorRegexRuleReset": {
         "message": "重設"
+    },
+    "serverImportPlaceholder": {
+        "message": "貼上 HTTPS 設定 URL（https://...json）或伺服器清單 JSON"
+    },
+    "serverImportAction": {
+        "message": "匯入"
+    },
+    "serverImportApply": {
+        "message": "套用所選節點"
+    },
+    "serverImportPreviewSummary": {
+        "message": "已選 $COUNT$ 個節點，可在右側指定首選主站。",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "serverImportSelectPrimary": {
+        "message": "設為主站"
+    },
+    "serverImportSuccess": {
+        "message": "伺服器設定已匯入。"
+    },
+    "serverImportInvalid": {
+        "message": "伺服器設定格式無效：僅支援 https:// 位址或有效的伺服器清單 JSON。"
+    },
+    "serverImportFetchError": {
+        "message": "取得遠端伺服器設定 JSON 失敗。"
+    },
+    "serverModeReadWrite": {
+        "message": "讀寫"
+    },
+    "serverModeUpstreamFirst": {
+        "message": "上游優先"
+    },
+    "serverModeReadOnly": {
+        "message": "唯讀"
+    },
+    "serverReferenceLatency": {
+        "message": "參考 $MS$ms",
+        "placeholders": {
+            "ms": {
+                "content": "$1"
+            }
+        }
+    },
+    "promoteServerToPrimary": {
+        "message": "設為主站"
     }
 }

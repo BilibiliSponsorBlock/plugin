@@ -844,6 +844,22 @@
 						<div class="small-description">__MSG_serverNodeStatusDescription__</div>
 					</div>
 
+					<div class="server-import-box" id="serverImportBox">
+						<div class="server-import-row">
+							<input class="option-text-box server-address-input" id="serverImportInput" type="text"
+								placeholder="__MSG_serverImportPlaceholder__"
+								aria-label="__MSG_serverImportPlaceholder__" />
+							<button class="option-button" id="serverImportButton" type="button">__MSG_serverImportAction__</button>
+						</div>
+						<div class="server-import-preview" id="serverImportPreview" hidden>
+							<div class="server-import-preview-list" id="serverImportPreviewList"></div>
+							<div class="server-import-preview-actions">
+								<button class="option-button" id="serverImportApplyButton" type="button">__MSG_serverImportApply__</button>
+								<button class="server-node-action" id="serverImportCancelButton" type="button">__MSG_cancel__</button>
+							</div>
+						</div>
+					</div>
+
 					<div class="server-primary-row" id="primaryServerRow" data-type="text-change" data-sync="serverAddress">
 						<div class="server-primary-main">
 							<div class="server-node-copy">
@@ -851,6 +867,7 @@
 									<span class="server-node-role">__MSG_serverNodePreferred__</span>
                                     <span id="primaryServerSource" class="server-node-badge"></span>
 								</div>
+								<div id="primaryServerMeta" class="server-node-meta"></div>
 							</div>
 
 							<input class="option-text-box server-address-input" type="text"

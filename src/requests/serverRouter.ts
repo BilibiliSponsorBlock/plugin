@@ -48,6 +48,7 @@ type RetryMode = "none" | "single" | "all";
 
 interface ServerRouterOptions {
     getServerAddresses: () => string[] | Promise<string[]>;
+    canWriteToServer?: (address: string) => boolean;
     executeRequest: (
         type: string,
         url: string,
@@ -206,10 +207,16 @@ export class ServerRouter {
         clientOptions: RequestClientOptions = {}
     ): Promise<FetchResponse> {
         const configuredAddresses = await this.getAddresses();
-        const addresses = clientOptions.httpsOnly ? configuredAddresses.filter((address) => {
+        const method = type.toUpperCase();
+        const isWriteRequest = method !== "GET" && method !== "HEAD";
+        const addresses = configuredAddresses.filter((address) => {
+            if (isWriteRequest && this.options.canWriteToServer?.(address) === false) {
+                return false;
+            }
+            if (!clientOptions.httpsOnly) return true;
             try { return new URL(address).protocol === "https:"; }
             catch { return false; }
-        }) : configuredAddresses;
+        });
         if (addresses.length === 0) return failedResponse();
 
         const retryRequest = retryMode !== "none";
