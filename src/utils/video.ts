@@ -1,4 +1,4 @@
-import * as documentScript from "../../dist/js/document.js";
+import documentScript from "../../dist/js/document.js";
 import Config from "../config";
 import { getContentApp } from "../content/app";
 import { CONTENT_EVENTS } from "../content/app/events";

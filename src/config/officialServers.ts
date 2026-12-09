@@ -1,4 +1,4 @@
-import * as shipped from "../../ota/servers.json";
+import shipped from "../../ota/servers.json";
 import { normalizeServerAddress } from "./serverConfig";
 
 export interface OfficialServers {

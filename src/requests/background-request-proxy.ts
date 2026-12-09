@@ -1,4 +1,4 @@
-import * as CompileConfig from "../../config.json";
+import CompileConfig from "../../config.json";
 import Config from "../config";
 import { getEffectiveServers, getServerMetadata } from "../config/serverPreferences";
 import { SERVER_ROUTER_STORAGE_KEY } from "../config/serverConfig";

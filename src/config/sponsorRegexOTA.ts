@@ -1,7 +1,8 @@
-import * as shippedSponsorRegexFile from "../../ota/sponsorRegex.json";
+import shippedSponsorRegexFile from "../../ota/sponsorRegex.json";
 import Config from "../config";
 import { DynamicSponsorRegexRule, formatSponsorRuleDate } from "../utils/sponsorRegex";
-export { Rule, RulesConfig, isRulesConfig } from "./sponsorRegexConfig";
+export type { Rule, RulesConfig } from "./sponsorRegexConfig";
+export { isRulesConfig } from "./sponsorRegexConfig";
 
 /** 默认规则使用本地 OTA 快照或随包配置；用户规则单独同步，按 id 覆盖默认规则。 */
 

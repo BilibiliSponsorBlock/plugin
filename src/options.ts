@@ -1,7 +1,7 @@
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 
-import * as CompileConfig from "../config.json";
+import CompileConfig from "../config.json";
 import Config from "./config";
 import {
     normalizeServerAddress,

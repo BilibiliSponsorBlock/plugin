@@ -44,8 +44,8 @@ import {
 } from "./types";
 import { addCleanupListener, cleanPage } from "./utils/cleanup";
 import { getPlayerSurfaces, observePlayerSurfaces } from "./player/PlayerSurface";
-import * as contentStyles from "../public/content.css";
-import * as sharedStyles from "../public/shared.css";
+import contentStyles from "../public/content.css";
+import sharedStyles from "../public/shared.css";
 import { GenericUtils } from "./utils/genericUtils";
 import { initI18n } from "./utils/i18n";
 import { logDebug, logUiLifecycle } from "./utils/logger";

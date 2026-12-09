@@ -1,5 +1,5 @@
 import ContributionEntry from "./ContributionEntry";
-import { LoadingOutlined } from "@ant-design/icons";
+import { LoadingIcon } from "../components/icon/IconBase";
 import { Spin } from "antd";
 import { MessageInstance } from "antd/es/message/interface";
 import * as React from "react";
@@ -105,7 +105,7 @@ class UserWork extends React.Component<UserWorkProps, UserWorkState> {
                     {/* <!-- Username --> */}
                     <div id="usernameElement">
                         <p className="u-mZ grey-text">{chrome.i18n.getMessage("Username")}</p>
-                        <Spin spinning={this.state.usernameLoading} delay={50} indicator={<LoadingOutlined spin />}>
+                        <Spin spinning={this.state.usernameLoading} delay={50} indicator={<LoadingIcon />}>
                             {this.state.editingUsername ? (
                                 <div id="setUsername">
                                     <input

@@ -247,10 +247,45 @@
 	opacity: 0.8;
 }
 
-.anticon-spin::before,
-.anticon-spin {
-  -webkit-animation: loadingCircle 0.35s infinite linear;
-  animation: loadingCircle 0.35s infinite linear;
+/*
+ * Lightweight icon wrapper (replaces @ant-design/icons runtime styles).
+ */
+.sb-icon {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+  font-style: normal;
+  line-height: 0;
+  text-align: center;
+  text-transform: none;
+  vertical-align: -0.125em;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.sb-icon > * {
+  line-height: 1;
+}
+
+.sb-icon svg {
+  display: inline-block;
+}
+
+.sb-icon.sb-icon-spin {
+  -webkit-animation: sbLoadingCircle 1s infinite linear;
+  animation: sbLoadingCircle 1s infinite linear;
+}
+
+.sb-icon-refresh.sb-icon-spin {
+  -webkit-animation-duration: 0.35s;
+  animation-duration: 0.35s;
+}
+
+@keyframes sbLoadingCircle {
+  100% {
+    transform: rotate(360deg);
+  }
 }
 
 /* Keep skip actions usable when the player becomes a floating mini player. */
