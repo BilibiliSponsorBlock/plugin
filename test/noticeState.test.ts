@@ -1,7 +1,7 @@
 import { UpcomingSkipDecision } from "../src/notices/UpcomingSkipDecision";
 import { NoticeClock, secondsUntilSegment } from "../src/notices/NoticeClock";
 import { initialPlayback, noticePresentation, SegmentPlaybackState } from "../src/notices/SkipNoticeModel";
-import { occupiedViewport, stackOffsets } from "../src/notices/StackLayout";
+import { fittedStackWidth, occupiedViewport, stackOffsets, stackWidthBounds } from "../src/notices/StackLayout";
 import { ActionType, NoticeVisibilityMode } from "../src/types";
 
 test("short interruptions preserve fractional elapsed time and independent pauses", () => {
@@ -90,4 +90,13 @@ test("cancelled preview survives rescheduling, only applies to its segment and i
     expect(decisions.consume("video:part1", ["first"])).toBe(false);
     decisions.set("video:part1", ["first"], false);
     expect(decisions.consume("video:part2", ["first"])).toBe(false);
+});
+
+test("skip notice stack width follows its widest header within bounds (#16)", () => {
+    expect(fittedStackWidth([])).toBeUndefined();
+    expect(fittedStackWidth([0, NaN])).toBeUndefined();
+    expect(fittedStackWidth([120])).toBe(stackWidthBounds.min);
+    expect(fittedStackWidth([301.2, 250])).toBe(302);
+    expect(fittedStackWidth([900, 310])).toBe(stackWidthBounds.max);
+    expect(fittedStackWidth([150, 200], { min: 100, max: 180 })).toBe(180);
 });

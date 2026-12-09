@@ -1221,7 +1221,8 @@ input::-webkit-inner-spin-button {
 .sponsorSkipStack {
     position: absolute;
     right: 12px;
-    width: min(440px, calc(100% - 24px));
+    /* --sb-stack-width is the widest card header, measured by SkipNoticeStack (#16). */
+    width: min(var(--sb-stack-width, 440px), calc(100% - 24px));
     /* Below Bilibili's control menus (75), above its video overlays. */
     z-index: 74;
     overflow: hidden;
