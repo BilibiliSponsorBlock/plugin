@@ -654,6 +654,16 @@ input[type="number"] {
 	font-size: 11px;
 }
 
+.server-node-badge.brand {
+	padding: 1px 6px;
+	line-height: 0;
+}
+
+.server-node-badge.brand img {
+	height: 14px;
+	width: auto;
+}
+
 .server-node-badge.official {
 	color: var(--server-node-active);
 }
