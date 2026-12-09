@@ -258,6 +258,7 @@ function contentConfigUpdateListener(changes: StorageChangesObject) {
                 checkPageForNewThumbnails(true);
                 break;
             case "minDuration":
+            case "showTimeWithSkips":
                 void app.commands.execute("ui/updatePreviewBar", undefined);
                 break;
             case "barTypes":
