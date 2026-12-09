@@ -49,6 +49,8 @@ import { applyFadeOut, clamp01 } from "./utils/soundFade";
 
 import { refreshNoticeAppearance, setupNoticeAppearance } from "./options/noticeAppearance";
 import { mountRulesPage } from "./options/rules/RulesPage";
+import { setupWebDavBackup } from "./options/webdavBackup";
+import { omitCloudBackupSecrets } from "./backup/webdav";
 import { PURIFY_CONFIG_KEYS, PurifyConfigKey, RECOMMENDED_PURIFY_CONFIG_KEYS } from "./content/pagePurify";
 
 let embed = false;
@@ -402,6 +404,9 @@ async function init() {
                 setupCacheManagement(optionsElements[i] as HTMLElement);
                 break;
             }
+            case "webdav-backup":
+                setupWebDavBackup(optionsElements[i] as HTMLElement);
+                break;
         }
     }
 
@@ -644,7 +649,7 @@ function activatePrivateTextChange(element: HTMLElement) {
     switch (option) {
         case "*": {
             if (optionType === "local") {
-                result = JSON.stringify(Config.cachedLocalStorage);
+                result = JSON.stringify(omitCloudBackupSecrets(Config.cachedLocalStorage as unknown as Record<string, unknown>));
             } else {
                 result = JSON.stringify(Config.cachedSyncConfig);
             }
@@ -725,7 +730,11 @@ function downloadConfig(element: Element) {
 
     const file = document.createElement("a");
     const jsonData = JSON.parse(
-        JSON.stringify(optionType === "local" ? Config.cachedLocalStorage : Config.cachedSyncConfig)
+        JSON.stringify(
+            optionType === "local"
+                ? omitCloudBackupSecrets(Config.cachedLocalStorage as unknown as Record<string, unknown>)
+                : Config.cachedSyncConfig
+        )
     );
     const dateTimeString = new Date().toJSON().replace("T", "_").replace(/:/g, ".").replace(/.\d+Z/g, "");
     file.setAttribute("href", `data:text/json;charset=utf-8,${encodeURIComponent(JSON.stringify(jsonData))}`);

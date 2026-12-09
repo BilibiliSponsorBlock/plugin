@@ -846,6 +846,58 @@
 				<div data-type="react-UnsubmittedVideosComponent"></div>
 				</div>
 
+				<div class="section webdav-backup-section" data-type="webdav-backup">
+					<h2>__MSG_webdavBackupTitle__</h2>
+					<div class="small-description">__MSG_webdavBackupDescription__</div>
+
+					<div class="webdav-form">
+						<label class="webdav-field">
+							<span>__MSG_webdavServerUrl__</span>
+							<input class="option-text-box webdav-url" type="url" spellcheck="false" autocomplete="url"
+								placeholder="https://dav.jianguoyun.com/dav/" />
+						</label>
+						<label class="webdav-field">
+							<span>__MSG_webdavDirectory__</span>
+							<input class="option-text-box webdav-directory" type="text" spellcheck="false" placeholder="BiliFlashDrop" />
+						</label>
+						<label class="webdav-field">
+							<span>__MSG_webdavUsername__</span>
+							<input class="option-text-box webdav-username" type="text" spellcheck="false" autocomplete="username" />
+						</label>
+						<label class="webdav-field">
+							<span>__MSG_webdavPassword__</span>
+							<input class="option-text-box webdav-password" type="password" autocomplete="current-password" />
+						</label>
+					</div>
+					<div class="small-description webdav-insecure-warning hidden">__MSG_webdavInsecureWarning__</div>
+
+					<div class="switch-container webdav-userid-toggle">
+						<label class="switch">
+							<input id="webdavIncludeUserID" class="webdav-include-userid" type="checkbox" />
+							<span class="slider round"></span>
+						</label>
+						<label class="switch-label" for="webdavIncludeUserID"> __MSG_webdavIncludeUserID__ </label>
+					</div>
+					<div class="small-description">__MSG_webdavIncludeUserIDDescription__</div>
+
+					<div class="webdav-actions">
+						<button type="button" class="option-button webdav-save">__MSG_webdavSaveAndTest__</button>
+						<button type="button" class="option-button webdav-backup">__MSG_webdavBackupNow__</button>
+						<button type="button" class="option-button webdav-restore">__MSG_webdavRestore__</button>
+						<button type="button" class="option-button danger-button webdav-clear">__MSG_webdavClear__</button>
+					</div>
+					<div class="webdav-status" role="status" aria-live="polite"></div>
+
+					<div class="webdav-restore-preview hidden">
+						<div class="webdav-restore-summary"></div>
+						<div class="webdav-restore-userid hidden">__MSG_webdavRestoreIncludesUserID__</div>
+						<div class="webdav-actions">
+							<button type="button" class="option-button webdav-restore-confirm">__MSG_webdavRestoreConfirm__</button>
+							<button type="button" class="option-button webdav-restore-cancel">__MSG_webdavRestoreCancel__</button>
+						</div>
+					</div>
+				</div>
+
 				<div class="section">
 					<div data-type="private-text-change" data-sync="*" data-confirm-message="exportOptionsWarning">
 					<h2>__MSG_exportOptions__</h2>

@@ -3538,5 +3538,142 @@
     },
     "purifyDisableAll": {
         "message": "Disable All"
+    },
+    "webdavBackupTitle": {
+        "message": "WebDAV Cloud Backup"
+    },
+    "webdavBackupDescription": {
+        "message": "Back up your synced settings and local rules (such as uploader intro skip rules and custom skip sound) to any WebDAV server (Jianguoyun, Nextcloud, Alist, NAS, etc.). Credentials stay on this device only."
+    },
+    "webdavServerUrl": {
+        "message": "Server URL"
+    },
+    "webdavDirectory": {
+        "message": "Backup Folder"
+    },
+    "webdavUsername": {
+        "message": "Username"
+    },
+    "webdavPassword": {
+        "message": "Password / App Password"
+    },
+    "webdavInsecureWarning": {
+        "message": "Warning: Non-localhost HTTP sends your WebDAV credentials and settings in plaintext. Use HTTPS whenever possible."
+    },
+    "webdavIncludeUserID": {
+        "message": "Include private User ID in backup"
+    },
+    "webdavIncludeUserIDDescription": {
+        "message": "Excluded by default for privacy. Enable this if you want to restore your segment submission/voting identity on another device."
+    },
+    "webdavSaveAndTest": {
+        "message": "Save & Test"
+    },
+    "webdavBackupNow": {
+        "message": "Back Up Now"
+    },
+    "webdavRestore": {
+        "message": "Check / Restore"
+    },
+    "webdavClear": {
+        "message": "Clear Config"
+    },
+    "webdavRestoreIncludesUserID": {
+        "message": "This backup includes a private User ID and will replace your current User ID when restored."
+    },
+    "webdavRestoreConfirm": {
+        "message": "Apply Backup & Reload"
+    },
+    "webdavRestoreCancel": {
+        "message": "Cancel"
+    },
+    "webdavErrorFormat": {
+        "message": "Backup file format is invalid or created by a newer version."
+    },
+    "webdavErrorInvalidUrl": {
+        "message": "Invalid WebDAV server URL (must start with https:// or http:// without embedded credentials)."
+    },
+    "webdavErrorAuth": {
+        "message": "WebDAV authentication failed (401/403). Check your username and app password."
+    },
+    "webdavErrorNotFound": {
+        "message": "Backup file (latest.json) not found in the configured folder."
+    },
+    "webdavErrorTimeout": {
+        "message": "WebDAV request timed out."
+    },
+    "webdavErrorNetwork": {
+        "message": "Could not reach the WebDAV server. Check the URL, network connection, or server CORS settings."
+    },
+    "webdavErrorHttp": {
+        "message": "WebDAV server returned HTTP $STATUS$.",
+        "placeholders": {
+            "status": {
+                "content": "$1"
+            }
+        }
+    },
+    "webdavErrorPermission": {
+        "message": "Host permission for the WebDAV server was not granted."
+    },
+    "webdavStatusNotConfigured": {
+        "message": "WebDAV not configured yet."
+    },
+    "webdavStatusConfigured": {
+        "message": "WebDAV configured (no cloud backup uploaded yet)."
+    },
+    "webdavStatusUnsaved": {
+        "message": "Connection fields changed — click \"Save & Test\" before backing up or restoring."
+    },
+    "webdavStatusLastBackup": {
+        "message": "Last WebDAV backup: $TIME$",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            }
+        }
+    },
+    "webdavStatusTesting": {
+        "message": "Testing WebDAV connection..."
+    },
+    "webdavStatusConnected": {
+        "message": "Connection succeeded and WebDAV settings saved."
+    },
+    "webdavStatusBackingUp": {
+        "message": "Uploading backup to WebDAV..."
+    },
+    "webdavStatusBackedUp": {
+        "message": "Backup uploaded ($TIME$).",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            }
+        }
+    },
+    "webdavStatusRestoring": {
+        "message": "Fetching latest backup from WebDAV..."
+    },
+    "webdavRestoreSummary": {
+        "message": "Cloud backup from $TIME$ (v$VERSION$): $SYNC_COUNT$ synced settings, $LOCAL_COUNT$ local data items. Applying will overwrite your current settings.",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            },
+            "version": {
+                "content": "$2"
+            },
+            "sync_count": {
+                "content": "$3"
+            },
+            "local_count": {
+                "content": "$4"
+            }
+        }
+    },
+    "webdavRestored": {
+        "message": "Backup applied, reloading page..."
+    },
+    "webdavClearConfirm": {
+        "message": "Clear saved WebDAV server URL and credentials on this device? (Cloud files will not be deleted.)"
     }
 }

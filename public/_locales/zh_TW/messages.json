@@ -3529,5 +3529,142 @@
     },
     "purifyDisableAll": {
         "message": "全部關閉"
+    },
+    "webdavBackupTitle": {
+        "message": "WebDAV 雲端備份"
+    },
+    "webdavBackupDescription": {
+        "message": "將擴充同步設定與本機規則（如 UP 主片頭跳過規則、自訂提示音等）備份到任意 WebDAV 服務（堅果雲、Nextcloud、Alist、NAS 等）。憑證僅保存在本機，不會匯出或同步。"
+    },
+    "webdavServerUrl": {
+        "message": "伺服器網址"
+    },
+    "webdavDirectory": {
+        "message": "備份資料夾"
+    },
+    "webdavUsername": {
+        "message": "使用者名稱"
+    },
+    "webdavPassword": {
+        "message": "密碼 / 應用程式密碼"
+    },
+    "webdavInsecureWarning": {
+        "message": "警告：目前使用非本機 HTTP 位址，憑證與設定將以明文傳輸，建議盡量使用 HTTPS。"
+    },
+    "webdavIncludeUserID": {
+        "message": "在備份中包含私人使用者 ID（User ID）"
+    },
+    "webdavIncludeUserIDDescription": {
+        "message": "為保護隱私預設不包含。如希望在另一台裝置上延續同一個提交/投票身分，可勾選此項。"
+    },
+    "webdavSaveAndTest": {
+        "message": "儲存並測試連線"
+    },
+    "webdavBackupNow": {
+        "message": "立即備份"
+    },
+    "webdavRestore": {
+        "message": "讀取/還原備份"
+    },
+    "webdavClear": {
+        "message": "清除設定"
+    },
+    "webdavRestoreIncludesUserID": {
+        "message": "此備份包含私人使用者 ID，確認還原後將覆蓋目前的 User ID。"
+    },
+    "webdavRestoreConfirm": {
+        "message": "確認覆蓋並重載"
+    },
+    "webdavRestoreCancel": {
+        "message": "取消"
+    },
+    "webdavErrorFormat": {
+        "message": "備份檔格式無效，或由較高版本的擴充功能建立。"
+    },
+    "webdavErrorInvalidUrl": {
+        "message": "WebDAV 網址無效（須以 https:// 或 http:// 開頭，且不可在 URL 中內嵌帳號密碼）。"
+    },
+    "webdavErrorAuth": {
+        "message": "WebDAV 驗證失敗（401/403），請檢查使用者名稱與應用程式密碼。"
+    },
+    "webdavErrorNotFound": {
+        "message": "在目前備份資料夾中找不到 latest.json。"
+    },
+    "webdavErrorTimeout": {
+        "message": "WebDAV 請求逾時。"
+    },
+    "webdavErrorNetwork": {
+        "message": "無法連線至 WebDAV 伺服器，請檢查網址、網路或伺服器 CORS 設定。"
+    },
+    "webdavErrorHttp": {
+        "message": "WebDAV 伺服器回傳 HTTP 錯誤：$STATUS$。",
+        "placeholders": {
+            "status": {
+                "content": "$1"
+            }
+        }
+    },
+    "webdavErrorPermission": {
+        "message": "未授予存取該 WebDAV 伺服器網域的瀏覽器權限。"
+    },
+    "webdavStatusNotConfigured": {
+        "message": "尚未設定 WebDAV 雲端備份。"
+    },
+    "webdavStatusConfigured": {
+        "message": "已設定 WebDAV（尚未執行過雲端備份）。"
+    },
+    "webdavStatusUnsaved": {
+        "message": "連線欄位已變更，請先點擊「儲存並測試連線」。"
+    },
+    "webdavStatusLastBackup": {
+        "message": "上次 WebDAV 備份：$TIME$",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            }
+        }
+    },
+    "webdavStatusTesting": {
+        "message": "正在測試 WebDAV 連線..."
+    },
+    "webdavStatusConnected": {
+        "message": "連線成功，已儲存 WebDAV 設定。"
+    },
+    "webdavStatusBackingUp": {
+        "message": "正在上傳備份至 WebDAV..."
+    },
+    "webdavStatusBackedUp": {
+        "message": "備份已上傳（$TIME$）。",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            }
+        }
+    },
+    "webdavStatusRestoring": {
+        "message": "正在從 WebDAV 讀取最新備份..."
+    },
+    "webdavRestoreSummary": {
+        "message": "雲端備份時間：$TIME$（擴充版本 v$VERSION$），包含 $SYNC_COUNT$ 項同步設定與 $LOCAL_COUNT$ 項本機資料。確認套用將覆蓋目前設定。",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            },
+            "version": {
+                "content": "$2"
+            },
+            "sync_count": {
+                "content": "$3"
+            },
+            "local_count": {
+                "content": "$4"
+            }
+        }
+    },
+    "webdavRestored": {
+        "message": "備份已套用，正在重新整理頁面..."
+    },
+    "webdavClearConfirm": {
+        "message": "確定要清除本機儲存的 WebDAV 網址與憑證？（雲端已備份的檔案不會被刪除。）"
     }
 }
