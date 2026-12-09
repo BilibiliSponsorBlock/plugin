@@ -1868,8 +1868,25 @@ input:checked + .slider:before {
 	color: var(--server-node-checking);
 }
 
+.sync-storage-warning {
+	margin-top: 10px;
+	color: var(--server-node-checking);
+}
+
 .webdav-userid-toggle {
 	margin-top: 14px;
+}
+
+.webdav-auto-backup-field {
+	display: flex;
+	margin-top: 14px;
+	max-width: 420px;
+}
+
+.webdav-restore-version-field {
+	display: flex;
+	margin-bottom: 8px;
+	max-width: 420px;
 }
 
 .webdav-actions {

@@ -10,6 +10,16 @@ export const WEBDAV_DEFAULT_DIRECTORY = "BiliFlashDrop";
 const WEBDAV_HISTORY_PATTERN = /^biliflashdrop-\d{8}-\d{6}\.json$/;
 const WEBDAV_TIMEOUT_MS = 20000;
 
+export type WebDavAutoBackupMode = "off" | "onChange" | "daily";
+export const WEBDAV_AUTO_BACKUP_MODES: readonly WebDavAutoBackupMode[] = ["off", "onChange", "daily"];
+
+export interface WebDavAutoBackupError {
+    /** ISO time of the failed attempt. */
+    time: string;
+    /** Localized description shown on the options page. */
+    message: string;
+}
+
 export interface WebDavSettings {
     url: string;
     username: string;
@@ -17,6 +27,9 @@ export interface WebDavSettings {
     directory: string;
     includeUserID: boolean;
     lastBackupAt?: string;
+    /** Background backups; off unless the user opts in. */
+    autoBackup?: WebDavAutoBackupMode;
+    lastAutoBackupError?: WebDavAutoBackupError;
 }
 
 export type WebDavErrorKind = "invalidUrl" | "auth" | "notFound" | "network" | "timeout" | "http";
@@ -52,6 +65,11 @@ export function normalizeWebDavSettings(value: unknown): WebDavSettings | null {
         directory: typeof raw.directory === "string" ? raw.directory : WEBDAV_DEFAULT_DIRECTORY,
         includeUserID: raw.includeUserID === true,
         lastBackupAt: typeof raw.lastBackupAt === "string" ? raw.lastBackupAt : undefined,
+        autoBackup: WEBDAV_AUTO_BACKUP_MODES.includes(raw.autoBackup) ? raw.autoBackup : "off",
+        lastAutoBackupError:
+            typeof raw.lastAutoBackupError?.time === "string" && typeof raw.lastAutoBackupError?.message === "string"
+                ? { time: raw.lastAutoBackupError.time, message: raw.lastAutoBackupError.message }
+                : undefined,
     };
 }
 
@@ -99,6 +117,35 @@ export function formatWebDavHistoryName(date: Date): string {
     )}${pad(date.getUTCMinutes())}${pad(date.getUTCSeconds())}.json`;
 }
 
+/** UTC time encoded in a history file name, or null for other files. */
+export function parseWebDavHistoryDate(name: string): Date | null {
+    const match = /^biliflashdrop-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})\.json$/.exec(name);
+    if (!match) return null;
+    const [year, month, day, hour, minute, second] = match.slice(1).map(Number);
+    const date = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+    // Reject out-of-range fields instead of letting Date roll them over.
+    return date.getUTCMonth() === month - 1 && date.getUTCDate() === day && date.getUTCHours() === hour
+        && date.getUTCMinutes() === minute && date.getUTCSeconds() === second ? date : null;
+}
+
+export interface WebDavBackupVersion {
+    name: string;
+    /** Backup time for history copies; null for latest.json. */
+    date: Date | null;
+    latest: boolean;
+}
+
+/** Restorable files in a backup directory: latest.json first, then history copies newest first. */
+export function listWebDavBackupVersions(entries: readonly WebDavEntry[]): WebDavBackupVersion[] {
+    const names = new Set(entries.map((entry) => entry.name));
+    const history = [...names]
+        .filter((name) => WEBDAV_HISTORY_PATTERN.test(name))
+        .sort()
+        .reverse()
+        .map((name) => ({ name, date: parseWebDavHistoryDate(name), latest: false }));
+    return names.has(WEBDAV_LATEST_FILE) ? [{ name: WEBDAV_LATEST_FILE, date: null, latest: true }, ...history] : history;
+}
+
 function encodeBasicAuth(username: string, password: string): string {
     const bytes = new TextEncoder().encode(`${username}:${password}`);
     let binary = "";
@@ -106,12 +153,44 @@ function encodeBasicAuth(username: string, password: string): string {
     return `Basic ${btoa(binary)}`;
 }
 
+const XML_ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'" };
+
+function decodeXmlText(text: string): string {
+    return text.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (entity, name: string) => {
+        if (name[0] !== "#") return XML_ENTITIES[name.toLowerCase()] ?? entity;
+        const code = name[1] === "x" || name[1] === "X" ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
+        return Number.isFinite(code) ? String.fromCodePoint(code) : entity;
+    });
+}
+
+/**
+ * Service workers have no DOMParser. PROPFIND bodies are flat enough to read
+ * by local element name; the namespace prefix varies between servers.
+ */
+function readPropfindResponses(xml: string): { href: string | null; lastModified: string | null }[] {
+    if (typeof DOMParser !== "undefined") {
+        const doc = new DOMParser().parseFromString(xml, "application/xml");
+        return Array.from(doc.getElementsByTagNameNS("DAV:", "response")).map((response) => ({
+            href: response.getElementsByTagNameNS("DAV:", "href")[0]?.textContent?.trim() || null,
+            lastModified: response.getElementsByTagNameNS("DAV:", "getlastmodified")[0]?.textContent?.trim() ?? null,
+        }));
+    }
+    const element = (name: string) => new RegExp(`<(?:[\\w.-]+:)?${name}\\b[^>]*>([\\s\\S]*?)</(?:[\\w.-]+:)?${name}>`, "i");
+    const responses = xml.match(new RegExp(element("response").source, "gi")) ?? [];
+    return responses.map((response) => {
+        const href = element("href").exec(response)?.[1];
+        const lastModified = element("getlastmodified").exec(response)?.[1];
+        return {
+            href: href ? decodeXmlText(href).trim() || null : null,
+            lastModified: lastModified !== undefined ? decodeXmlText(lastModified).trim() : null,
+        };
+    });
+}
+
 export function parsePropfindEntries(xml: string, directoryUrl: string): WebDavEntry[] {
-    const doc = new DOMParser().parseFromString(xml, "application/xml");
     const base = new URL(directoryUrl);
     const entries: WebDavEntry[] = [];
-    for (const response of Array.from(doc.getElementsByTagNameNS("DAV:", "response"))) {
-        const href = response.getElementsByTagNameNS("DAV:", "href")[0]?.textContent?.trim();
+    for (const { href, lastModified } of readPropfindResponses(xml)) {
         if (!href) continue;
         let path: string;
         try {
@@ -126,7 +205,6 @@ export function parsePropfindEntries(xml: string, directoryUrl: string): WebDavE
         } catch {
             // Keep the raw segment when the server sends a malformed escape.
         }
-        const lastModified = response.getElementsByTagNameNS("DAV:", "getlastmodified")[0]?.textContent?.trim() ?? null;
         entries.push({ name, lastModified });
     }
     return entries;

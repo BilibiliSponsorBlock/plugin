@@ -1,7 +1,7 @@
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 
-import * as CompileConfig from "../config.json";
+import CompileConfig from "../config.json";
 import Config from "./config";
 import {
     normalizeServerAddress,
@@ -49,6 +49,7 @@ import { applyFadeOut, clamp01 } from "./utils/soundFade";
 
 import { refreshNoticeAppearance, setupNoticeAppearance } from "./options/noticeAppearance";
 import { mountRulesPage } from "./options/rules/RulesPage";
+import { setupSyncStorageWarning } from "./options/syncStorageWarning";
 import { setupWebDavBackup } from "./options/webdavBackup";
 import { omitCloudBackupSecrets } from "./backup/webdav";
 import { PURIFY_CONFIG_KEYS, PurifyConfigKey, RECOMMENDED_PURIFY_CONFIG_KEYS } from "./content/pagePurify";
@@ -82,7 +83,7 @@ async function init() {
     createRoot(document.getElementById("extension-update-settings")).render(React.createElement(ExtensionUpdate));
 
     // setup message component
-    setMessageNotice(Config.config.darkMode);
+    void setMessageNotice(Config.config.darkMode);
 
     // Retired links only select the behavior section, never enable the experiment.
     if (location.hash === "#skip-rules") {
@@ -404,9 +405,12 @@ async function init() {
                 setupCacheManagement(optionsElements[i] as HTMLElement);
                 break;
             }
-            case "webdav-backup":
+            case "webdav-backup": {
                 setupWebDavBackup(optionsElements[i] as HTMLElement);
+                const syncWarning = optionsElements[i].querySelector<HTMLElement>(".sync-storage-warning");
+                if (syncWarning) setupSyncStorageWarning(syncWarning);
                 break;
+            }
         }
     }
 

@@ -1,4 +1,4 @@
-import { objectToURI } from ".";
+import { objectToURI } from "./index";
 import Config from "../config";
 import GenericNotice, { NoticeOptions } from "../render/GenericNotice";
 import { asyncRequestToServer } from "../requests/requests";

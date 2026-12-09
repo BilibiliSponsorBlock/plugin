@@ -1,5 +1,5 @@
-import { ConfigProvider, Popconfirm, theme } from "antd";
 import * as React from "react";
+import { ConfirmPopover } from "../ui/ConfirmPopover";
 import Config from "../../config";
 import { SponsorTime } from "../../types";
 import InfoButtonComponent from "./InfoButton";
@@ -67,57 +67,59 @@ const PlayerButtonGroupComponent = React.forwardRef<PlayerButtonGroupHandle, Pla
     }
 
     return (
-        <ConfigProvider theme={{ token: { colorPrimary: "#00aeec" }, algorithm: theme.darkAlgorithm }}>
-            <div ref={divRef} style={{ display: Config.config.hideVideoPlayerControls ? "none" : "contents" }}>
-                <InfoButtonComponent infoCallback={infoCallback}></InfoButtonComponent>
+        <div ref={divRef} style={{ display: Config.config.hideVideoPlayerControls ? "none" : "contents" }}>
+            <InfoButtonComponent infoCallback={infoCallback}></InfoButtonComponent>
 
-                <PlayerButtonComponent
-                    baseID="submit"
-                    title="OpenSubmissionMenu"
-                    imageName="PlayerUploadIconSponsorBlocker.svg"
-                    keybind={Config.config.submitKeybind}
-                    isDraggable={false}
-                    show={showSubmitButton()}
-                    onClick={submitCallback}
-                ></PlayerButtonComponent>
+            <PlayerButtonComponent
+                baseID="submit"
+                title="OpenSubmissionMenu"
+                imageName="PlayerUploadIconSponsorBlocker.svg"
+                keybind={Config.config.submitKeybind}
+                isDraggable={false}
+                show={showSubmitButton()}
+                onClick={submitCallback}
+            ></PlayerButtonComponent>
 
-                <Popconfirm
-                    title={chrome.i18n.getMessage("clearThis")}
-                    description={getPopconfirmDescription()}
-                    onConfirm={deleteCallback}
-                    okText={chrome.i18n.getMessage("confirm")}
-                    cancelText={chrome.i18n.getMessage("cancel")}
-                >
+            <ConfirmPopover
+                title={chrome.i18n.getMessage("clearThis")}
+                description={getPopconfirmDescription()}
+                onConfirm={deleteCallback}
+                okText={chrome.i18n.getMessage("confirm")}
+                cancelText={chrome.i18n.getMessage("cancel")}
+            >
+                {({ ref, toggle }) => (
                     <PlayerButtonComponent
+                        ref={ref}
                         baseID="delete"
                         title="clearTimes"
                         imageName="PlayerDeleteIconSponsorBlocker.svg"
                         isDraggable={false}
                         show={showdeleteButton()}
+                        onClick={toggle}
                     ></PlayerButtonComponent>
-                </Popconfirm>
+                )}
+            </ConfirmPopover>
 
-                <PlayerButtonComponent
-                    baseID="cancelSegment"
-                    title="sponsorCancel"
-                    imageName="PlayerCancelSegmentIconSponsorBlocker.svg"
-                    isDraggable={false}
-                    show={isCreatingSegment()}
-                    onClick={cancelSegmentCallback}
-                ></PlayerButtonComponent>
+            <PlayerButtonComponent
+                baseID="cancelSegment"
+                title="sponsorCancel"
+                imageName="PlayerCancelSegmentIconSponsorBlocker.svg"
+                isDraggable={false}
+                show={isCreatingSegment()}
+                onClick={cancelSegmentCallback}
+            ></PlayerButtonComponent>
 
-                <PlayerButtonComponent
-                    baseID="startSegment"
-                    title={isCreatingSegment() ? "sponsorEnd" : "sponsorStart"}
-                    imageName={
-                        isCreatingSegment() ? "PlayerStopIconSponsorBlocker.svg" : "PlayerStartIconSponsorBlocker.svg"
-                    }
-                    keybind={Config.config.startSponsorKeybind}
-                    onClick={startSegmentCallback}
-                    isDraggable={false}
-                ></PlayerButtonComponent>
-            </div>
-        </ConfigProvider>
+            <PlayerButtonComponent
+                baseID="startSegment"
+                title={isCreatingSegment() ? "sponsorEnd" : "sponsorStart"}
+                imageName={
+                    isCreatingSegment() ? "PlayerStopIconSponsorBlocker.svg" : "PlayerStartIconSponsorBlocker.svg"
+                }
+                keybind={Config.config.startSponsorKeybind}
+                onClick={startSegmentCallback}
+                isDraggable={false}
+            ></PlayerButtonComponent>
+        </div>
     );
 });
 PlayerButtonGroupComponent.displayName = "PlayerButtonGroupComponent";

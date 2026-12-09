@@ -849,6 +849,7 @@
 				<div class="section webdav-backup-section" data-type="webdav-backup">
 					<h2>__MSG_webdavBackupTitle__</h2>
 					<div class="small-description">__MSG_webdavBackupDescription__</div>
+					<div class="small-description sync-storage-warning hidden" role="status"></div>
 
 					<div class="webdav-form">
 						<label class="webdav-field">
@@ -880,6 +881,16 @@
 					</div>
 					<div class="small-description">__MSG_webdavIncludeUserIDDescription__</div>
 
+					<label class="webdav-field webdav-auto-backup-field">
+						<span>__MSG_webdavAutoBackup__</span>
+						<select class="option-text-box webdav-auto-backup">
+							<option value="off">__MSG_webdavAutoBackupOff__</option>
+							<option value="onChange">__MSG_webdavAutoBackupOnChange__</option>
+							<option value="daily">__MSG_webdavAutoBackupDaily__</option>
+						</select>
+					</label>
+					<div class="small-description">__MSG_webdavAutoBackupDescription__</div>
+
 					<div class="webdav-actions">
 						<button type="button" class="option-button webdav-save">__MSG_webdavSaveAndTest__</button>
 						<button type="button" class="option-button webdav-backup">__MSG_webdavBackupNow__</button>
@@ -889,6 +900,10 @@
 					<div class="webdav-status" role="status" aria-live="polite"></div>
 
 					<div class="webdav-restore-preview hidden">
+						<label class="webdav-field webdav-restore-version-field">
+							<span>__MSG_webdavRestoreVersion__</span>
+							<select class="option-text-box webdav-restore-version"></select>
+						</label>
 						<div class="webdav-restore-summary"></div>
 						<div class="webdav-restore-userid hidden">__MSG_webdavRestoreIncludesUserID__</div>
 						<div class="webdav-actions">

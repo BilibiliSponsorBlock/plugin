@@ -5,7 +5,7 @@ import type { ValidatedOtaConfig } from "../../config/otaConfig";
 import type { RulesConfig } from "../../config/sponsorRegexConfig";
 import type { SponsorRegexCheckResult } from "../../config/sponsorRegexOTA";
 import type { DynamicSponsorRegexRule } from "../../utils/sponsorRegex";
-import * as shippedSponsorRegexFile from "../../../ota/sponsorRegex.json";
+import shippedSponsorRegexFile from "../../../ota/sponsorRegex.json";
 import { getOfficialServers } from "../../config/serverPreferences";
 import { normalizeOfficialServers } from "../../config/officialServers";
 

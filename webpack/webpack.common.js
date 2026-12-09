@@ -9,6 +9,11 @@ const fs = require("fs");
 const ForkTsCheckerWebpackPlugin = require('fork-ts-checker-webpack-plugin');
 const configDiffPlugin = require('./configDiffPlugin');
 
+const esModuleCompilerOptions = {
+    module: "ESNext",
+    moduleResolution: "node",
+};
+
 const edgeLanguages = [
     "de",
     "en",
@@ -48,7 +53,10 @@ module.exports = env => {
                     options: {
                         // disable type checker for user in fork plugin
                         transpileOnly: true,
-                        configFile: env.mode === "production" ? "tsconfig-production.json" : "tsconfig.json"
+                        configFile: env.mode === "production" ? "tsconfig-production.json" : "tsconfig.json",
+                        // Emit ES modules so webpack can tree-shake antd and friends.
+                        // tsconfig.json stays on CommonJS for ts-jest.
+                        compilerOptions: esModuleCompilerOptions
                     }
                 },
             ]
@@ -120,7 +128,10 @@ module.exports = env => {
                     options: {
                         // disable type checker for user in fork plugin
                         transpileOnly: true,
-                        configFile: env.mode === "production" ? "tsconfig-production.json" : "tsconfig.json"
+                        configFile: env.mode === "production" ? "tsconfig-production.json" : "tsconfig.json",
+                        // Emit ES modules so webpack can tree-shake antd and friends.
+                        // tsconfig.json stays on CommonJS for ts-jest.
+                        compilerOptions: esModuleCompilerOptions
                     }
                 },
                 {

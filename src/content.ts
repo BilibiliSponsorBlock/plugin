@@ -35,7 +35,6 @@ import { setupMessageListener } from "./content/messageHandler";
 import { addHotkeyListener } from "./content/hotkeyHandler";
 import { registerVideoListeners } from "./content/videoListeners";
 import { DynamicListener, CommentListener } from "./render/DynamicAndCommentSponsorBlock";
-import { setMessageNotice } from "./render/MessageNotice";
 import { checkPageForNewThumbnails, setupThumbnailListener } from "./thumbnail-utils/thumbnailManagement";
 import {
     ChannelIDInfo,
@@ -44,8 +43,8 @@ import {
 } from "./types";
 import { addCleanupListener, cleanPage } from "./utils/cleanup";
 import { getPlayerSurfaces, observePlayerSurfaces } from "./player/PlayerSurface";
-import * as contentStyles from "../public/content.css";
-import * as sharedStyles from "../public/shared.css";
+import contentStyles from "../public/content.css";
+import sharedStyles from "../public/shared.css";
 import { GenericUtils } from "./utils/genericUtils";
 import { initI18n } from "./utils/i18n";
 import { logDebug, logUiLifecycle } from "./utils/logger";
@@ -155,8 +154,6 @@ function init(): void {
     registerPagePurify();
 
     setupThumbnailListener();
-
-    void setMessageNotice().catch(() => undefined);
 
     addHotkeyListener();
     setupMessageListener();

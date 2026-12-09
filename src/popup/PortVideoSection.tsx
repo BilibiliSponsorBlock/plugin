@@ -1,4 +1,4 @@
-import { LoadingOutlined } from "@ant-design/icons";
+import { LoadingIcon } from "../components/icon/IconBase";
 import { Spin } from "antd";
 import { MessageInstance } from "antd/es/message/interface";
 import * as React from "react";
@@ -96,7 +96,7 @@ export class PortVideoSection extends React.Component<PortVideoProps, PortVideoS
         return (
             <div className="portVideoBox">
                 <h1 className="sbHeader">{chrome.i18n.getMessage("bindPortVideo")}</h1>
-                <Spin indicator={<LoadingOutlined spin />} delay={100} spinning={this.state.loading}>
+                <Spin indicator={<LoadingIcon />} delay={100} spinning={this.state.loading}>
                     <div className="portVideoSection">
                         {this.hasPortVideo() ? (
                             <>

@@ -1,4 +1,4 @@
-import { ProtoConfig, StorageChangesObject } from '../src/config/config';
+import { ProtoConfig, StorageChangesObject, SYNC_STORAGE_ERROR_KEY } from '../src/config/config';
 
 jest.mock('../src/utils/', () => ({ isFirefox: () => false }));
 
@@ -8,6 +8,7 @@ async function setup() {
     const persisted: Settings = { invidiousInstances: [], categories: [], duration: 4 };
     let onChanged: (changes: StorageChangesObject, area: string) => void;
     const writes: Array<{ values: Partial<Settings>; done: () => void }> = [];
+    const local: Record<string, unknown> = {};
     global.chrome = {
         runtime: {},
         storage: {
@@ -17,7 +18,11 @@ async function setup() {
                 set: (values, done = () => undefined) => { writes.push({ values: JSON.parse(JSON.stringify(values)), done }); return Promise.resolve(); },
                 remove: key => { delete persisted[key]; onChanged({ [key]: { newValue: undefined } }, 'sync'); },
             },
-            local: { get: (_keys, done) => done({ navigationApiAvailable: false }) },
+            local: {
+                get: (_keys, done) => done({ navigationApiAvailable: false }),
+                set: (values, done = () => undefined) => { Object.assign(local, values); done(); },
+                remove: (key, done = () => undefined) => { delete local[key]; done(); },
+            },
         },
     } as unknown as typeof chrome;
     const config = new ProtoConfig<Settings, { navigationApiAvailable: boolean }>(persisted, { navigationApiAvailable: false }, () => undefined);
@@ -29,7 +34,7 @@ async function setup() {
         onChanged(changes, 'sync');
         write.done();
     };
-    return { config, writes, finish, persisted, external: (values: Partial<Settings>) => {
+    return { config, writes, finish, persisted, local, external: (values: Partial<Settings>) => {
         Object.assign(persisted, values);
         onChanged(Object.fromEntries(Object.entries(values).map(([key, newValue]) => [key, { newValue }])), 'sync');
     } };
@@ -97,7 +102,7 @@ test('an unchanged-value write releases its guard even without a storage event',
 });
 
 test('a rejected write releases its guard so external settings can still be received', async () => {
-    const { config, writes, external } = await setup();
+    const { config, writes, external, local } = await setup();
     const log = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     config.config.duration = 12;
     Object.assign(chrome.runtime, { lastError: { message: 'quota exceeded' } });
@@ -106,6 +111,11 @@ test('a rejected write releases its guard so external settings can still be rece
     external({ duration: 8 });
     expect(config.config.duration).toBe(8);
     expect(log).toHaveBeenCalled();
+    expect(local[SYNC_STORAGE_ERROR_KEY]).toMatchObject({ keys: ['duration'], message: 'quota exceeded' });
+    jest.advanceTimersByTime(200);
+    config.config.duration = 9;
+    writes.shift()!.done();
+    expect(local[SYNC_STORAGE_ERROR_KEY]).toBeUndefined();
     log.mockRestore();
 });
 

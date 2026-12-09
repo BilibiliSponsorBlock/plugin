@@ -6,7 +6,6 @@ test("cache cleanup shows the browser error and succeeds after storage recovers"
     await extensionPage.goto(`chrome-extension://${extensionId}/options/options.html#experiment`);
     const clearButton = extensionPage.locator("#clearAllCache");
     await expect(clearButton).toBeVisible();
-    await expect(extensionPage.locator("#message-button")).toBeAttached();
     const messages = await extensionPage.evaluate(() => ({
         failure: chrome.i18n.getMessage("clearAllCacheFailed"),
         success: chrome.i18n.getMessage("clearAllCacheSuccess"),
@@ -38,14 +37,14 @@ test("cache cleanup shows the browser error and succeeds after storage recovers"
 
     extensionPage.on("dialog", dialog => dialog.accept());
     await clearButton.click();
-    await expect(extensionPage.locator(".ant-message-error")).toContainText(
+    await expect(extensionPage.locator(".sb-message-error")).toContainText(
         `${messages.failure}: An unexpected error occurred`
     );
-    await expect(extensionPage.locator(".ant-message-success")).toHaveCount(0);
+    await expect(extensionPage.locator(".sb-message-success")).toHaveCount(0);
 
     await extensionServiceWorker.evaluate(() => {
         (globalThis as unknown as { restoreCacheRemove: () => void }).restoreCacheRemove();
     });
     await clearButton.click();
-    await expect(extensionPage.locator(".ant-message-success")).toContainText(messages.success);
+    await expect(extensionPage.locator(".sb-message-success")).toContainText(messages.success);
 });

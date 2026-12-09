@@ -1,11 +1,10 @@
-import { LoadingOutlined } from "@ant-design/icons";
-import { ConfigProvider, Spin } from "antd";
 import * as React from "react";
 import { showMessage } from "../render/MessageNotice";
 import { PortVideo, BVID } from "../types";
 import { AnimationUtils } from "../utils/animationUtils";
 import { parseYoutubeID } from "../utils/parseVideoID";
 import { RefreshIcon } from "./icon/refresh";
+import { Spin } from "./ui/Spin";
 
 export interface DescriptionPortPillProps {
     bvID: BVID;
@@ -42,8 +41,8 @@ export class DescriptionPortPillComponent extends React.Component<DescriptionPor
 
     render(): React.ReactElement {
         return (
-            <ConfigProvider>
-                <Spin indicator={<LoadingOutlined spin />} delay={100} spinning={this.state.loading}>
+            <>
+                <Spin delay={100} spinning={this.state.loading}>
                     <div hidden={!this.state.show} id="bsbDescriptionPortVideoPill">
                         {this.hasYtbVideo() && (
                             <>
@@ -104,7 +103,7 @@ export class DescriptionPortPillComponent extends React.Component<DescriptionPor
                         allowFullScreen
                     ></iframe>
                 )}
-            </ConfigProvider>
+            </>
         );
     }
 

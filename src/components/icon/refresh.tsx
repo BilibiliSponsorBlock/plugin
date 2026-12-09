@@ -1,5 +1,5 @@
-import Icon from "@ant-design/icons";
 import * as React from "react";
+import { SvgIcon } from "./IconBase";
 
 interface RefreshProps {
     color?: string;
@@ -18,5 +18,9 @@ const refreshSvg = function (color: string = "#FFFFFF") {
 };
 
 export const RefreshIcon = function ({ color, rotate, spin = false, style }: RefreshProps) {
-    return <Icon component={() => refreshSvg(color)} rotate={rotate} spin={spin} style={style} />;
+    return (
+        <SvgIcon className="sb-icon-refresh" rotate={rotate} spin={spin} style={style}>
+            {refreshSvg(color)}
+        </SvgIcon>
+    );
 };

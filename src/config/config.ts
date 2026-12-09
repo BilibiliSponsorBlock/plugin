@@ -1,6 +1,7 @@
 import { isFirefox } from "../utils/";
 import { SERVER_ROUTER_STORAGE_KEY } from "./serverConfig";
 import { logLocalStorageError } from "../utils/storage";
+import { decodeShardedValue, encodeShardedValue, isShardManifest, parseShardKey, shardKey, storedShardCount } from "./shardedStorage";
 
 export interface SyncStorage {
     invidiousInstances: string[];
@@ -16,6 +17,17 @@ interface StorageObjects<T, U> {
 }
 
 export type StorageChangesObject = { [key: string]: chrome.storage.StorageChange };
+
+/** Local storage key holding the most recent failed chrome.storage.sync write. */
+export const SYNC_STORAGE_ERROR_KEY = "syncStorageError";
+
+export interface SyncStorageError {
+    /** Milliseconds since epoch. */
+    time: number;
+    /** Logical setting keys included in the failed write. */
+    keys: string[];
+    message: string;
+}
 
 export type Keybind = {
     key: string | null;
@@ -36,16 +48,23 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
     local: U | null = null;
     readonly ready: Promise<void>;
     inDeArrow = false;
+    /** Keys whose values may exceed the per-item sync quota and are stored in chunks. */
+    readonly shardedSyncKeys: ReadonlySet<string>;
+    /** Raw storage items (manifests and chunks) of the sharded keys. */
+    private rawShards: Record<string, unknown> = {};
+    private hasSyncError = false;
 
     constructor(
         syncDefaults: T,
         localDefaults: U,
         migrateOldSyncFormats: (config: T, initialSyncKeys: ReadonlySet<string>) => void,
-        inDeArrow = false
+        inDeArrow = false,
+        shardedSyncKeys: readonly string[] = []
     ) {
         this.syncDefaults = syncDefaults;
         this.localDefaults = localDefaults;
         this.inDeArrow = inDeArrow;
+        this.shardedSyncKeys = new Set(shardedSyncKeys);
 
         this.ready = this.setupConfig(migrateOldSyncFormats).then((result) => {
             this.config = result?.sync;
@@ -56,16 +75,18 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
     configProxy(): StorageObjects<T, U> {
         const pendingSync = new Map<string, { value: unknown }>();
         const writeSync = (items: Map<string, { value: unknown }>) => {
-            const values = Object.fromEntries([...items].map(([key, entry]) => [key, this.serializeSyncValue(key, entry.value)]));
-            chrome.storage.sync.set(values, () => {
-                if (chrome.runtime.lastError) console.error("Could not save settings:", chrome.runtime.lastError.message);
-                for (const [key, entry] of items) {
-                    if (pendingSync.get(key) === entry) pendingSync.delete(key);
+            this.writeSyncValues(
+                Object.fromEntries([...items].map(([key, entry]) => [key, this.serializeSyncValue(key, entry.value)])),
+                () => {
+                    for (const [key, entry] of items) {
+                        if (pendingSync.get(key) === entry) pendingSync.delete(key);
+                    }
                 }
-            });
+            );
         };
-        chrome.storage.onChanged.addListener((changes: { [key: string]: chrome.storage.StorageChange }, areaName) => {
+        chrome.storage.onChanged.addListener((rawChanges: { [key: string]: chrome.storage.StorageChange }, areaName) => {
             if (areaName === "sync") {
+                const changes = this.foldShardChanges(rawChanges);
                 const currentChanges: StorageChangesObject = {};
                 for (const key in changes) {
                     const pending = pendingSync.get(key);
@@ -80,6 +101,7 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
                     callback(currentChanges);
                 }
             } else if (areaName === "local") {
+                const changes = rawChanges;
                 for (const key in changes) {
                     // skip bsb_cache
                     if (key.startsWith("bsb_cache") || key === SERVER_ROUTER_STORAGE_KEY) {
@@ -140,7 +162,10 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
             deleteProperty(obj: SyncStorage, prop: keyof SyncStorage) {
                 nextToUpdate.delete(prop);
                 pendingSync.delete(prop);
-                void chrome.storage.sync.remove(<string>prop);
+                const chunks = self.shardedSyncKeys.has(prop)
+                    ? Array.from({ length: storedShardCount(prop, self.rawShards) }, (_, index) => shardKey(prop, index))
+                    : [];
+                void chrome.storage.sync.remove(chunks.length ? [<string>prop, ...chunks] : <string>prop);
 
                 return true;
             },
@@ -195,6 +220,121 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
         return Object.fromEntries(Object.entries(values).map(([key, value]) => [key, this.serializeSyncValue(key, value)]));
     }
 
+    /**
+     * Write already-serialized values, splitting oversized sharded keys into
+     * chunks. Failures are logged and recorded under SYNC_STORAGE_ERROR_KEY.
+     */
+    protected writeSyncValues(values: Record<string, unknown>, done?: () => void): void {
+        const items: Record<string, unknown> = {};
+        const remove: string[] = [];
+        for (const [key, value] of Object.entries(values)) {
+            if (!this.shardedSyncKeys.has(key)) {
+                items[key] = value;
+                continue;
+            }
+            const encoded = encodeShardedValue(key, value, storedShardCount(key, this.rawShards));
+            Object.assign(items, encoded.items);
+            remove.push(...encoded.remove);
+        }
+
+        chrome.storage.sync.set(items, () => {
+            const error = chrome.runtime.lastError;
+            if (error) {
+                console.error("Could not save settings:", error.message);
+                this.recordSyncError(Object.keys(values), error.message);
+                // Our view of the stored chunks may be wrong now; reload it.
+                this.reloadShards();
+            } else {
+                this.applyRawShards(items);
+                if (remove.length) {
+                    for (const key of remove) delete this.rawShards[key];
+                    void chrome.storage.sync.remove(remove);
+                }
+                this.clearSyncError();
+            }
+            done?.();
+        });
+    }
+
+    private applyRawShards(items: Record<string, unknown>): void {
+        for (const [key, value] of Object.entries(items)) {
+            if (!this.shardedSyncKeys.has(key) && !parseShardKey(key, this.shardedSyncKeys)) continue;
+            if (value === undefined) delete this.rawShards[key];
+            else this.rawShards[key] = value;
+        }
+    }
+
+    private reloadShards(): void {
+        if (!this.shardedSyncKeys.size) return;
+        chrome.storage.sync.get(null, (items) => {
+            if (!items || chrome.runtime.lastError) return;
+            this.rawShards = {};
+            this.applyRawShards(items);
+        });
+    }
+
+    /**
+     * Replace sharded storage items in a full sync snapshot with their logical
+     * values. Keys whose chunks are incomplete are dropped so defaults apply.
+     */
+    private foldShardSnapshot(items: Record<string, unknown>): Record<string, unknown> {
+        if (!this.shardedSyncKeys.size) return items;
+        this.rawShards = {};
+        this.applyRawShards(items);
+        const result = { ...items };
+        for (const key of Object.keys(result)) {
+            if (parseShardKey(key, this.shardedSyncKeys)) delete result[key];
+        }
+        for (const key of this.shardedSyncKeys) {
+            if (!(key in result)) continue;
+            const decoded = decodeShardedValue(key, this.rawShards);
+            if (decoded.complete) result[key] = decoded.value;
+            else delete result[key];
+        }
+        return result;
+    }
+
+    /**
+     * Turn raw chunk/manifest changes into logical changes. A sharded key is
+     * reported once all of its chunks have arrived and its value changed.
+     */
+    private foldShardChanges(changes: StorageChangesObject): StorageChangesObject {
+        if (!this.shardedSyncKeys.size) return changes;
+        const result: StorageChangesObject = {};
+        const touched = new Set<string>();
+        for (const key in changes) {
+            const shard = parseShardKey(key, this.shardedSyncKeys);
+            if (!shard && !this.shardedSyncKeys.has(key)) {
+                result[key] = changes[key];
+                continue;
+            }
+            this.applyRawShards({ [key]: changes[key].newValue });
+            touched.add(shard ? shard.key : key);
+        }
+        for (const key of touched) {
+            // Chunks without a manifest are either early arrivals or leftovers being removed.
+            if (!(key in changes) && !isShardManifest(this.rawShards[key])) continue;
+            const decoded = decodeShardedValue(key, this.rawShards);
+            if (!decoded.complete) continue;
+            const oldValue = this.cachedSyncConfig?.[key];
+            if (!(key in changes) && JSON.stringify(this.serializeSyncValue(key, oldValue)) === JSON.stringify(decoded.value)) continue;
+            result[key] = { oldValue, newValue: decoded.value };
+        }
+        return result;
+    }
+
+    private recordSyncError(keys: string[], message: string): void {
+        this.hasSyncError = true;
+        const error: SyncStorageError = { time: Date.now(), keys, message };
+        chrome.storage.local.set({ [SYNC_STORAGE_ERROR_KEY]: error }, () => void chrome.runtime.lastError);
+    }
+
+    private clearSyncError(): void {
+        if (!this.hasSyncError) return;
+        this.hasSyncError = false;
+        chrome.storage.local.remove(SYNC_STORAGE_ERROR_KEY, () => void chrome.runtime.lastError);
+    }
+
     forceLocalUpdate(prop: string): void {
         const value = this.cachedLocalStorage![prop];
         // These records are best-effort bookkeeping and should not interrupt browsing.
@@ -215,7 +355,7 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
         await Promise.all([
             new Promise<void>((resolve) => {
                 chrome.storage.sync.get(null, (items) => {
-                    this.cachedSyncConfig = <T>(<unknown>items);
+                    this.cachedSyncConfig = <T>(<unknown>(items ? this.foldShardSnapshot(items) : items));
 
                     if (this.cachedSyncConfig === undefined) {
                         this.cachedSyncConfig = {} as T;
@@ -239,6 +379,7 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
                     const error = chrome.runtime.lastError;
                     if (error) logLocalStorageError("get", "*", error);
                     this.cachedLocalStorage = <U>(<unknown>(items ?? {}));
+                    this.hasSyncError = Boolean(items?.[SYNC_STORAGE_ERROR_KEY]);
                     resolve();
                 });
             }),

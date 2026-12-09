@@ -1,6 +1,7 @@
 {
     "compilerOptions": {
-        "module": "commonjs",
+        "module": "ESNext",
+        "moduleResolution": "node",
         "target": "es6",
         "noImplicitAny": false,
         "noImplicitReturns": true,
@@ -10,6 +11,7 @@
         "noEmitOnError": false,
         "typeRoots": [ "node_modules/@types" ],
         "resolveJsonModule": true,
+        "esModuleInterop": true,
         "jsx": "react",
         "lib": [
             "es2019",
