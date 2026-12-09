@@ -107,20 +107,6 @@ jobs:
             gh release upload "$RELEASE_TAG" "${release_files[@]}" --clobber
           fi
 
-      - name: Publish stable version to update server
-        if: ${{ vars.UPDATE_SERVER_URL != '' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          UPDATE_SERVER_URL: ${{ vars.UPDATE_SERVER_URL }}
-          UPDATE_PUBLISH_KEY: ${{ secrets.UPDATE_PUBLISH_KEY }}
-        shell: bash
-        run: |
-          gh release view "$RELEASE_TAG" \
-            --json tagName,url,isDraft,isPrerelease > "$RUNNER_TEMP/extension-release.json"
-          node scripts/publish-extension-update.mjs \
-            --release-file "$RUNNER_TEMP/extension-release.json"
-
   safari:
     name: Build and upload Safari macOS app
     needs: build

@@ -9,7 +9,7 @@ on:
         description: Publish to Chrome Web Store
         required: true
         type: boolean
-        default: true
+        default: false
       edge:
         description: Publish to Microsoft Edge Add-ons
         required: true
