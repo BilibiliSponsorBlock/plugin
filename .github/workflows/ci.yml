@@ -99,6 +99,8 @@ jobs:
           cache: npm
       - name: Check Xcode
         run: xcodebuild -version
+      - name: Test Safari project normalization
+        run: node --test scripts/normalize-safari-project.test.mjs
       - name: Install dependencies
         run: npm ci
       - name: Prepare configuration
