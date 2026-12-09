@@ -94,7 +94,7 @@ test("picks whole-video AIGC sub-labels from the reused radio group", async ({
     await expect(page.getByText(copy.segmentGuideline, { exact: true })).toHaveCount(0);
 
     // 复用的动作类型 radio group 变成子项选择：配音/文案/视频/整体
-    const subButtons = editRow.locator(".ant-radio-group .ant-radio-button-wrapper");
+    const subButtons = editRow.locator(".sbSegmentedRadio .sbSegmentedRadioOption");
     await expect(subButtons).toHaveCount(4);
     await expect(editRow.locator('input[type="radio"][value="aigc_voiceover"]')).toBeChecked();
 

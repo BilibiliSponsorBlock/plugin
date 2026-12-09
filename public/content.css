@@ -1068,8 +1068,209 @@ input::-webkit-inner-spin-button {
 	max-height: 500px;
 }
 
-.ant-popover-content a {
+/*
+ * Lightweight replacements for antd widgets used in content scripts.
+ */
+.sbNoticePopover {
+	position: absolute;
+	bottom: calc(100% + 10px);
+	left: 50%;
+	transform: translateX(-50%);
+	width: max-content;
+	max-width: min(360px, 90vw);
+	box-sizing: border-box;
+	padding: 12px;
+	border-radius: 8px;
+	background: #1f1f1f;
+	color: rgba(255, 255, 255, 0.85);
+	box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32), 0 3px 6px -4px rgba(0, 0, 0, 0.48);
+	font-size: 14px;
+	line-height: 1.5714;
+	cursor: auto;
+}
+
+.sbNoticePopover::after {
+	content: "";
+	position: absolute;
+	top: 100%;
+	left: 50%;
+	transform: translateX(-50%);
+	border: 6px solid transparent;
+	border-top-color: #1f1f1f;
+}
+
+.sbNoticePopover p {
+	margin: 0 0 6px;
+}
+
+.sbNoticePopover p:last-child {
+	margin-bottom: 0;
+}
+
+.sbNoticePopover a {
 	color: var(--sb-brand-blue);
+	cursor: pointer;
+}
+
+.sbSegmentedRadio {
+	display: inline-flex;
+	flex-wrap: wrap;
+	font-size: 12px;
+	line-height: 22px;
+}
+
+.sbSegmentedRadioOption {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	height: 24px;
+	box-sizing: border-box;
+	padding: 0 7px;
+	margin: 0 0 0 -1px;
+	border: 1px solid #d9d9d9;
+	background: #ffffff;
+	color: rgba(0, 0, 0, 0.88);
+	cursor: pointer;
+	user-select: none;
+	transition: color 0.2s, background 0.2s, border-color 0.2s;
+}
+
+.sbSegmentedRadioOption:first-child {
+	margin-left: 0;
+	border-radius: 4px 0 0 4px;
+}
+
+.sbSegmentedRadioOption:last-child {
+	border-radius: 0 4px 4px 0;
+}
+
+.sbSegmentedRadioOption:only-child {
+	border-radius: 4px;
+}
+
+.sbSegmentedRadioOption input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	opacity: 0;
+	cursor: inherit;
+}
+
+.sbSegmentedRadioOption:hover {
+	color: #00aeec;
+}
+
+.sbSegmentedRadioOption:focus-within {
+	outline: 2px solid rgba(0, 174, 236, 0.4);
+	outline-offset: 1px;
+	z-index: 1;
+}
+
+.sbSegmentedRadioOption.sbSegmentedRadioChecked {
+	z-index: 1;
+	border-color: #00aeec;
+	background: #00aeec;
+	color: #ffffff;
+}
+
+.sbSegmentedRadioOption.sbSegmentedRadioDisabled {
+	border-color: #d9d9d9;
+	background: rgba(0, 0, 0, 0.04);
+	color: rgba(0, 0, 0, 0.25);
+	cursor: not-allowed;
+}
+
+.sbSpin {
+	position: relative;
+}
+
+.sbSpinIndicator {
+	position: absolute;
+	inset: 0;
+	z-index: 4;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: #00aeec;
+	font-size: 20px;
+}
+
+.sbSpinSpinning > .sbSpinContent {
+	opacity: 0.5;
+	pointer-events: none;
+	user-select: none;
+}
+
+.sbConfirmPopover {
+	position: fixed;
+	z-index: 2147483000;
+	transform: translateX(-50%);
+	min-width: 180px;
+	max-width: 320px;
+	box-sizing: border-box;
+	padding: 12px;
+	border-radius: 8px;
+	background: #1f1f1f;
+	color: rgba(255, 255, 255, 0.85);
+	box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32), 0 3px 6px -4px rgba(0, 0, 0, 0.48);
+	font-size: 14px;
+	line-height: 1.5714;
+	text-align: left;
+}
+
+.sbConfirmPopover::after {
+	content: "";
+	position: absolute;
+	top: 100%;
+	left: 50%;
+	transform: translateX(-50%);
+	border: 6px solid transparent;
+	border-top-color: #1f1f1f;
+}
+
+.sbConfirmPopoverTitle {
+	font-weight: 600;
+	color: rgba(255, 255, 255, 0.95);
+}
+
+.sbConfirmPopoverDescription {
+	margin-top: 4px;
+}
+
+.sbConfirmPopoverButtons {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+	margin-top: 12px;
+}
+
+.sbConfirmPopoverButtons button {
+	height: 24px;
+	padding: 0 8px;
+	border: 1px solid #424242;
+	border-radius: 4px;
+	background: transparent;
+	color: rgba(255, 255, 255, 0.85);
+	font-size: 14px;
+	cursor: pointer;
+}
+
+.sbConfirmPopoverButtons button:hover {
+	border-color: #00aeec;
+	color: #00aeec;
+}
+
+.sbConfirmPopoverButtons .sbConfirmPopoverOk {
+	border-color: #00aeec;
+	background: #00aeec;
+	color: #ffffff;
+}
+
+.sbConfirmPopoverButtons .sbConfirmPopoverOk:hover {
+	background: #33c1f0;
+	color: #ffffff;
 }
 
 /* YouTube Logo Button styles */

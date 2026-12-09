@@ -6,7 +6,6 @@ import { getCategoryWikiLink } from "../config/categoryGroups";
 import GenericNotice from "../render/GenericNotice";
 import { ActionType, Category } from "../types";
 
-import { ConfigProvider, Popover, theme } from "antd";
 import { keybindToString } from "../config/config";
 import { ContentContainer } from "../ContentContainerTypes";
 import { showMessage } from "../render/MessageNotice";
@@ -147,79 +146,75 @@ class SubmissionNoticeComponent extends React.Component<SubmissionNoticeProps, S
             ></img>
         );
         return (
-            <ConfigProvider theme={{ algorithm: theme.darkAlgorithm }}>
-                <Popover
-                    content={this.popoverContent}
-                    open={this.state.popoverOpen}
-                    getPopupContainer={() => document.querySelector("#bilibili-player .bpx-player-container")}
-                    autoAdjustOverflow={false}
+            <NoticeComponent
+                noticeTitle={this.state.noticeTitle}
+                idSuffix={this.state.idSuffix}
+                ref={this.noticeRef}
+                closeListener={this.cancel.bind(this)}
+                zIndex={5000}
+                firstColumn={[sortButton, exportButton]}
+                overlay={this.state.popoverOpen ? (
+                    <div className="sbNoticePopover" role="dialog" onMouseDown={(e) => e.stopPropagation()}>
+                        {this.popoverContent()}
+                    </div>
+                ) : null}
+            >
+                {/* Text Boxes */}
+                {this.getMessageBoxes()}
+
+                {isRuleEngineEnabled() && <tr><td>
+                    <label>
+                        <input type="checkbox" id="previewIncludeOtherSegments"
+                            checked={Config.config.previewIncludeOtherSegments}
+                            onChange={event => {
+                                Config.config.previewIncludeOtherSegments = event.target.checked;
+                                getRuleRuntime()?.observe();
+                                this.forceUpdate();
+                            }} />
+                        {chrome.i18n.getMessage("previewIncludeOtherSegments")}
+                    </label>
+                </td></tr>}
+
+                {/* Sponsor Time List */}
+                <tr
+                    id={"sponsorSkipNoticeMiddleRow" + this.state.idSuffix}
+                    className="sponsorTimeMessagesRow"
+                    style={{ maxHeight: getVideo()?.offsetHeight - 200 + "px" }}
+                    onMouseDown={(e) => e.stopPropagation()}
                 >
-                    <NoticeComponent
-                        noticeTitle={this.state.noticeTitle}
-                        idSuffix={this.state.idSuffix}
-                        ref={this.noticeRef}
-                        closeListener={this.cancel.bind(this)}
-                        zIndex={5000}
-                        firstColumn={[sortButton, exportButton]}
-                    >
-                        {/* Text Boxes */}
-                        {this.getMessageBoxes()}
+                    <td style={{ width: "100%" }}>{this.getSponsorTimeMessages()}</td>
+                </tr>
 
-                        {isRuleEngineEnabled() && <tr><td>
-                            <label>
-                                <input type="checkbox" id="previewIncludeOtherSegments"
-                                    checked={Config.config.previewIncludeOtherSegments}
-                                    onChange={event => {
-                                        Config.config.previewIncludeOtherSegments = event.target.checked;
-                                        getRuleRuntime()?.observe();
-                                        this.forceUpdate();
-                                    }} />
-                                {chrome.i18n.getMessage("previewIncludeOtherSegments")}
-                            </label>
-                        </td></tr>}
-
-                        {/* Sponsor Time List */}
-                        <tr
-                            id={"sponsorSkipNoticeMiddleRow" + this.state.idSuffix}
-                            className="sponsorTimeMessagesRow"
-                            style={{ maxHeight: getVideo()?.offsetHeight - 200 + "px" }}
-                            onMouseDown={(e) => e.stopPropagation()}
+                {/* Last Row */}
+                <tr id={"sponsorSkipNoticeSecondRow" + this.state.idSuffix}>
+                    <td className="sponsorSkipNoticeRightSection" style={{ position: "relative" }}>
+                        {/* Guidelines button */}
+                        <button
+                            className="sponsorSkipObject sponsorSkipNoticeButton sponsorSkipNoticeRightButton"
+                            onClick={() => window.open(CompileConfig.wikiLinks.guidelines)}
                         >
-                            <td style={{ width: "100%" }}>{this.getSponsorTimeMessages()}</td>
-                        </tr>
+                            {chrome.i18n.getMessage(
+                                Config.config.submissionCountSinceCategories > 3
+                                    ? "guidelines"
+                                    : "readTheGuidelines"
+                            )}
+                        </button>
 
-                        {/* Last Row */}
-                        <tr id={"sponsorSkipNoticeSecondRow" + this.state.idSuffix}>
-                            <td className="sponsorSkipNoticeRightSection" style={{ position: "relative" }}>
-                                {/* Guidelines button */}
-                                <button
-                                    className="sponsorSkipObject sponsorSkipNoticeButton sponsorSkipNoticeRightButton"
-                                    onClick={() => window.open(CompileConfig.wikiLinks.guidelines)}
-                                >
-                                    {chrome.i18n.getMessage(
-                                        Config.config.submissionCountSinceCategories > 3
-                                            ? "guidelines"
-                                            : "readTheGuidelines"
-                                    )}
-                                </button>
-
-                                {/* Submit Button */}
-                                <button
-                                    className="sponsorSkipObject sponsorSkipNoticeButton sponsorSkipNoticeRightButton"
-                                    {...(Config.config.actuallySubmitKeybind && {
-                                        title: `${chrome.i18n.getMessage("submit")} (${keybindToString(
-                                            Config.config.actuallySubmitKeybind
-                                        )})`,
-                                    })}
-                                    onClick={this.submit.bind(this)}
-                                >
-                                    {chrome.i18n.getMessage("submit")}
-                                </button>
-                            </td>
-                        </tr>
-                    </NoticeComponent>
-                </Popover>
-            </ConfigProvider>
+                        {/* Submit Button */}
+                        <button
+                            className="sponsorSkipObject sponsorSkipNoticeButton sponsorSkipNoticeRightButton"
+                            {...(Config.config.actuallySubmitKeybind && {
+                                title: `${chrome.i18n.getMessage("submit")} (${keybindToString(
+                                    Config.config.actuallySubmitKeybind
+                                )})`,
+                            })}
+                            onClick={this.submit.bind(this)}
+                        >
+                            {chrome.i18n.getMessage("submit")}
+                        </button>
+                    </td>
+                </tr>
+            </NoticeComponent>
         );
     }
 

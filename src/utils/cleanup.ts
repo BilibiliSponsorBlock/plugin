@@ -113,7 +113,7 @@ const bsbElementsSelector = [
     "#shadowPreviewbar",
     "#bsbPortButton",
     "#bsbDescriptionContainer",
-    "message-notice",
+    "#sbMessageHost",
 ].join(", ");
 
 export function cleanPage() {

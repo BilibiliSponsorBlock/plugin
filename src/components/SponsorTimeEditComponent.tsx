@@ -1,6 +1,5 @@
-import { ConfigProvider, Radio } from "antd";
-import { CheckboxChangeEvent } from "antd/es/checkbox";
 import * as React from "react";
+import { SegmentedRadio } from "./ui/SegmentedRadio";
 import Config from "../config";
 import { isCategoryEnabled } from "../config/categoryConfig";
 import {
@@ -268,29 +267,19 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
                 {/* 组内类别（AIGC 内容）复用同一个 radio group 选择子项，其余类别选择动作类型 */}
                 {categorySubOptions.length > 0 ? (
                     <div style={{ position: "relative", margin: "5px 0" }}>
-                        <ConfigProvider theme={{ token: { colorPrimary: "#00aeec", fontSize: 12 } }}>
-                            <Radio.Group
-                                optionType="button"
-                                buttonStyle="solid"
-                                size="small"
-                                options={categorySubOptions}
-                                value={this.currentCategory}
-                                onChange={(e) => this.categorySubRadioChange(e)}
-                            />
-                        </ConfigProvider>
+                        <SegmentedRadio
+                            options={categorySubOptions}
+                            value={this.currentCategory}
+                            onChange={(value) => this.categorySubRadioChange(value)}
+                        />
                     </div>
                 ) : this.shouldShowActionTypeOptions(sponsorTime) ? (
                     <div style={{ position: "relative", margin: "5px 0" }}>
-                        <ConfigProvider theme={{ token: { colorPrimary: "#00aeec", fontSize: 12 } }}>
-                            <Radio.Group
-                                optionType="button"
-                                buttonStyle="solid"
-                                size="small"
-                                options={this.getActionTypeOption(sponsorTime)}
-                                value={this.state.selectedActionType}
-                                onChange={(e) => this.actionTypeSRadioChange(e)}
-                            />
-                        </ConfigProvider>
+                        <SegmentedRadio
+                            options={this.getActionTypeOption(sponsorTime)}
+                            value={this.state.selectedActionType}
+                            onChange={(value) => this.actionTypeSRadioChange(value)}
+                        />
                     </div>
                 ) : (
                     ""
@@ -586,8 +575,8 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
     }
 
     /** 组内子项（配音/文案/视频/整体）切换：仍是整片标记，只换类别 */
-    categorySubRadioChange(event: CheckboxChangeEvent): void {
-        const chosenCategory = event.target.value as Category;
+    categorySubRadioChange(value: string): void {
+        const chosenCategory = value as Category;
         if (!this.isCategoryEnabledForSubmit(chosenCategory)) {
             this.promptEnableCategory(chosenCategory);
             return;
@@ -604,10 +593,10 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
         }
     }
 
-    actionTypeSRadioChange(event: CheckboxChangeEvent): void {
+    actionTypeSRadioChange(value: string): void {
         const sponsorTime = this.props.contentContainer().sponsorTimesSubmitting[this.props.index];
 
-        const actionType = event.target.value as ActionType;
+        const actionType = value as ActionType;
         this.setState({
             selectedActionType: actionType,
         });

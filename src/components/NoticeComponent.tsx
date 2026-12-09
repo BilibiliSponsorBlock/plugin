@@ -30,6 +30,8 @@ export interface NoticeProps {
     compact?: boolean;
     limitWidth?: boolean;
     extraClass?: string;
+    /** Floating content anchored to the notice (moves with it while dragging). */
+    overlay?: React.ReactNode;
     hideLogo?: boolean;
     hideRightInfo?: boolean;
     logoFill?: string;
@@ -246,6 +248,8 @@ class NoticeComponent extends React.Component<NoticeProps, NoticeState> {
                         </tbody>
                     </table>
                 </div>
+
+                {this.props.overlay}
 
                 {/* Add as a hidden table to keep the height constant */}
                 {this.props.smaller && !this.props.compact && this.props.bottomRow ? (

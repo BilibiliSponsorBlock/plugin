@@ -35,7 +35,6 @@ import { setupMessageListener } from "./content/messageHandler";
 import { addHotkeyListener } from "./content/hotkeyHandler";
 import { registerVideoListeners } from "./content/videoListeners";
 import { DynamicListener, CommentListener } from "./render/DynamicAndCommentSponsorBlock";
-import { setMessageNotice } from "./render/MessageNotice";
 import { checkPageForNewThumbnails, setupThumbnailListener } from "./thumbnail-utils/thumbnailManagement";
 import {
     ChannelIDInfo,
@@ -155,8 +154,6 @@ function init(): void {
     registerPagePurify();
 
     setupThumbnailListener();
-
-    void setMessageNotice().catch(() => undefined);
 
     addHotkeyListener();
     setupMessageListener();

@@ -83,7 +83,7 @@ async function init() {
     createRoot(document.getElementById("extension-update-settings")).render(React.createElement(ExtensionUpdate));
 
     // setup message component
-    setMessageNotice(Config.config.darkMode);
+    void setMessageNotice(Config.config.darkMode);
 
     // Retired links only select the behavior section, never enable the experiment.
     if (location.hash === "#skip-rules") {
