@@ -3533,6 +3533,17 @@
     "webdavBackupTitle": {
         "message": "WebDAV 雲端備份"
     },
+    "syncStorageWriteFailed": {
+        "message": "部分設定未能同步到瀏覽器帳號（$TIME$：$ERROR$）。這些設定在本機仍然有效，但正則規則、白名單等較長的清單可能超出瀏覽器的同步配額。建議使用下方的 WebDAV 雲端備份保存完整設定。",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            },
+            "error": {
+                "content": "$2"
+            }
+        }
+    },
     "webdavBackupDescription": {
         "message": "將擴充同步設定與本機規則（如 UP 主片頭跳過規則、自訂提示音等）備份到任意 WebDAV 服務（堅果雲、Nextcloud、Alist、NAS 等）。憑證僅保存在本機，不會匯出或同步。"
     },

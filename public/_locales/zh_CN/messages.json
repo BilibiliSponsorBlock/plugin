@@ -3543,6 +3543,17 @@
     "webdavBackupTitle": {
         "message": "WebDAV 云端备份"
     },
+    "syncStorageWriteFailed": {
+        "message": "部分设置未能同步到浏览器账号（$TIME$：$ERROR$）。这些设置在本机仍然有效，但正则规则、白名单等较长的列表可能超出浏览器的同步配额。建议使用下方的 WebDAV 云端备份保存完整设置。",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            },
+            "error": {
+                "content": "$2"
+            }
+        }
+    },
     "webdavBackupDescription": {
         "message": "将扩展同步设置与本地规则（如 UP 主片头跳过规则、自定义提示音等）备份到任意 WebDAV 服务（坚果云、Nextcloud、Alist、NAS 等）。凭据仅保存在本机，不会导出或同步。"
     },

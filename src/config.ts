@@ -15,7 +15,7 @@ import {
     WhitelistedChannel,
     UploaderSkipRule,
 } from "./types";
-import { Keybind, ProtoConfig, keybindEquals } from "./config/config";
+import { Keybind, ProtoConfig, SyncStorageError, keybindEquals } from "./config/config";
 import { migrateServerPreferences, normalizeServerPreferences, ServerPreferences, OfficialServers } from "./config/officialServers";
 import type { ServerNodeMetadata } from "./config/serverImport";
 import { migrateSkipRulesRollout, SkipRulesRollout, SkipRulesNotice } from "./config/skipRulesRollout";
@@ -242,6 +242,9 @@ interface SBStorage {
 
     // 检查开始前置为 true，成功后清除；后台中断也按失败间隔重试。
     lastSponsorRegexConfigCheckFailed: boolean;
+
+    // 最近一次 chrome.storage.sync 写入失败（如超出配额）；成功写入后清除。
+    syncStorageError?: SyncStorageError;
 }
 
 class ConfigClass extends ProtoConfig<SBConfig, SBStorage> {
@@ -274,7 +277,7 @@ class ConfigClass extends ProtoConfig<SBConfig, SBStorage> {
         };
         // Resolve the engine default before persisting it as part of the reset.
         migrateSkipRulesRollout(defaults, new Set());
-        chrome.storage.sync.set(this.syncStorageValues(defaults));
+        this.writeSyncValues(this.syncStorageValues(defaults));
 
         chrome.storage.local.set({
             ...this.localDefaults,
@@ -751,5 +754,11 @@ const localDefaults = {
     lastSponsorRegexConfigCheckFailed: false,
 };
 
-const Config = new ConfigClass(syncDefaults, localDefaults, migrateOldSyncFormats);
+/**
+ * Sync keys that can grow without bound. Oversized values are split into
+ * chunks below chrome.storage.sync's 8 KB per-item quota (#17).
+ */
+export const SHARDED_SYNC_KEYS = ["dynamicAndCommentSponsorRegexUserRules", "whitelistedChannels", "serverPreferences"] as const;
+
+const Config = new ConfigClass(syncDefaults, localDefaults, migrateOldSyncFormats, false, SHARDED_SYNC_KEYS);
 export default Config;

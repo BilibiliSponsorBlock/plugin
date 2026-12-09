@@ -1868,6 +1868,11 @@ input:checked + .slider:before {
 	color: var(--server-node-checking);
 }
 
+.sync-storage-warning {
+	margin-top: 10px;
+	color: var(--server-node-checking);
+}
+
 .webdav-userid-toggle {
 	margin-top: 14px;
 }

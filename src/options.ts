@@ -49,6 +49,7 @@ import { applyFadeOut, clamp01 } from "./utils/soundFade";
 
 import { refreshNoticeAppearance, setupNoticeAppearance } from "./options/noticeAppearance";
 import { mountRulesPage } from "./options/rules/RulesPage";
+import { setupSyncStorageWarning } from "./options/syncStorageWarning";
 import { setupWebDavBackup } from "./options/webdavBackup";
 import { omitCloudBackupSecrets } from "./backup/webdav";
 import { PURIFY_CONFIG_KEYS, PurifyConfigKey, RECOMMENDED_PURIFY_CONFIG_KEYS } from "./content/pagePurify";
@@ -404,9 +405,12 @@ async function init() {
                 setupCacheManagement(optionsElements[i] as HTMLElement);
                 break;
             }
-            case "webdav-backup":
+            case "webdav-backup": {
                 setupWebDavBackup(optionsElements[i] as HTMLElement);
+                const syncWarning = optionsElements[i].querySelector<HTMLElement>(".sync-storage-warning");
+                if (syncWarning) setupSyncStorageWarning(syncWarning);
                 break;
+            }
         }
     }
 

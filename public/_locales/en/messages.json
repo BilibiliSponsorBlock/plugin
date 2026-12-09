@@ -3542,6 +3542,17 @@
     "webdavBackupTitle": {
         "message": "WebDAV Cloud Backup"
     },
+    "syncStorageWriteFailed": {
+        "message": "Some settings could not be saved to your browser account sync ($TIME$: $ERROR$). They still work on this device, but long lists such as regex rules or whitelists may exceed the browser's sync quota. Use the WebDAV backup below to keep a complete copy.",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            },
+            "error": {
+                "content": "$2"
+            }
+        }
+    },
     "webdavBackupDescription": {
         "message": "Back up your synced settings and local rules (such as uploader intro skip rules and custom skip sound) to any WebDAV server (Jianguoyun, Nextcloud, Alist, NAS, etc.). Credentials stay on this device only."
     },
