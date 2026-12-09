@@ -44,7 +44,7 @@
 </head>
 <body>
     <h1>隐私政策（我将如闪电般空降 / BiliFlashDrop）</h1>
-    <p class="meta">最后更新日期：2026-12-07</p>
+    <p class="meta">最后更新日期：2026-12-09</p>
 
     <p>
         “我将如闪电般空降（BiliFlashDrop）”是一款开源浏览器扩展，用于在支持的视频页面上获取并跳过众包广告、片头片尾、三连提醒等片段，展示全片内容标签（如 AIGC 标签），并提供按 UP 主跳过开头、播放页净化等可选本地功能，同时支持用户自愿提交或投票评价片段。本扩展高度重视您的隐私，仅处理实现上述核心功能所需的最小数据。
@@ -56,6 +56,7 @@
         <li><strong>本地 UP 主片头跳过规则</strong>：您在“本地功能”分页中配置的 UP 主 UID 与跳过秒数规则仅保存在本机 <code>storage.local</code>，不会上传至任何服务器，也不会计入社区统计。</li>
         <li><strong>随机生成的匿名用户标识（User ID）</strong>：扩展会在本地生成一串与您真实身份无关的随机字符串，用于在提交、投票或查询“我的贡献”统计时识别同一提交者。您可以随时在设置页导出、更换或重置。</li>
         <li><strong>本地片段缓存</strong>：为减少重复请求，扩展会在本地短暂缓存已查询的视频片段信息，您可以在设置页随时清除或关闭缓存。</li>
+        <li><strong>WebDAV 备份凭据（可选）</strong>：若您启用了 WebDAV 备份，服务器地址、用户名、密码及目录配置仅在当前设备的 <code>storage.local</code> 中本地隔离保存，不会通过浏览器的 <code>storage.sync</code> 同步，也不会出现在“导出其他数据”的 JSON 中。</li>
     </ul>
 
     <h2>2. 与片段 API 服务器通信的数据</h2>
@@ -64,6 +65,7 @@
         <li><strong>查询片段与整片标签</strong>：为保护浏览隐私，扩展默认采用 k-匿名（k-anonymity）机制，仅发送当前视频 ID 哈希值的前缀以拉取对应片段与整片标签，而不直接上传完整浏览记录。</li>
         <li><strong>主动提交与投票</strong>：仅当您主动点击提交片段/整片标签、投票、设置昵称或查看个人贡献时，扩展才会向服务器发送该视频 ID、片段起止时间或标签分类，以及您的匿名 User ID（或哈希后的公开 ID）。</li>
         <li><strong>公开规则与版本检查</strong>：仅在配置服务器后按需从所配置的服务器拉取公开的规则 JSON，或按用户设定的检查周期查询扩展版本更新元数据，均不附带您的个人身份信息，也不会自动安装更新。</li>
+        <li><strong>WebDAV 云端备份（可选）</strong>：仅在您主动配置 WebDAV 服务器地址并授予对应站点访问权限、随后手动点击连接测试/备份/恢复时，扩展才会直接与您指定的 WebDAV 服务器通信，读写设置快照（同步配置、本地 UP 主片头规则、自定义提示音等）；默认不包含私人 User ID，除非您主动勾选。所有通信均直接在您的浏览器与您的 WebDAV 服务器之间完成，不经过任何扩展开发者服务器。</li>
     </ul>
 
     <h2>3. 浏览器权限说明</h2>
@@ -73,7 +75,7 @@
         <li><code>scripting</code>：在支持的视频页面中与播放器脚本桥接，确保片段预览条与时间控制准确工作。</li>
         <li><code>webNavigation</code>（可选权限）：安装时不请求；仅作为扩展授权启用用户自定义额外站点时的导航监听备援，不记录或上传任何浏览历史。</li>
         <li><code>https://*.bilibili.com/*</code>：扩展核心运行所需的主机权限，用于在 Bilibili 视频、动态及专栏页识别片段与展示提示。</li>
-        <li><code>*://*/*</code>（可选主机权限）：安装时不请求；仅在您手动配置自建/第三方 API 服务器或添加额外支持站点并明确授权时，才针对该指定域名请求访问权限。</li>
+        <li><code>*://*/*</code>（可选主机权限）：安装时不请求；仅在您手动配置自建/第三方 API 服务器、WebDAV 备份服务器或添加额外支持站点并明确授权时，才针对该指定域名请求访问权限。</li>
     </ul>
 
     <h2>4. 我们不会收集的数据</h2>
@@ -99,7 +101,7 @@
     <hr />
 
     <h1>Privacy Policy (BiliFlashDrop)</h1>
-    <p class="meta">Last updated: December 7, 2026</p>
+    <p class="meta">Last updated: December 9, 2026</p>
 
     <p>
         This open-source browser extension (BiliFlashDrop / 我将如闪电般空降) retrieves and skips crowdsourced video segments (such as sponsorships, intros, outros, and interaction reminders), displays whole-video content labels (such as AIGC labels), provides optional local features (per-uploader intro skip rules and playback page purification), and allows users to voluntarily submit or vote on segments. We process only the minimal data required to deliver these core features.
@@ -111,6 +113,7 @@
         <li><strong>Local Uploader Intro Skip Rules</strong>: Any uploader UID and opening-seconds rules you create in the "Local features" tab are stored strictly in <code>storage.local</code> on your device, are never transmitted to any server, and are never counted toward community statistics.</li>
         <li><strong>Random Anonymous User ID</strong>: A locally generated random identifier unrelated to your real identity, used solely to attribute segment submissions, votes, and personal contribution statistics. You may export, replace, or reset it at any time in Options.</li>
         <li><strong>Local Cache</strong>: Fetched segment responses may be cached locally to reduce redundant requests and can be cleared or disabled in Options.</li>
+        <li><strong>WebDAV Backup Credentials (Optional)</strong>: If you configure WebDAV backup, the server URL, username, password, and directory stay strictly in this device's <code>storage.local</code>, are excluded from browser <code>storage.sync</code>, and are stripped from local data exports.</li>
     </ul>
 
     <h2>2. Data Sent to the Configured API Server</h2>
@@ -119,6 +122,7 @@
         <li><strong>Fetching Segments &amp; Whole-Video Labels</strong>: By default, the extension uses k-anonymity and sends only a short hash prefix of the video ID to retrieve matching segments and labels rather than your full browsing history.</li>
         <li><strong>Voluntary Submissions &amp; Votes</strong>: Only when you explicitly submit a segment or whole-video label, vote on an entry, update your public username, or open your contribution dashboard does the extension transmit the relevant video ID, segment timestamps/category, and your anonymous User ID (or its public hash).</li>
         <li><strong>Public Rule &amp; Update Checks</strong>: Only after a server is configured, the extension fetches public rule JSON as needed or checks extension release metadata according to the user's configured schedule, without transmitting personal identifiers or automatically installing updates.</li>
+        <li><strong>WebDAV Cloud Backup (Optional)</strong>: Only when you manually configure a WebDAV server URL, grant host permission for that origin, and trigger test/backup/restore actions does the extension connect directly to your WebDAV server to read or write your settings snapshot (synced options, local uploader skip rules, and custom skip sound; excluding private User ID unless opted in). Traffic goes directly between your browser and your own WebDAV server without passing through any developer server.</li>
     </ul>
 
     <h2>3. Browser Permissions Explanation</h2>
@@ -128,7 +132,7 @@
         <li><code>scripting</code>: Injects and coordinates the page script bridge on supported video pages so timeline overlays and playback controls work reliably.</li>
         <li><code>webNavigation</code> (optional): Never requested at install time; reserved only as a fallback when a user explicitly enables extra user-specified origins, without recording or transmitting browsing history.</li>
         <li><code>https://*.bilibili.com/*</code>: Core host permission required to detect Bilibili video/dynamic pages, skip configured segments, and render player notices.</li>
-        <li><code>*://*/*</code> (optional): Never requested at install time; prompted only for the specific origin you choose when configuring a custom API server or enabling extra sites.</li>
+        <li><code>*://*/*</code> (optional): Never requested at install time; prompted only for the specific origin you choose when configuring a custom API server, WebDAV backup server, or extra sites.</li>
     </ul>
 
     <h2>4. Data We Do NOT Collect</h2>
