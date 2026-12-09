@@ -74,7 +74,7 @@ export const test = base.extend<ExtensionFixtures>({
             // Install mocks before waiting for background startup/migrations.
             if (process.env.BSB_E2E_LIVE_API !== "1") {
                 await context.route(
-                    /https:\/\/(nkbe\.top\/api\/bilisponsorblock\/update|api\.github\.com\/repos\/HSSkyBoy\/BiliFlashDrop\/releases\/latest)/,
+                    /https:\/\/(nkbe\.top\/api\/bilisponsorblock\/update|api\.github\.com\/repos\/BilibiliSponsorBlock\/plugin\/releases\/latest)/,
                     async (route) => {
                         await route.fulfill({
                             status: 404,

@@ -7,13 +7,13 @@ test("checks extension releases manually, retains cache on failure and advertise
 }) => {
     const release = {
         channel: "stable", version: "65535.0.0",
-        releaseUrl: "https://github.com/HSSkyBoy/BiliFlashDrop/releases/tag/65535.0.0",
+        releaseUrl: "https://github.com/BilibiliSponsorBlock/plugin/releases/tag/65535.0.0",
         publishedAt: "2026-12-05T00:00:00Z",
     };
     let status = 200;
     let checks = 0;
     await extensionContext.route(
-        /https:\/\/(nkbe\.top\/api\/bilisponsorblock\/update|api\.github\.com\/repos\/HSSkyBoy\/BiliFlashDrop\/releases\/latest)/,
+        /https:\/\/(nkbe\.top\/api\/bilisponsorblock\/update|api\.github\.com\/repos\/BilibiliSponsorBlock\/plugin\/releases\/latest)/,
         async route => {
             expect(route.request().method()).toBe("GET");
             checks++;
@@ -64,7 +64,7 @@ test("checks extension releases manually, retains cache on failure and advertise
     await writeLocalStorage(extensionServiceWorker, { extensionUpdate: {
         lastCheck: Date.now(), status: "success", release: {
             ...release, version: installed,
-            releaseUrl: `https://github.com/HSSkyBoy/BiliFlashDrop/releases/tag/${installed}`,
+            releaseUrl: `https://github.com/BilibiliSponsorBlock/plugin/releases/tag/${installed}`,
         },
     } });
     await expect(popup.locator("#extension-update-download")).toHaveCount(0);

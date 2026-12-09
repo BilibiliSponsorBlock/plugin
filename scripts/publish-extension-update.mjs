@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const releaseRepository = "HSSkyBoy/BiliFlashDrop";
+const releaseRepository = "BilibiliSponsorBlock/plugin";
 const stableVersionPattern = /^(0|[1-9]\d{0,4})(\.(0|[1-9]\d{0,4})){0,3}$/;
 
 export function isStableVersion(version) {

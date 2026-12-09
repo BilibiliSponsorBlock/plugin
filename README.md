@@ -1,5 +1,5 @@
 <div align="center">
-  <a href="https://github.com/HSSkyBoy/BiliFlashDrop">
+  <a href="https://github.com/BilibiliSponsorBlock/plugin">
     <img src="public/icons/LogoSponsorBlocker.svg" width="180" height="180" alt="BiliFlashDrop Logo" />
   </a>
 
@@ -14,11 +14,14 @@
     <a href="https://chromewebstore.google.com/detail/bpheenkkpfbnibpaigfbpgpdgegicnlk">
       <img src="https://img.shields.io/chrome-web-store/v/bpheenkkpfbnibpaigfbpgpdgegicnlk?style=flat-square&label=Chrome%20Web%20Store" alt="Chrome Web Store" />
     </a>
-    <a href="https://github.com/HSSkyBoy/BiliFlashDrop/actions/workflows/ci.yml">
-      <img src="https://img.shields.io/github/actions/workflow/status/HSSkyBoy/BiliFlashDrop/ci.yml?style=flat-square&label=CI" alt="CI Status" />
+    <a href="https://microsoftedge.microsoft.com/addons/detail/cijfppphclkccmodoeibogbfdmheojae">
+      <img src="https://img.shields.io/badge/dynamic/json?url=https://microsoftedge.microsoft.com/addons/getproductdetailsbycrxid/cijfppphclkccmodoeibogbfdmheojae&query=$.version&prefix=v&style=flat-square&label=Edge%20Add-ons&color=green" alt="Microsoft Edge Add-ons" />
+    </a>
+    <a href="https://github.com/BilibiliSponsorBlock/plugin/actions/workflows/ci.yml">
+      <img src="https://img.shields.io/github/actions/workflow/status/BilibiliSponsorBlock/plugin/ci.yml?style=flat-square&label=CI" alt="CI Status" />
     </a>
     <a href="LICENSE">
-      <img src="https://img.shields.io/github/license/HSSkyBoy/BiliFlashDrop?style=flat-square" alt="LICENSE" />
+      <img src="https://img.shields.io/github/license/BilibiliSponsorBlock/plugin?style=flat-square" alt="LICENSE" />
     </a>
     <a href="https://t.me/ReBiliSponsorBlock">
       <img src="https://img.shields.io/badge/Telegram-@ReBiliSponsorBlock-2CA5E0?style=flat-square&logo=telegram&logoColor=white" alt="Telegram Channel" />
@@ -54,18 +57,18 @@
 - **中文体验深度优化**：专注简体中文与繁体中文界面及本地使用习惯。
 
 ## 安装
-> **注意**：Microsoft Edge 扩展商店中的同类扩展目前**并非**本仓库维护的版本
-> 
+
 | 浏览器 | 支持版本 | 安装方式 |
 | --- | --- | --- |
-| **Chrome / Edge / Chromium 系** | 102+ | 前往 [Chrome Web Store](https://chromewebstore.google.com/detail/bpheenkkpfbnibpaigfbpgpdgegicnlk) |
-| **Firefox** | 桌面端 140+ / Android 142+ | AMO 商店审核中；过渡期间请从 [GitHub Release](https://github.com/HSSkyBoy/BiliFlashDrop/releases/latest) 下载 `FirefoxExtension.zip`，在 `about:debugging` 中临时加载 |
-| **Safari（实验性）** | macOS | 从 [GitHub Release](https://github.com/HSSkyBoy/BiliFlashDrop/releases/latest) 下载 `Safari-macOS-universal.dmg` |
+| **Chrome / Chromium 系** | 102+ | 前往 [Chrome Web Store](https://chromewebstore.google.com/detail/bpheenkkpfbnibpaigfbpgpdgegicnlk) |
+| **Microsoft Edge** | 102+ | 前往 [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/cijfppphclkccmodoeibogbfdmheojae) |
+| **Firefox** | 桌面端 140+ / Android 142+ | AMO 商店审核中；过渡期间请从 [GitHub Release](https://github.com/BilibiliSponsorBlock/plugin/releases/latest) 下载 `FirefoxExtension.zip`，在 `about:debugging` 中临时加载 |
+| **Safari（实验性）** | macOS | 从 [GitHub Release](https://github.com/BilibiliSponsorBlock/plugin/releases/latest) 下载 `Safari-macOS-universal.dmg` |
 
 <details>
 <summary><strong>Chrome / Edge 手动安装（.crx）步骤</strong></summary>
 
-1. 从 [GitHub Release](https://github.com/HSSkyBoy/BiliFlashDrop/releases/latest) 下载 `ChromeExtension.crx`。
+1. 从 [GitHub Release](https://github.com/BilibiliSponsorBlock/plugin/releases/latest) 下载 `ChromeExtension.crx`。
 2. 打开浏览器扩展管理页面（`chrome://extensions/` 或 `edge://extensions/`）。
 3. 开启右上角的 **开发者模式**。
 4. 将下载好的 `.crx` 文件直接拖入扩展管理页面完成安装。
@@ -95,7 +98,7 @@ Safari 版本目前为 ad-hoc 签名、未公证，需按以下步骤启用：
 
 ## 问题反馈
 
-遇到问题或有功能建议，欢迎在 [GitHub Issues](https://github.com/HSSkyBoy/BiliFlashDrop/issues) 提交，或关注 Telegram 维护频道 [@ReBiliSponsorBlock](https://t.me/ReBiliSponsorBlock)。
+遇到问题或有功能建议，欢迎在 [GitHub Issues](https://github.com/BilibiliSponsorBlock/plugin/issues) 提交，或关注 Telegram 维护频道 [@ReBiliSponsorBlock](https://t.me/ReBiliSponsorBlock)。
 
 提交 Issue 前请先确认插件已更新至最新版本，并在描述中附带以下信息以便排查：
 

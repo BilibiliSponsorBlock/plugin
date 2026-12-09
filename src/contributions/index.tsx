@@ -642,7 +642,7 @@ function App() {
                 <nav className="page-links" aria-label={ct("contribNavAria", "页面导航")}>
                     <a href="../options/options.html">{ct("contribNavOptions", "设置")}</a>
                     <a
-                        href="https://github.com/HSSkyBoy/BiliSponsorBlockPlugin"
+                        href="https://github.com/BilibiliSponsorBlock/plugin"
                         target="_blank"
                         rel="noopener noreferrer"
                     >

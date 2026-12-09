@@ -15,7 +15,7 @@ class PopupFooter extends React.Component<PopupFooterProps, PopupFooterState> {
                     <a onClick={() => chrome.runtime.sendMessage({ message: "openHelp" })}>
                         {chrome.i18n.getMessage("help")}
                     </a>
-                    <a href="https://github.com/HSSkyBoy/BiliFlashDrop" target="_blank" rel="noopener noreferrer">
+                    <a href="https://github.com/BilibiliSponsorBlock/plugin" target="_blank" rel="noopener noreferrer">
                         {chrome.i18n.getMessage("projectRepo")}
                     </a>
                     <a href="https://t.me/ReBiliSponsorBlock" target="_blank" rel="noopener noreferrer">

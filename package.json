@@ -84,7 +84,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/HSSkyBoy/BiliSponsorBlockPlugin.git"
+    "url": "git+https://github.com/BilibiliSponsorBlock/plugin.git"
   },
   "author": "HSSkyBoy",
   "license": "GPL-3.0",

@@ -21,12 +21,12 @@ import { chromeP } from "../src/utils/browserApi";
 const release = {
     channel: "stable",
     version: "0.19.0",
-    releaseUrl: "https://github.com/HSSkyBoy/BiliFlashDrop/releases/tag/0.19.0",
+    releaseUrl: "https://github.com/BilibiliSponsorBlock/plugin/releases/tag/0.19.0",
     publishedAt: "2026-12-05T00:00:00Z",
 };
 const githubReleasePayload = {
     tag_name: "v0.19.5",
-    html_url: "https://github.com/HSSkyBoy/BiliFlashDrop/releases/tag/v0.19.5",
+    html_url: "https://github.com/BilibiliSponsorBlock/plugin/releases/tag/v0.19.5",
     published_at: "2026-12-07T15:37:00Z",
     draft: false,
     prerelease: false,
@@ -83,7 +83,7 @@ it.each(["daily", "weekly", "monthly"] as const)("throttles %s by its persisted 
     });
 });
 
-it("accepts only the contracted version, channel, date and BiliFlashDrop release URLs", () => {
+it("accepts only the contracted version, channel, date and repository release URLs", () => {
     expect(parseExtensionRelease(release)).toEqual(release);
     expect(parseExtensionRelease({ ...release, releaseUrl: release.releaseUrl.replace("tag/", "tag/v"), secret: "discard" }))
         .toEqual({ ...release, releaseUrl: release.releaseUrl.replace("tag/", "tag/v") });
@@ -91,8 +91,8 @@ it("accepts only the contracted version, channel, date and BiliFlashDrop release
         { channel: "beta" }, { version: "01.19.0" }, { version: "65536" }, { publishedAt: "tomorrow" },
         { releaseUrl: release.releaseUrl + "?download=1" }, { releaseUrl: release.releaseUrl + "#assets" },
         { releaseUrl: release.releaseUrl + "\n" }, { releaseUrl: " " + release.releaseUrl },
-        { version: "1.2\n", releaseUrl: "https://github.com/HSSkyBoy/BiliFlashDrop/releases/tag/1.2\n" },
-        { releaseUrl: "https://github.com/BilibiliSponsorBlock/plugin/releases/tag/0.19.0" },
+        { version: "1.2\n", releaseUrl: "https://github.com/BilibiliSponsorBlock/plugin/releases/tag/1.2\n" },
+        { releaseUrl: "https://github.com/HSSkyBoy/BiliFlashDrop/releases/tag/0.19.0" },
         { releaseUrl: release.releaseUrl.replace("https://", "http://") },
         { releaseUrl: release.releaseUrl.replace("github.com", "github.com.evil.test") },
         { releaseUrl: release.releaseUrl.replace("github.com", "user@github.com") },
@@ -111,7 +111,7 @@ it("parses GitHub Releases API payloads and rejects drafts or prereleases", () =
     expect(parseGitHubLatestRelease({ ...githubReleasePayload, prerelease: true })).toBeNull();
     expect(parseGitHubLatestRelease({
         ...githubReleasePayload,
-        html_url: "https://github.com/BilibiliSponsorBlock/plugin/releases/tag/v0.19.5",
+        html_url: "https://github.com/HSSkyBoy/BiliFlashDrop/releases/tag/v0.19.5",
     })).toBeNull();
 });
 
@@ -157,7 +157,7 @@ it("falls back to GitHub Releases API when nkbe.top fails and avoids calling Git
 it("retains the newest validated release when a lagging cache returns an older version", async () => {
     await checkExtensionUpdate();
     fetchMock.mockResolvedValue(jsonResponse(200, {
-        ...release, version: "0.9.0", releaseUrl: "https://github.com/HSSkyBoy/BiliFlashDrop/releases/tag/0.9.0",
+        ...release, version: "0.9.0", releaseUrl: "https://github.com/BilibiliSponsorBlock/plugin/releases/tag/0.9.0",
     }));
     const result = await checkExtensionUpdate(true);
     expect(result.status).toBe("success");

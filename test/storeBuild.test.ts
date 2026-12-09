@@ -23,7 +23,7 @@ jest.mock("../src/config", () => ({
                 release: {
                     channel: "stable",
                     version: "9.9.9",
-                    releaseUrl: "https://github.com/HSSkyBoy/BiliFlashDrop/releases/tag/9.9.9",
+                    releaseUrl: "https://github.com/BilibiliSponsorBlock/plugin/releases/tag/9.9.9",
                     publishedAt: "2026-12-05T00:00:00Z",
                 },
             },
