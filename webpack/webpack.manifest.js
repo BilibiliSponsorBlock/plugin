@@ -54,23 +54,6 @@ class BuildManifest {
             mergeObjects(manifest, chromeManifestExtra);
         }
 
-        if (this.options.store) {
-            if (Array.isArray(manifest.permissions)) {
-                manifest.permissions = manifest.permissions.filter((permission) => permission !== "alarms");
-            }
-            if (
-                (browser === "chrome" || browser === "chromium" || browser === "edge") &&
-                Array.isArray(manifest.optional_permissions)
-            ) {
-                manifest.optional_permissions = manifest.optional_permissions.filter(
-                    (permission) => permission !== "webNavigation"
-                );
-                if (manifest.optional_permissions.length === 0) {
-                    delete manifest.optional_permissions;
-                }
-            }
-        }
-
         let result = JSON.stringify(manifest);
         if (this.options.pretty) result = JSON.stringify(manifest, null, 2);
 

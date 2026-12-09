@@ -69,22 +69,25 @@ function readGeneratedManifest(options: { browser: string; store?: boolean }) {
     };
 }
 
-test("store manifest strips sideload-only alarms and Safari-only webNavigation permissions on Chrome", () => {
+test("store manifest matches sideload permissions on Chrome", () => {
     const sideload = readGeneratedManifest({ browser: "chrome", store: false });
     expect(sideload.permissions).toContain("alarms");
     expect(sideload.optional_permissions).toContain("webNavigation");
     expect(sideload.host_permissions).toEqual(["https://*.bilibili.com/*"]);
 
     const store = readGeneratedManifest({ browser: "chrome", store: true });
-    expect(store.permissions).not.toContain("alarms");
-    expect(store.optional_permissions).toBeUndefined();
+    expect(store).toEqual(sideload);
+    expect(store.permissions).toContain("alarms");
+    expect(store.optional_permissions).toContain("webNavigation");
     expect(store.host_permissions).toEqual(["https://*.bilibili.com/*"]);
     expect(store.action?.default_title).toBe("__MSG_fullName__");
 });
 
-test("Firefox store manifest strips alarms and uses the independent Gecko add-on ID", () => {
+test("Firefox store manifest matches sideload permissions and uses the independent Gecko add-on ID", () => {
+    const sideload = readGeneratedManifest({ browser: "firefox", store: false });
     const store = readGeneratedManifest({ browser: "firefox", store: true });
-    expect(store.permissions).not.toContain("alarms");
+    expect(store).toEqual(sideload);
+    expect(store.permissions).toContain("alarms");
     expect(store.permissions).not.toContain("https://bsb.prts.cc/*");
     expect(store.permissions).not.toContain("https://bsb.mugendaimewtype.com/*");
     expect(store.browser_action?.default_title).toBe("__MSG_fullName__");
