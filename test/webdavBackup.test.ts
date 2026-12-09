@@ -17,6 +17,7 @@ jest.mock("../src/config", () => ({
 
 import { setupWebDavBackup } from "../src/options/webdavBackup";
 import { omitCloudBackupSecrets, WEBDAV_SETTINGS_STORAGE_KEY } from "../src/backup/webdav";
+import { createBackupSnapshot } from "../src/backup/snapshot";
 
 const htmlSection = `
 <div class="section webdav-backup-section" data-type="webdav-backup">
@@ -35,7 +36,13 @@ const htmlSection = `
         <button type="button" class="option-button danger-button webdav-clear"></button>
     </div>
     <div class="webdav-status"></div>
+    <select class="webdav-auto-backup">
+        <option value="off"></option>
+        <option value="onChange"></option>
+        <option value="daily"></option>
+    </select>
     <div class="webdav-restore-preview hidden">
+        <select class="webdav-restore-version"></select>
         <div class="webdav-restore-summary"></div>
         <div class="webdav-restore-userid hidden"></div>
         <button type="button" class="option-button webdav-restore-confirm"></button>
@@ -54,6 +61,7 @@ function setupDom(options: { initialStorage?: Record<string, unknown>; permissio
     const folders = new Set(["/dav/"]);
     const permissionRequests: Array<{ origins: string[] }> = [];
     const reloadPage = jest.fn();
+    const storageListeners: Array<(changes: Record<string, chrome.storage.StorageChange>, area: string) => void> = [];
 
     mockConfigState.config = { darkMode: false, userID: "original-id", language: "zh_CN" };
     mockConfigState.local = { uploaderSkipRules: [] };
@@ -106,6 +114,7 @@ function setupDom(options: { initialStorage?: Record<string, unknown>; permissio
             },
         },
         storage: {
+            onChanged: { addListener: (listener: (typeof storageListeners)[number]) => storageListeners.push(listener) },
             local: {
                 get: (key: string, cb: (items: Record<string, unknown>) => void) => {
                     cb({ [key]: localStore[key] });
@@ -130,6 +139,9 @@ function setupDom(options: { initialStorage?: Record<string, unknown>; permissio
         folders,
         permissionRequests,
         reloadPage,
+        emitLocal: (changes: Record<string, chrome.storage.StorageChange>) => storageListeners.forEach((listener) => listener(changes, "local")),
+        versionSelect: section.querySelector<HTMLSelectElement>(".webdav-restore-version")!,
+        autoBackupSelect: section.querySelector<HTMLSelectElement>(".webdav-auto-backup")!,
         urlInput: section.querySelector<HTMLInputElement>(".webdav-url")!,
         dirInput: section.querySelector<HTMLInputElement>(".webdav-directory")!,
         userInput: section.querySelector<HTMLInputElement>(".webdav-username")!,
@@ -261,13 +273,108 @@ describe("WebDAV options UI", () => {
     });
 });
 
+describe("WebDAV history restore and auto backup", () => {
+    const snapshotJson = (darkMode: boolean, createdAt: string) =>
+        JSON.stringify(createBackupSnapshot({ darkMode }, {}, { includeUserID: false, extensionVersion: "0.20.0", now: new Date(createdAt) }));
+
+    async function configured() {
+        const ui = setupDom();
+        await flush();
+        ui.urlInput.value = "https://dav.example.com/dav";
+        ui.dirInput.value = "BiliFlashDrop";
+        ui.userInput.value = "alice";
+        ui.passInput.value = "app-pass";
+        ui.saveBtn.click();
+        await flush();
+        return ui;
+    }
+
+    test("lists history copies and restores the selected one", async () => {
+        const ui = await configured();
+        ui.files["/dav/BiliFlashDrop/latest.json"] = snapshotJson(false, "2026-12-09T14:30:05Z");
+        ui.files["/dav/BiliFlashDrop/biliflashdrop-20261209-143005.json"] = snapshotJson(false, "2026-12-09T14:30:05Z");
+        ui.files["/dav/BiliFlashDrop/biliflashdrop-20261201-000000.json"] = snapshotJson(true, "2026-12-01T00:00:00Z");
+
+        ui.restoreBtn.click();
+        await flush();
+        expect(Array.from(ui.versionSelect.options, (option) => option.value)).toEqual([
+            "latest.json",
+            "biliflashdrop-20261209-143005.json",
+            "biliflashdrop-20261201-000000.json",
+        ]);
+        expect(ui.versionSelect.options[0].textContent).toBe("webdavVersionLatest");
+        const latestSummary = ui.previewText.textContent;
+
+        ui.versionSelect.value = "biliflashdrop-20261201-000000.json";
+        ui.versionSelect.dispatchEvent(new Event("change"));
+        await flush();
+        expect(ui.previewText.textContent).not.toBe(latestSummary);
+        expect(ui.preview.classList.contains("hidden")).toBe(false);
+
+        jest.useFakeTimers();
+        ui.confirmBtn.click();
+        expect(mockConfigState.config.darkMode).toBe(true);
+        jest.useRealTimers();
+    });
+
+    test("falls back to latest.json when the server refuses to list the folder", async () => {
+        const ui = await configured();
+        ui.files["/dav/BiliFlashDrop/latest.json"] = snapshotJson(true, "2026-12-09T14:30:05Z");
+        ui.folders.delete("/dav/BiliFlashDrop/");
+        ui.restoreBtn.click();
+        await flush();
+        expect(Array.from(ui.versionSelect.options, (option) => option.value)).toEqual(["latest.json"]);
+        expect(ui.preview.classList.contains("hidden")).toBe(false);
+    });
+
+    test("stores the auto backup mode and shows background failures", async () => {
+        const ui = await configured();
+        expect(ui.autoBackupSelect.disabled).toBe(false);
+        ui.autoBackupSelect.value = "daily";
+        ui.autoBackupSelect.dispatchEvent(new Event("change"));
+        await flush();
+        expect(ui.localStore[WEBDAV_SETTINGS_STORAGE_KEY]).toMatchObject({ autoBackup: "daily" });
+
+        const failed = {
+            ...(ui.localStore[WEBDAV_SETTINGS_STORAGE_KEY] as object),
+            lastAutoBackupError: { time: "2026-12-09T00:00:00Z", message: "webdavErrorAuth" },
+        };
+        ui.localStore[WEBDAV_SETTINGS_STORAGE_KEY] = failed;
+        ui.emitLocal({ [WEBDAV_SETTINGS_STORAGE_KEY]: { newValue: failed } });
+        await flush();
+        expect(ui.status.dataset.state).toBe("error");
+        expect(ui.status.textContent).toContain("webdavAutoBackupFailed:");
+        expect(ui.status.textContent).toContain("webdavErrorAuth");
+
+        // Turning it off clears the stale failure.
+        ui.autoBackupSelect.value = "off";
+        ui.autoBackupSelect.dispatchEvent(new Event("change"));
+        await flush();
+        expect((ui.localStore[WEBDAV_SETTINGS_STORAGE_KEY] as { lastAutoBackupError?: unknown }).lastAutoBackupError).toBeUndefined();
+        expect(ui.status.textContent).not.toContain("webdavAutoBackupFailed");
+    });
+
+    test("auto backup cannot be changed before a connection is saved", async () => {
+        const ui = setupDom();
+        await flush();
+        expect(ui.autoBackupSelect.disabled).toBe(true);
+    });
+});
+
 describe("WebDAV locale completeness", () => {
     const html = readFileSync(resolve("public/options/options.html"), "utf8");
-    const ts = readFileSync(resolve("src/options/webdavBackup.ts"), "utf8");
+    const sources = ["src/options/webdavBackup.ts", "src/backup/webdavMessages.ts", "src/backup/webdavAutoBackup.ts"]
+        .map((file) => readFileSync(resolve(file), "utf8"))
+        .join("\n");
     const keys = new Set<string>([
         ...Array.from(html.matchAll(/__MSG_(webdav\w+)__/g), (m) => m[1]),
-        ...Array.from(ts.matchAll(/msg\("(webdav\w+)"/g), (m) => m[1]),
+        ...Array.from(sources.matchAll(/(?:msg|getMessage)\("(webdav\w+)"/g), (m) => m[1]),
     ]);
+
+    test("finds the keys it checks", () => {
+        expect(keys).toEqual(expect.objectContaining({ size: expect.any(Number) }));
+        for (const key of ["webdavErrorAuth", "webdavErrorPermission", "webdavAutoBackupFailed", "webdavVersionLatest"]) expect(keys.has(key)).toBe(true);
+    });
 
     test.each(["en", "zh_CN", "zh_TW"])("locale %s includes every WebDAV key", (locale) => {
         const catalog = JSON.parse(readFileSync(resolve(`public/_locales/${locale}/messages.json`), "utf8")) as Record<

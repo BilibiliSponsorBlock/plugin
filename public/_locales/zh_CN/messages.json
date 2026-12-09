@@ -3557,6 +3557,38 @@
     "webdavBackupDescription": {
         "message": "将扩展同步设置与本地规则（如 UP 主片头跳过规则、自定义提示音等）备份到任意 WebDAV 服务（坚果云、Nextcloud、Alist、NAS 等）。凭据仅保存在本机，不会导出或同步。"
     },
+    "webdavAutoBackup": {
+        "message": "自动备份"
+    },
+    "webdavAutoBackupOff": {
+        "message": "关闭"
+    },
+    "webdavAutoBackupOnChange": {
+        "message": "设置变更后"
+    },
+    "webdavAutoBackupDaily": {
+        "message": "每日一次"
+    },
+    "webdavAutoBackupDescription": {
+        "message": "使用已保存的连接在后台上传备份。“设置变更后”会在最后一次修改 5 分钟后进行；仅跳过统计变化不会触发。默认关闭。"
+    },
+    "webdavAutoBackupFailed": {
+        "message": "上次自动备份失败（$TIME$）：$ERROR$",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            },
+            "error": {
+                "content": "$2"
+            }
+        }
+    },
+    "webdavRestoreVersion": {
+        "message": "备份版本"
+    },
+    "webdavVersionLatest": {
+        "message": "最新备份"
+    },
     "webdavServerUrl": {
         "message": "服务器地址"
     },

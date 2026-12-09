@@ -12,6 +12,7 @@ import { getSegmentsBackground } from "./requests/background/segmentRequest";
 import { getVideoLabelBackground } from "./requests/background/videoLabelRequest";
 import { submitVote } from "./requests/background/voteRequest";
 import { CacheStats, NewVideoID, Registration } from "./types";
+import { setupWebDavAutoBackup } from "./backup/webdavAutoBackup";
 import { chromeP } from "./utils/browserApi";
 import { getHash } from "./utils/hash";
 import { initI18n, isExplicitLocale, loadLocaleCatalog } from "./utils/i18n";
@@ -28,6 +29,11 @@ if (!isStoreBuild()) {
     setupExtensionUpdates();
 }
 setupTabUpdates(Config);
+setupWebDavAutoBackup({
+    ready: Config.ready,
+    sync: () => Config.cachedSyncConfig as unknown as Record<string, unknown>,
+    local: () => Config.cachedLocalStorage as unknown as Record<string, unknown>,
+});
 
 // 后台唤醒不保证持续运行，检查间隔由持久化的时间戳控制。
 void initI18n().catch((error) => console.warn("[BSB] i18n init failed", error));

@@ -3547,6 +3547,38 @@
     "webdavBackupDescription": {
         "message": "將擴充同步設定與本機規則（如 UP 主片頭跳過規則、自訂提示音等）備份到任意 WebDAV 服務（堅果雲、Nextcloud、Alist、NAS 等）。憑證僅保存在本機，不會匯出或同步。"
     },
+    "webdavAutoBackup": {
+        "message": "自動備份"
+    },
+    "webdavAutoBackupOff": {
+        "message": "關閉"
+    },
+    "webdavAutoBackupOnChange": {
+        "message": "設定變更後"
+    },
+    "webdavAutoBackupDaily": {
+        "message": "每日一次"
+    },
+    "webdavAutoBackupDescription": {
+        "message": "使用已儲存的連線在背景上傳備份。「設定變更後」會在最後一次修改 5 分鐘後進行；僅跳過統計變化不會觸發。預設關閉。"
+    },
+    "webdavAutoBackupFailed": {
+        "message": "上次自動備份失敗（$TIME$）：$ERROR$",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            },
+            "error": {
+                "content": "$2"
+            }
+        }
+    },
+    "webdavRestoreVersion": {
+        "message": "備份版本"
+    },
+    "webdavVersionLatest": {
+        "message": "最新備份"
+    },
     "webdavServerUrl": {
         "message": "伺服器網址"
     },

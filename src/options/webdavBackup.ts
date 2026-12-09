@@ -1,7 +1,6 @@
 import Config from "../config";
 import {
     applyBackupSnapshot,
-    BackupFormatError,
     BackupSnapshot,
     createBackupSnapshot,
     parseBackupSnapshot,
@@ -10,32 +9,20 @@ import {
 import {
     getWebDavPermissionOrigin,
     isInsecureWebDavUrl,
-    normalizeWebDavSettings,
+    listWebDavBackupVersions,
+    WEBDAV_AUTO_BACKUP_MODES,
     WEBDAV_DEFAULT_DIRECTORY,
     WEBDAV_LATEST_FILE,
     WEBDAV_SETTINGS_STORAGE_KEY,
+    WebDavAutoBackupMode,
+    WebDavBackupVersion,
     WebDavClient,
-    WebDavError,
     WebDavSettings,
 } from "../backup/webdav";
+import { describeWebDavError as describeError } from "../backup/webdavMessages";
+import { loadWebDavSettings as loadSettings, saveWebDavSettings as saveSettings } from "../backup/webdavStorage";
 
 const msg = (key: string, substitutions?: string | string[]) => chrome.i18n.getMessage(key, substitutions);
-
-function loadSettings(): Promise<WebDavSettings | null> {
-    return new Promise((resolve) => {
-        chrome.storage.local.get(WEBDAV_SETTINGS_STORAGE_KEY, (items) => {
-            resolve(normalizeWebDavSettings(items?.[WEBDAV_SETTINGS_STORAGE_KEY]));
-        });
-    });
-}
-
-function saveSettings(settings: WebDavSettings | null): Promise<void> {
-    return new Promise((resolve, reject) => {
-        const done = () => (chrome.runtime?.lastError ? reject(new Error(chrome.runtime.lastError.message)) : resolve());
-        if (settings) chrome.storage.local.set({ [WEBDAV_SETTINGS_STORAGE_KEY]: settings }, done);
-        else chrome.storage.local.remove(WEBDAV_SETTINGS_STORAGE_KEY, done);
-    });
-}
 
 /** Must run first inside the click handler so Firefox still sees the user gesture. */
 function requestOrigin(url: string): Promise<boolean> {
@@ -46,27 +33,6 @@ function requestOrigin(url: string): Promise<boolean> {
             resolve(Boolean(granted) && !chrome.runtime?.lastError);
         });
     });
-}
-
-function describeError(error: unknown): string {
-    if (error instanceof BackupFormatError) return msg("webdavErrorFormat");
-    if (error instanceof WebDavError) {
-        switch (error.kind) {
-            case "invalidUrl":
-                return msg("webdavErrorInvalidUrl");
-            case "auth":
-                return msg("webdavErrorAuth");
-            case "notFound":
-                return msg("webdavErrorNotFound");
-            case "timeout":
-                return msg("webdavErrorTimeout");
-            case "network":
-                return msg("webdavErrorNetwork");
-            default:
-                return msg("webdavErrorHttp", String(error.status ?? ""));
-        }
-    }
-    return error instanceof Error ? error.message : String(error);
 }
 
 function formatTime(iso: string | undefined): string {
@@ -97,6 +63,8 @@ export function setupWebDavBackup(element: HTMLElement, reloadPage: () => void =
     const previewUserID = element.querySelector<HTMLElement>(".webdav-restore-userid");
     const confirmButton = element.querySelector<HTMLElement>(".webdav-restore-confirm");
     const cancelButton = element.querySelector<HTMLElement>(".webdav-restore-cancel");
+    const versionSelect = element.querySelector<HTMLSelectElement>(".webdav-restore-version");
+    const autoBackupSelect = element.querySelector<HTMLSelectElement>(".webdav-auto-backup");
 
     let saved: WebDavSettings | null = null;
     let pendingRestore: BackupSnapshot | null = null;
@@ -114,7 +82,13 @@ export function setupWebDavBackup(element: HTMLElement, reloadPage: () => void =
         directory: directoryInput.value.trim() || WEBDAV_DEFAULT_DIRECTORY,
         includeUserID: includeUserIDInput.checked,
         lastBackupAt: saved?.url === urlInput.value.trim() ? saved?.lastBackupAt : undefined,
+        autoBackup: readAutoBackupMode(),
     });
+
+    function readAutoBackupMode(): WebDavAutoBackupMode {
+        const value = autoBackupSelect?.value as WebDavAutoBackupMode;
+        return WEBDAV_AUTO_BACKUP_MODES.includes(value) ? value : "off";
+    }
 
     const hasUnsavedConnectionChanges = (): boolean => {
         if (!saved) return false;
@@ -130,6 +104,9 @@ export function setupWebDavBackup(element: HTMLElement, reloadPage: () => void =
     const showIdleStatus = () => {
         if (!saved) setStatus(msg("webdavStatusNotConfigured"));
         else if (hasUnsavedConnectionChanges()) setStatus(msg("webdavStatusUnsaved"));
+        else if (saved.autoBackup !== "off" && saved.lastAutoBackupError) {
+            setStatus(msg("webdavAutoBackupFailed", [formatTime(saved.lastAutoBackupError.time), saved.lastAutoBackupError.message]), "error");
+        }
         else if (saved.lastBackupAt) setStatus(msg("webdavStatusLastBackup", formatTime(saved.lastBackupAt)));
         else setStatus(msg("webdavStatusConfigured"));
     };
@@ -140,6 +117,8 @@ export function setupWebDavBackup(element: HTMLElement, reloadPage: () => void =
         setButtonDisabled(restoreButton, !saved || busy || dirty);
         setButtonDisabled(clearButton, !saved || busy);
         setButtonDisabled(saveButton, busy);
+        if (autoBackupSelect) autoBackupSelect.disabled = !saved || busy || dirty;
+        if (versionSelect) versionSelect.disabled = busy;
     };
 
     const updateInsecureWarning = () => insecureWarning.classList.toggle("hidden", !isInsecureWebDavUrl(urlInput.value));
@@ -150,6 +129,7 @@ export function setupWebDavBackup(element: HTMLElement, reloadPage: () => void =
         passwordInput.value = settings?.password ?? "";
         directoryInput.value = settings?.directory ?? WEBDAV_DEFAULT_DIRECTORY;
         includeUserIDInput.checked = settings?.includeUserID ?? false;
+        if (autoBackupSelect) autoBackupSelect.value = settings?.autoBackup ?? "off";
         updateInsecureWarning();
     };
 
@@ -217,23 +197,44 @@ export function setupWebDavBackup(element: HTMLElement, reloadPage: () => void =
         });
     });
 
+    const versionLabel = (version: WebDavBackupVersion) =>
+        version.latest ? msg("webdavVersionLatest") : formatTime(version.date?.toISOString() ?? version.name);
+
+    const previewVersion = async (client: WebDavClient, name: string) => {
+        const snapshot = parseBackupSnapshot(await client.get(name));
+        const summary = summarizeBackupSnapshot(snapshot);
+        pendingRestore = snapshot;
+        previewText.textContent = msg("webdavRestoreSummary", [
+            formatTime(summary.createdAt) || "?",
+            summary.extensionVersion || "?",
+            String(summary.syncKeyCount),
+            String(summary.localKeys.length),
+        ]);
+        previewUserID.classList.toggle("hidden", !summary.includesUserID);
+        preview.classList.remove("hidden");
+        showIdleStatus();
+    };
+
     restoreButton.addEventListener("click", () => {
         if (!saved || hasUnsavedConnectionChanges()) return;
         hidePreview();
         void run(saved, msg("webdavStatusRestoring"), async (client) => {
-            const snapshot = parseBackupSnapshot(await client.get(WEBDAV_LATEST_FILE));
-            const summary = summarizeBackupSnapshot(snapshot);
-            pendingRestore = snapshot;
-            previewText.textContent = msg("webdavRestoreSummary", [
-                formatTime(summary.createdAt) || "?",
-                summary.extensionVersion || "?",
-                String(summary.syncKeyCount),
-                String(summary.localKeys.length),
-            ]);
-            previewUserID.classList.toggle("hidden", !summary.includesUserID);
-            preview.classList.remove("hidden");
-            showIdleStatus();
+            // Listing is best effort: some servers restrict PROPFIND, but latest.json can still be read.
+            const versions = await client.list().then(listWebDavBackupVersions, () => [] as WebDavBackupVersion[]);
+            if (!versions.length) versions.push({ name: WEBDAV_LATEST_FILE, date: null, latest: true });
+            if (versionSelect) {
+                versionSelect.replaceChildren(...versions.map((version) => new Option(versionLabel(version), version.name)));
+                versionSelect.value = versions[0].name;
+            }
+            await previewVersion(client, versions[0].name);
         });
+    });
+
+    versionSelect?.addEventListener("change", () => {
+        if (!saved || hasUnsavedConnectionChanges() || !versionSelect.value) return;
+        const name = versionSelect.value;
+        pendingRestore = null;
+        void run(saved, msg("webdavStatusRestoring"), (client) => previewVersion(client, name));
     });
 
     confirmButton.addEventListener("click", () => {
@@ -277,6 +278,22 @@ export function setupWebDavBackup(element: HTMLElement, reloadPage: () => void =
         if (!saved) return;
         saved = { ...saved, includeUserID: includeUserIDInput.checked };
         void saveSettings(saved);
+    });
+
+    autoBackupSelect?.addEventListener("change", () => {
+        if (!saved || busy || hasUnsavedConnectionChanges()) return;
+        saved = { ...saved, autoBackup: readAutoBackupMode(), lastAutoBackupError: undefined };
+        void saveSettings(saved).then(showIdleStatus);
+    });
+
+    // The background worker records auto-backup results in the same storage entry.
+    chrome.storage.onChanged?.addListener((changes, area) => {
+        if (area !== "local" || !(WEBDAV_SETTINGS_STORAGE_KEY in changes) || busy || !saved) return;
+        void loadSettings().then((settings) => {
+            if (!settings || !saved || settings.url !== saved.url || busy) return;
+            saved = { ...saved, lastBackupAt: settings.lastBackupAt, lastAutoBackupError: settings.lastAutoBackupError };
+            if (!hasUnsavedConnectionChanges() && !pendingRestore) showIdleStatus();
+        });
     });
 
     void loadSettings().then((settings) => {

@@ -1877,6 +1877,18 @@ input:checked + .slider:before {
 	margin-top: 14px;
 }
 
+.webdav-auto-backup-field {
+	display: flex;
+	margin-top: 14px;
+	max-width: 420px;
+}
+
+.webdav-restore-version-field {
+	display: flex;
+	margin-bottom: 8px;
+	max-width: 420px;
+}
+
 .webdav-actions {
 	display: flex;
 	flex-wrap: wrap;

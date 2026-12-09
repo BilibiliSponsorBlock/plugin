@@ -10,7 +10,10 @@ import {
     formatWebDavHistoryName,
     getWebDavPermissionOrigin,
     isInsecureWebDavUrl,
+    listWebDavBackupVersions,
+    normalizeWebDavSettings,
     omitCloudBackupSecrets,
+    parseWebDavHistoryDate,
     parsePropfindEntries,
     WEBDAV_SETTINGS_STORAGE_KEY,
     WebDavClient,
@@ -110,6 +113,57 @@ describe("WebDAV helpers", () => {
             { name: "latest.json", lastModified: "Wed, 09 Dec 2026 14:30:05 GMT" },
             { name: "biliflashdrop-20261209-143005.json", lastModified: null },
         ]);
+    });
+});
+
+describe("WebDAV history and auto-backup settings", () => {
+    test("parses PROPFIND responses without DOMParser (service worker)", () => {
+        const xml = `<?xml version="1.0"?>
+            <multistatus xmlns="DAV:">
+                <response><href>/dav/Bili%20Flash/</href></response>
+                <response><href>/dav/Bili%20Flash/a&amp;b.json</href>
+                    <propstat><prop><getlastmodified>Wed, 09 Dec 2026 14:30:05 GMT</getlastmodified></prop></propstat>
+                </response>
+                <lp1:response xmlns:lp1="DAV:"><lp1:href>/dav/Bili%20Flash/biliflashdrop-20261209-143005.json</lp1:href></lp1:response>
+            </multistatus>`;
+        const original = globalThis.DOMParser;
+        Reflect.deleteProperty(globalThis, "DOMParser");
+        try {
+            expect(parsePropfindEntries(xml, "https://dav.example.com/dav/Bili%20Flash/")).toEqual([
+                { name: "a&b.json", lastModified: "Wed, 09 Dec 2026 14:30:05 GMT" },
+                { name: "biliflashdrop-20261209-143005.json", lastModified: null },
+            ]);
+        } finally {
+            globalThis.DOMParser = original;
+        }
+    });
+
+    test("lists latest first, then history copies newest first, ignoring other files", () => {
+        const versions = listWebDavBackupVersions([
+            { name: "biliflashdrop-20261201-000000.json", lastModified: null },
+            { name: "notes.txt", lastModified: null },
+            { name: "latest.json", lastModified: null },
+            { name: "biliflashdrop-20261209-143005.json", lastModified: null },
+        ]);
+        expect(versions.map((version) => version.name)).toEqual([
+            "latest.json",
+            "biliflashdrop-20261209-143005.json",
+            "biliflashdrop-20261201-000000.json",
+        ]);
+        expect(versions[0]).toMatchObject({ latest: true, date: null });
+        expect(versions[1].date?.toISOString()).toBe("2026-12-09T14:30:05.000Z");
+        expect(parseWebDavHistoryDate("biliflashdrop-20261309-000000.json")).toBeNull();
+        expect(parseWebDavHistoryDate("latest.json")).toBeNull();
+        expect(listWebDavBackupVersions([])).toEqual([]);
+    });
+
+    test("auto backup is off unless a known mode is stored", () => {
+        expect(normalizeWebDavSettings({ url: "https://dav.example.com" })?.autoBackup).toBe("off");
+        expect(normalizeWebDavSettings({ url: "https://dav.example.com", autoBackup: "hourly" })?.autoBackup).toBe("off");
+        expect(normalizeWebDavSettings({ url: "https://dav.example.com", autoBackup: "daily" })?.autoBackup).toBe("daily");
+        expect(normalizeWebDavSettings({ url: "https://x", lastAutoBackupError: { time: "t", message: "m" } })?.lastAutoBackupError)
+            .toEqual({ time: "t", message: "m" });
+        expect(normalizeWebDavSettings({ url: "https://x", lastAutoBackupError: { time: 1 } })?.lastAutoBackupError).toBeUndefined();
     });
 });
 
