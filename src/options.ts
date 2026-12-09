@@ -896,10 +896,22 @@ function appendServerMetadataBadges(container: HTMLElement, meta?: ServerNodeMet
     if (!meta) return;
 
     if (meta.region) {
-        const badge = document.createElement("span");
-        badge.className = "server-node-badge";
-        badge.textContent = meta.region;
-        container.append(badge);
+        const brandIcon = { Cloudflare: "icons/cloudflare.svg", EdgeOne: "icons/edgeone.png" }[meta.region];
+        if (brandIcon) {
+            const badge = document.createElement("span");
+            badge.className = "server-node-badge brand";
+            badge.title = meta.region;
+            const img = document.createElement("img");
+            img.src = brandIcon;
+            img.alt = meta.region;
+            badge.append(img);
+            container.append(badge);
+        } else {
+            const badge = document.createElement("span");
+            badge.className = "server-node-badge";
+            badge.textContent = meta.region;
+            container.append(badge);
+        }
     }
 
     if (meta.mode) {
