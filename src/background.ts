@@ -16,6 +16,7 @@ import { getHash } from "./utils/hash";
 import { initI18n, isExplicitLocale, loadLocaleCatalog } from "./utils/i18n";
 import { generateUserID } from "./utils/setup";
 import { setupTabUpdates } from "./utils/tab-updates";
+import { setupDouyinBackground } from "./douyin/background";
 
 const popupPort: Record<string, chrome.runtime.Port> = {};
 
@@ -29,6 +30,7 @@ setupWebDavAutoBackup({
     sync: () => Config.cachedSyncConfig as unknown as Record<string, unknown>,
     local: () => Config.cachedLocalStorage as unknown as Record<string, unknown>,
 });
+setupDouyinBackground();
 
 // 后台唤醒不保证持续运行，检查间隔由持久化的时间戳控制。
 void initI18n().catch((error) => console.warn("[BSB] i18n init failed", error));

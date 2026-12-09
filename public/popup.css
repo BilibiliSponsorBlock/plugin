@@ -1088,3 +1088,24 @@ select {
 	outline: 2px solid #ffffff;
 	outline-offset: -2px;
 }
+
+.douyin-popup {
+    box-sizing: border-box;
+    width: 340px;
+    padding: 16px;
+}
+
+.douyin-popup h2 {
+    margin: 0 0 8px;
+}
+
+.douyin-popup-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.douyin-popup-actions button {
+    font: inherit;
+    padding: 5px 9px;
+    cursor: pointer;
+}

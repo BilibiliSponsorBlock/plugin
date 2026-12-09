@@ -1,5 +1,6 @@
 import * as React from "react";
 import { createRoot } from "react-dom/client";
+import { initializeDouyinOptions } from "./douyin/options";
 
 import CompileConfig from "../config.json";
 import Config from "./config";
@@ -81,6 +82,7 @@ async function init() {
     await Config.ready;
     await initI18n();
     localizeHtmlPage();
+    void initializeDouyinOptions().catch((error) => console.warn("[BSB] Douyin settings", error));
     createRoot(document.getElementById("extension-update-settings")).render(React.createElement(ExtensionUpdate));
 
     // setup message component

@@ -949,6 +949,20 @@
 					<div class="small-description">__MSG_copyDebugInformationOptions__</div>
 				</div>
 
+				<section class="section" id="douyin-settings" hidden>
+					<h3>抖音社区标记</h3>
+					<form>
+						<p><label><input id="douyin-enable" type="checkbox" /> 启用抖音视频详情页支持</label></p>
+						<p><label for="douyin-server">抖音节点地址</label>
+							<input class="option-text-box" id="douyin-server" type="url" placeholder="https://" /></p>
+						<p><label><input id="douyin-auto-skip" type="checkbox" checked /> 自动跳过社区标记</label></p>
+						<p><label for="douyin-public-id">抖音公开贡献者 ID</label>
+							<input class="option-text-box" id="douyin-public-id" type="text" readonly /></p>
+						<button class="option-button" type="submit">保存抖音设置</button>
+						<p class="small-description" role="status"></p>
+					</form>
+				</section>
+
 				<div data-type="toggle" data-sync="testingServer" data-confirm-message="testingServerWarning"
 					data-no-safari="true">
 					<div class="switch-container">

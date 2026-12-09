@@ -41,6 +41,7 @@ module.exports = env => {
             popup: path.join(__dirname, srcDir + 'popup/popupRender.tsx'),
             background: path.join(__dirname, srcDir + 'background.ts'),
             content: path.join(__dirname, srcDir + 'content.ts'),
+            douyin: path.join(__dirname, srcDir + 'douyin/content.ts'),
             options: path.join(__dirname, srcDir + 'options.ts'),
             help: path.join(__dirname, srcDir + 'help.ts'),
             document: path.join(__dirname, srcDir + 'document/document.ts'),
