@@ -804,8 +804,8 @@ div[data-type="keybind-change"] .optionLabel {
 
 .server-primary-row {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) 120px 240px;
-	gap: 10px;
+	grid-template-columns: minmax(0, 1fr) minmax(64px, auto) minmax(180px, auto);
+	gap: 12px;
 	align-items: center;
 }
 
@@ -844,6 +844,10 @@ div[data-type="keybind-change"] .optionLabel {
 	gap: 8px;
 }
 
+.server-node-meta {
+	flex-wrap: wrap;
+}
+
 .server-mirror-actions {
 	justify-content: flex-end;
 }
@@ -866,8 +870,10 @@ div[data-type="keybind-change"] .optionLabel {
 	margin-left: 2px;
 }
 
-.server-primary-row > .server-node-state {
+.server-primary-row > .server-node-state,
+.server-mirror-heading > .server-node-state {
 	grid-column: 2;
+	justify-self: end;
 }
 
 .server-node-state {
@@ -909,10 +915,12 @@ div[data-type="keybind-change"] .optionLabel {
 
 .server-node-badge {
 	width: max-content;
+	flex-shrink: 0;
 	padding: 1px 7px;
 	border: 1px solid currentColor;
 	border-radius: 999px;
 	font-size: 11px;
+	white-space: nowrap;
 }
 
 .server-node-badge.brand {
@@ -980,9 +988,9 @@ div[data-type="keybind-change"] .optionLabel {
 
 .server-mirror-heading {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) 120px 240px;
+	grid-template-columns: minmax(0, 1fr) minmax(64px, auto) 180px;
 	align-items: center;
-	gap: 10px;
+	gap: 12px;
 	min-height: 38px;
 	padding-left: 12px;
 	border-left: 3px solid var(--server-node-state-color, var(--border-color));
@@ -1015,8 +1023,8 @@ div[data-type="keybind-change"] .optionLabel {
 
 .server-node-row {
 	display: grid;
-	grid-template-columns: minmax(200px, 1fr) 120px 240px;
-	gap: 10px;
+	grid-template-columns: minmax(0, 1fr) minmax(64px, auto) minmax(180px, auto);
+	gap: 12px;
 	align-items: center;
 	min-height: 52px;
 	padding: 8px 0 8px 12px;
@@ -1087,6 +1095,9 @@ div[data-type="keybind-change"] .optionLabel {
 .server-node-status {
 	display: flex;
 	flex-direction: column;
+	align-items: flex-end;
+	justify-self: end;
+	text-align: right;
 	gap: 3px;
 }
 
@@ -1226,6 +1237,7 @@ div[data-type="keybind-change"] .optionLabel {
 	.server-primary-row > .server-node-state {
 		grid-column: 1;
 		grid-row: 2;
+		justify-self: start;
 	}
 
 	.server-primary-row > .server-node-actions {
@@ -1235,6 +1247,9 @@ div[data-type="keybind-change"] .optionLabel {
 
 	.server-node-row .server-node-status {
 		grid-column: 1;
+		align-items: flex-start;
+		justify-self: start;
+		text-align: left;
 	}
 
 	.server-node-row .server-node-actions {
@@ -1249,6 +1264,7 @@ div[data-type="keybind-change"] .optionLabel {
 	.server-mirror-heading > .server-node-state {
 		grid-column: 1;
 		grid-row: 2;
+		justify-self: start;
 	}
 
 	.server-mirror-actions {
