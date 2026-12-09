@@ -100,9 +100,10 @@ jobs:
           npm run build:firefox:store
           npx web-ext build \
             --source-dir dist \
-            --artifacts-dir artifacts \
-            --filename FirefoxExtension.zip \
+            --artifacts-dir builds \
+            --filename firefox-extension.zip \
             --overwrite-dest
+          cp builds/firefox-extension.zip artifacts/FirefoxExtension.zip
           git archive --format=zip --output=artifacts/firefox-source.zip HEAD
 
       - name: Package Edge store extension
