@@ -59,6 +59,7 @@ jobs:
             echo "::error::Tag must look like v1.2.3, got '$TAG'"
             exit 1
           fi
+          version="${BASH_REMATCH[1]}"
           if [[ ! "$WAIT_MINUTES" =~ ^[0-9]+$ ]] || (( WAIT_MINUTES > 50 )); then
             echo "::error::wait_minutes must be an integer between 0 and 50"
             exit 1
@@ -66,7 +67,7 @@ jobs:
           mkdir -p artifacts
           node scripts/fetch-amo-xpi.mjs \
             --addon-id "$FIREFOX_ADDON_ID" \
-            --version "${BASH_REMATCH[1]}" \
+            --version "$version" \
             --output artifacts/FirefoxExtension.xpi \
             --timeout-minutes "$WAIT_MINUTES" \
             --interval-seconds 30
