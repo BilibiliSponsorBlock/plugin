@@ -45,12 +45,9 @@ body:
       label: 安装来源
       options:
         - Chrome Web Store
-        - Microsoft Edge Add-ons
-        - Firefox Add-ons (AMO)
-        - GitHub Release - ChromeExtension.crx
-        - GitHub Release - FirefoxExtension.xpi
-        - GitHub Release - Safari-macOS-universal.dmg
-        - 其他（请在下方说明）
+        - Edge Add-ons
+        - Firefox AMO
+        - GitHub Release
     validations:
       required: true
   - type: input
