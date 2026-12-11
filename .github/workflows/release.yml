@@ -46,6 +46,7 @@ jobs:
         run: |
           node --test scripts/publish-extension-update.test.mjs
           node --test scripts/pack-crx3.test.mjs
+          node --test scripts/fetch-amo-xpi.test.mjs
       - name: Copy configuration
         run: cp config.json.example config.json
       - name: Install dependencies
@@ -75,7 +76,9 @@ jobs:
             --input builds/chrome-extension.zip \
             --output release-assets/ChromeExtension.crx
 
-          # Firefox (temporary ZIP package while AMO store review is pending)
+          # Firefox: unsigned ZIP for about:debugging. The AMO-signed
+          # FirefoxExtension.xpi is attached by "Publish extension stores"
+          # (or "Attach Firefox XPI") once AMO approves this version.
           npm run clean
           npm run build:firefox
           test -s dist/manifest.json

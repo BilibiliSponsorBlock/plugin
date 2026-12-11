@@ -56,7 +56,7 @@ jobs:
             echo "::notice::CHROME_CRX_PRIVATE_KEY unavailable (e.g. fork PR); skipping ChromeExtension.crx signing"
           fi
 
-          # Firefox (ZIP until AMO review provides signed XPI)
+          # Firefox (unsigned ZIP; signed XPI comes from AMO at store publish time)
           npm run clean
           npm run build:firefox
           test -s dist/manifest.json

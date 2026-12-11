@@ -146,8 +146,13 @@ jobs:
             echo
           } > artifacts/certification-notes.txt
 
-      - name: Copy CRX signing helper
-        run: cp scripts/pack-crx3.mjs artifacts/pack-crx3.mjs
+      - name: Copy release helpers
+        run: |
+          cp scripts/pack-crx3.mjs artifacts/pack-crx3.mjs
+          # Tags older than the XPI helper do not contain it.
+          if [[ -f scripts/fetch-amo-xpi.mjs ]]; then
+            cp scripts/fetch-amo-xpi.mjs artifacts/fetch-amo-xpi.mjs
+          fi
 
       - name: Upload store packages
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -220,8 +225,11 @@ jobs:
     if: ${{ inputs.firefox }}
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Includes up to 25 minutes waiting for AMO to approve and sign the version.
+    timeout-minutes: 45
     environment: browser-stores
+    permissions:
+      contents: write
 
     steps:
       - name: Download packages
@@ -259,6 +267,56 @@ jobs:
             --channel listed \
             --compatibility firefox,android \
             --source artifacts/firefox-source.zip
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '20'
+
+      # AMO signs a listed version only after approval (usually minutes for
+      # automated screening). Attach that same signed file to the GitHub
+      # release; if review takes longer, run the "Attach Firefox XPI" workflow later.
+      - name: Attach AMO-signed XPI to the GitHub release
+        env:
+          FIREFOX_ADDON_ID: ${{ vars.FIREFOX_ADDON_ID || 'biliflashdrop@nkbe.top' }}
+          FIREFOX_API_KEY: ${{ secrets.FIREFOX_API_KEY }}
+          FIREFOX_API_SECRET: ${{ secrets.FIREFOX_API_SECRET }}
+          VERSION: ${{ needs.build.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          if [[ ! -f artifacts/fetch-amo-xpi.mjs ]]; then
+            echo "::warning::This ref has no XPI helper. Run the \"Attach Firefox XPI\" workflow from master for v$VERSION after AMO approves it."
+            exit 0
+          fi
+          set +e
+          node artifacts/fetch-amo-xpi.mjs \
+            --addon-id "$FIREFOX_ADDON_ID" \
+            --version "$VERSION" \
+            --output artifacts/FirefoxExtension.xpi \
+            --timeout-minutes 25 \
+            --interval-seconds 30
+          status=$?
+          set -e
+          if [[ "$status" -eq 2 ]]; then
+            echo "::warning::AMO has not approved $VERSION yet. Once it is public, run the \"Attach Firefox XPI\" workflow for v$VERSION."
+            exit 0
+          fi
+          [[ "$status" -eq 0 ]] || exit "$status"
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            gh release upload "v$VERSION" artifacts/FirefoxExtension.xpi --clobber
+          else
+            echo "::warning::Release v$VERSION does not exist; the signed XPI is kept as a workflow artifact only."
+          fi
+
+      - name: Keep signed XPI as an artifact
+        if: ${{ hashFiles('artifacts/FirefoxExtension.xpi') != '' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: FirefoxExtension-${{ needs.build.outputs.version }}.xpi
+          path: artifacts/FirefoxExtension.xpi
+          retention-days: 90
 
   edge:
     name: Publish Edge ${{ needs.build.outputs.version }}

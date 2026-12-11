@@ -127,10 +127,12 @@ the draft submitted, item_state="PENDING_REVIEW"
 日志应出现 new version created 和 source archive uploaded。可用公开 API 验证：
 
 ```text
-https://addons.mozilla.org/api/v5/addons/addon/bilisponsorblock/
+https://addons.mozilla.org/api/v5/addons/addon/biliflashdrop/
 ```
 
 `current_version` 为目标版本且 `status` 为 `public` 才能报告公开上线。
+
+送审后 Firefox job 会用 `scripts/fetch-amo-xpi.mjs` 最多等待 25 分钟，取得 AMO 对该 listed 版本签名的 XPI（校验 sha256、签名文件、版本与 add-on ID），并以 `FirefoxExtension.xpi` 上传到 `vX.Y.Z` Release。等待超时只产生 warning，不算失败；审核通过后运行 `firefox-xpi.yml` 补上附件。不要为 GitHub 另行做 unlisted 签名：同一版本号在 AMO 只能存在一次，Release 的 XPI 必须就是商店那份。
 
 ### Edge
 
