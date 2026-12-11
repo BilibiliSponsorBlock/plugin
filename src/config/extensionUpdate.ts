@@ -9,6 +9,24 @@ export const EXTENSION_UPDATE_ENDPOINTS = [
     `https://api.github.com/repos/${EXTENSION_RELEASE_REPOSITORY}/releases/latest`,
 ] as const;
 
+/**
+ * Firefox installs follow the AMO listing instead: a GitHub release can be public long
+ * before AMO review approves it, and Firefox users cannot install it from GitHub then.
+ */
+export const AMO_ADDON_ID = "biliflashdrop@nkbe.top";
+export const AMO_LISTING_URL = "https://addons.mozilla.org/firefox/addon/biliflashdrop/";
+export const AMO_UPDATE_ENDPOINT = `https://addons.mozilla.org/api/v5/addons/addon/${encodeURIComponent(AMO_ADDON_ID)}/?app=firefox`;
+
+export type UpdateSource = "github" | "amo";
+
+export function updateEndpoints(source: UpdateSource): readonly string[] {
+    return source === "amo" ? [AMO_UPDATE_ENDPOINT] : EXTENSION_UPDATE_ENDPOINTS;
+}
+
+export function releaseSource(release: ExtensionRelease): UpdateSource {
+    return release.releaseUrl === AMO_LISTING_URL ? "amo" : "github";
+}
+
 export interface ExtensionRelease {
     channel: UpdateChannel;
     version: string;
@@ -55,6 +73,7 @@ export function parseExtensionRelease(value: unknown): ExtensionRelease | null {
     const release = value as ExtensionRelease;
     if (release.channel !== "stable" || !versionParts(release.version)) return null;
     if (
+        release.releaseUrl !== AMO_LISTING_URL &&
         release.releaseUrl !== EXTENSION_RELEASE_TAG_PREFIX + release.version &&
         release.releaseUrl !== EXTENSION_RELEASE_TAG_PREFIX + "v" + release.version
     ) {
@@ -86,6 +105,25 @@ export function parseGitHubLatestRelease(value: unknown): ExtensionRelease | nul
     });
 }
 
+/** The public, listed version on AMO: the one Firefox users can actually install. */
+export function parseAmoAddon(value: unknown): ExtensionRelease | null {
+    if (!value || typeof value !== "object") return null;
+    const addon = value as {
+        guid?: unknown;
+        status?: unknown;
+        current_version?: { version?: unknown; file?: { status?: unknown; created?: unknown } };
+    };
+    if (addon.guid !== AMO_ADDON_ID || addon.status !== "public") return null;
+    const current = addon.current_version;
+    if (!current || typeof current !== "object" || current.file?.status !== "public") return null;
+    return parseExtensionRelease({
+        channel: "stable",
+        version: current.version,
+        releaseUrl: AMO_LISTING_URL,
+        publishedAt: current.file?.created,
+    });
+}
+
 export function readUpdateState(value: unknown): ExtensionUpdateState {
     const state = (value ?? {}) as ExtensionUpdateState;
     return {
@@ -95,15 +133,17 @@ export function readUpdateState(value: unknown): ExtensionUpdateState {
     };
 }
 
-export function availableExtensionRelease(state: unknown, currentVersion: string): ExtensionRelease | null {
+/** A release found by the other source (e.g. GitHub, stored before an install moved to AMO) is ignored. */
+export function availableExtensionRelease(state: unknown, currentVersion: string, source?: UpdateSource): ExtensionRelease | null {
     const release = readUpdateState(state).release;
-    return release && compareVersions(release.version, currentVersion) === 1 ? release : null;
+    if (!release || (source && releaseSource(release) !== source)) return null;
+    return compareVersions(release.version, currentVersion) === 1 ? release : null;
 }
 
-export function updateStatusMessage(state: ExtensionUpdateState, currentVersion: string): string {
+export function updateStatusMessage(state: ExtensionUpdateState, currentVersion: string, source?: UpdateSource): string {
     if (state.status === "success") {
         if (!state.release || compareVersions(state.release.version, currentVersion) === null) return "extensionUpdateFailed";
-        return availableExtensionRelease(state, currentVersion) ? "extensionUpdateAvailable" : "extensionUpdateCurrent";
+        return availableExtensionRelease(state, currentVersion, source) ? "extensionUpdateAvailable" : "extensionUpdateCurrent";
     }
     return {
         never: "extensionUpdateNever", checking: "extensionUpdateChecking",

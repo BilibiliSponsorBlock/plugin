@@ -110,6 +110,9 @@
     "extensionUpdateCheck": {
         "message": "Check now"
     },
+    "extensionUpdateOpenStore": {
+        "message": "Open Firefox Add-ons"
+    },
     "extensionUpdateDownload": {
         "message": "Open release / download"
     },

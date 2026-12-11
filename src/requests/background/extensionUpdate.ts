@@ -1,14 +1,18 @@
 import Config from "../../config";
 import {
-    EXTENSION_UPDATE_ENDPOINTS,
+    AMO_UPDATE_ENDPOINT,
     ExtensionRelease,
     ExtensionUpdateState,
     compareVersions,
+    parseAmoAddon,
     parseExtensionRelease,
     parseGitHubLatestRelease,
     readUpdateState,
+    releaseSource,
+    updateEndpoints,
     updateInterval,
 } from "../../config/extensionUpdate";
+import { currentUpdateSource } from "../../config/updateSource";
 import { chromeP } from "../../utils/browserApi";
 import { readResponseText } from "../readResponseText";
 
@@ -16,6 +20,7 @@ export const EXTENSION_UPDATE_ALARM = "bsb-extension-update";
 const UPDATE_REQUEST_TIMEOUT_MS = 5000;
 const PROXY_MAX_BYTES = 8 * 1024;
 const GITHUB_MAX_BYTES = 64 * 1024;
+const AMO_MAX_BYTES = 256 * 1024;
 let inFlight: Promise<ExtensionUpdateState> | null = null;
 
 /** A repeating alarm survives idle background suspension; startup recreates it if the browser removed it. */
@@ -29,9 +34,10 @@ export function scheduleExtensionUpdate(): void {
 }
 
 async function queryUpdateEndpoint(
-    url: string,
-    isGitHub: boolean
+    url: string
 ): Promise<{ kind: "release"; release: ExtensionRelease } | { kind: "unpublished" } | { kind: "failed" }> {
+    const isGitHub = url.startsWith("https://api.github.com/");
+    const isAmo = url === AMO_UPDATE_ENDPOINT;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), UPDATE_REQUEST_TIMEOUT_MS);
     try {
@@ -49,11 +55,13 @@ async function queryUpdateEndpoint(
         if (response.status !== 200 || !response.ok) {
             return { kind: "failed" };
         }
-        const text = await readResponseText(response, isGitHub ? GITHUB_MAX_BYTES : PROXY_MAX_BYTES);
+        const text = await readResponseText(response, isAmo ? AMO_MAX_BYTES : isGitHub ? GITHUB_MAX_BYTES : PROXY_MAX_BYTES);
         const parsedJson: unknown = JSON.parse(text);
-        const release = isGitHub
-            ? parseGitHubLatestRelease(parsedJson)
-            : parseExtensionRelease(parsedJson);
+        const release = isAmo
+            ? parseAmoAddon(parsedJson)
+            : isGitHub
+                ? parseGitHubLatestRelease(parsedJson)
+                : parseExtensionRelease(parsedJson);
         return release ? { kind: "release", release } : { kind: "failed" };
     } catch {
         return { kind: "failed" };
@@ -66,9 +74,12 @@ async function fetchExtensionUpdate(state: ExtensionUpdateState): Promise<Extens
     let result: ExtensionUpdateState = { ...state, status: "failed" };
     let allUnpublished = true;
 
-    for (const url of EXTENSION_UPDATE_ENDPOINTS) {
-        const isGitHub = url.startsWith("https://api.github.com/");
-        const outcome = await queryUpdateEndpoint(url, isGitHub);
+    const source = currentUpdateSource();
+    // A release remembered from another source (GitHub before AMO) must not outrank this one.
+    const known = state.release && releaseSource(state.release) === source ? state.release : null;
+    state = { ...state, release: known };
+    for (const url of updateEndpoints(source)) {
+        const outcome = await queryUpdateEndpoint(url);
         if (outcome.kind === "release") {
             // Mirrors or caches can lag behind a previously checked release. Never downgrade a known release.
             const latest =

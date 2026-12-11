@@ -1,10 +1,12 @@
 import * as React from "react";
 import Config from "../config";
-import { isStoreBuild } from "../config/buildFlags";
-import { availableExtensionRelease, normalizeUpdateFrequency, readUpdateState, updateStatusMessage } from "../config/extensionUpdate";
+import {
+    availableExtensionRelease, normalizeUpdateFrequency, readUpdateState, releaseSource, updateStatusMessage,
+} from "../config/extensionUpdate";
+import { currentUpdateSource, extensionUpdateCheckEnabled } from "../config/updateSource";
 
 export default function ExtensionUpdate(props: { compact?: boolean }): JSX.Element {
-    if (isStoreBuild()) return null;
+    if (!extensionUpdateCheckEnabled()) return null;
     return <ExtensionUpdateContent {...props} />;
 }
 
@@ -26,10 +28,12 @@ function ExtensionUpdateContent({ compact = false }: { compact?: boolean }): JSX
     }, []);
     const currentVersion = chrome.runtime.getManifest().version;
     const state = readUpdateState(Config.local?.extensionUpdate);
-    const release = availableExtensionRelease(state, currentVersion);
+    const source = currentUpdateSource();
+    const release = availableExtensionRelease(state, currentVersion, source);
+    const latestVersion = state.release && releaseSource(state.release) === source ? state.release.version : null;
     const message = (key: string) => chrome.i18n.getMessage(key);
     const download = release && <a id="extension-update-download" href={release.releaseUrl} target="_blank" rel="noopener noreferrer">
-        {message("extensionUpdateDownload")} ({release.version})
+        {message(source === "amo" ? "extensionUpdateOpenStore" : "extensionUpdateDownload")} ({release.version})
     </a>;
     if (compact) return release ? <div className="extension-update-notice" role="status">
         <span>{message("extensionUpdateAvailable")} </span>{download}
@@ -72,12 +76,12 @@ function ExtensionUpdateContent({ compact = false }: { compact?: boolean }): JSX
             </select>
         </p>
         <p>{message("extensionUpdateInstalled")}: <span id="extension-update-installed">{currentVersion}</span></p>
-        <p>{message("extensionUpdateLatest")}: <span id="extension-update-latest">{state.release?.version ?? message("extensionUpdateUnknown")}</span></p>
+        <p>{message("extensionUpdateLatest")}: <span id="extension-update-latest">{latestVersion ?? message("extensionUpdateUnknown")}</span></p>
         <p>{message("extensionUpdateLastCheck")}: <span id="extension-update-last-check">
             {state.lastCheck ? new Date(state.lastCheck).toLocaleString() : message("extensionUpdateNever")}
         </span></p>
         <p id="extension-update-status" role="status" aria-live="polite">{message(busy ? "extensionUpdateChecking"
-            : requestFailed ? "extensionUpdateFailed" : updateStatusMessage(state, currentVersion))}</p>
+            : requestFailed ? "extensionUpdateFailed" : updateStatusMessage(state, currentVersion, source))}</p>
         <button id="extension-update-check" className="option-button" disabled={busy || state.status === "checking"} onClick={() => void check()}>
             {message("extensionUpdateCheck")}
         </button>

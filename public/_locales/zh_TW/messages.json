@@ -110,6 +110,9 @@
     "extensionUpdateCheck": {
         "message": "立即檢查"
     },
+    "extensionUpdateOpenStore": {
+        "message": "前往 Firefox 附加元件商店"
+    },
     "extensionUpdateDownload": {
         "message": "開啟發布頁 / 下載"
     },

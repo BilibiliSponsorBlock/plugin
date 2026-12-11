@@ -211,6 +211,7 @@ module.exports = env => {
             }),
             new webpack.DefinePlugin({
                 __STORE_BUILD__: JSON.stringify(Boolean(env.store)),
+                __BROWSER_TARGET__: JSON.stringify(String(env.browser || "").toLowerCase()),
             }),
             new BuildManifest({
                 browser: env.browser,

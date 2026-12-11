@@ -2,7 +2,7 @@ import { isCommunityStats } from "./contributions/communityModel";
 import { contributionValidator } from "./contributions/model";
 import "content-scripts-register-polyfill";
 import Config from "./config";
-import { isStoreBuild } from "./config/buildFlags";
+import { extensionUpdateCheckEnabled } from "./config/updateSource";
 import { reportCidReplacement } from "./requests/background/cidReplacement";
 import { checkExtensionUpdate, setupExtensionUpdates } from "./requests/background/extensionUpdate";
 import { checkSponsorRegexConfigUpdate } from "./requests/background/sponsorRegexConfigUpdate";
@@ -25,7 +25,7 @@ const popupPort: Record<string, chrome.runtime.Port> = {};
 const contentScriptRegistrations = {};
 
 setupBackgroundRequestProxy();
-if (!isStoreBuild()) {
+if (extensionUpdateCheckEnabled()) {
     setupExtensionUpdates();
 }
 setupTabUpdates(Config);
@@ -234,7 +234,7 @@ function setupBackgroundRequestProxy() {
             return true;
         }
         if (request.message === "checkExtensionUpdate") {
-            if (isStoreBuild()) {
+            if (!extensionUpdateCheckEnabled()) {
                 callback({ status: "unpublished" });
                 return false;
             }

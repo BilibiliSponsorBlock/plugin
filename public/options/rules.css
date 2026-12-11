@@ -518,14 +518,13 @@
     border: 0;
 }
 
-#options-container:has( > #options > #behavior.rules-enabled:not(.hidden)) {
-    max-width: 1920px;
-    margin-inline: auto;
+/* Only the rule engine content is widened and capped; the page container and sidebar
+ * keep exactly the same layout as on every other tab. */
+#options > #behavior.rules-enabled:not(.hidden) {
+    max-width: 1640px;
 }
 
 #options:has( > #behavior.rules-enabled:not(.hidden)) {
-    flex: 1;
-    min-width: 0;
     padding-inline: clamp(16px, 3vw, 48px);
     padding-bottom: 24px;
 }
@@ -533,27 +532,6 @@
 @media (max-width: 600px) {
     .rule-page header {
         display: block;
-    }
-}
-
-@media (max-height: 765px), (max-width: 1200px) {
-    #options-container:has( > #options > #behavior.rules-enabled:not(.hidden)) #title {
-        font-size: 24px;
-        padding: 4px;
-    }
-
-    #options-container:has( > #options > #behavior.rules-enabled:not(.hidden)) #title .profilepic {
-        height: 28px;
-    }
-
-    #options-container:has( > #options > #behavior.rules-enabled:not(.hidden)) #createdBy {
-        position: relative;
-        margin-top: 0;
-        font-size: 12px;
-    }
-
-    #options-container:has( > #options > #behavior.rules-enabled:not(.hidden)) #createdBy .profilepiccircle {
-        height: 20px;
     }
 }
 

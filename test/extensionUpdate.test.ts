@@ -1,15 +1,21 @@
 /** @jest-environment node */
 import Config from "../src/config";
 import {
+    AMO_ADDON_ID,
+    AMO_LISTING_URL,
+    AMO_UPDATE_ENDPOINT,
     EXTENSION_UPDATE_ENDPOINTS,
     availableExtensionRelease,
     compareVersions,
     parseExtensionRelease,
+    parseAmoAddon,
     parseGitHubLatestRelease,
     readUpdateState,
+    updateEndpoints,
     updateInterval,
     updateStatusMessage,
 } from "../src/config/extensionUpdate";
+import { currentUpdateSource, extensionUpdateCheckEnabled } from "../src/config/updateSource";
 import { checkExtensionUpdate, EXTENSION_UPDATE_ALARM, scheduleExtensionUpdate, setupExtensionUpdates } from "../src/requests/background/extensionUpdate";
 
 jest.mock("../src/config", () => ({ __esModule: true, default: {
@@ -236,4 +242,65 @@ it("uses a safe default frequency and recovers from future timestamps", async ()
     });
     await checkExtensionUpdate();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+describe("Firefox follows the AMO listing", () => {
+    const amoPayload = (version: string, overrides: Record<string, unknown> = {}) => ({
+        guid: AMO_ADDON_ID, status: "public",
+        current_version: { version, file: { status: "public", created: "2026-12-11T02:46:53Z" } },
+        ...overrides,
+    });
+    const buildScope = globalThis as unknown as { __BROWSER_TARGET__?: string; __STORE_BUILD__?: boolean; browser?: unknown };
+    beforeEach(() => { buildScope.__BROWSER_TARGET__ = "firefox"; });
+    afterEach(() => {
+        delete buildScope.__BROWSER_TARGET__;
+        delete buildScope.__STORE_BUILD__;
+        delete buildScope.browser;
+    });
+
+    it("parses only the public listed AMO version of this add-on", () => {
+        expect(parseAmoAddon(amoPayload("0.25.0"))).toEqual({
+            channel: "stable", version: "0.25.0", releaseUrl: AMO_LISTING_URL, publishedAt: "2026-12-11T02:46:53Z",
+        });
+        expect(parseAmoAddon(amoPayload("0.25.0", { guid: "other@example.com" }))).toBeNull();
+        expect(parseAmoAddon(amoPayload("0.25.0", { status: "disabled" }))).toBeNull();
+        expect(parseAmoAddon(amoPayload("0.25.0", { current_version: { version: "0.25.0", file: { status: "disabled" } } }))).toBeNull();
+        expect(parseAmoAddon(amoPayload("v0.25"))).toBeNull();
+        expect(parseAmoAddon(null)).toBeNull();
+    });
+
+    it("checks AMO instead of GitHub, so an unapproved GitHub release is not offered", async () => {
+        expect(currentUpdateSource()).toBe("amo");
+        // A GitHub release remembered before the switch must neither show nor block a lower AMO version.
+        Config.local.extensionUpdate = {
+            lastCheck: 0, status: "success",
+            release: { ...release, channel: "stable", version: "0.25.1", releaseUrl: "https://github.com/BilibiliSponsorBlock/plugin/releases/tag/v0.25.1" },
+        };
+        expect(availableExtensionRelease(Config.local.extensionUpdate, "0.25.0", "amo")).toBeNull();
+        fetchMock.mockResolvedValue(jsonResponse(200, amoPayload("0.25.0")));
+
+        const result = await checkExtensionUpdate(true);
+        expect(fetchMock.mock.calls.map(call => call[0])).toEqual([AMO_UPDATE_ENDPOINT]);
+        expect(result.status).toBe("success");
+        expect(result.release?.version).toBe("0.25.0");
+        expect(result.release?.releaseUrl).toBe(AMO_LISTING_URL);
+        expect(availableExtensionRelease(result, "0.25.0", "amo")).toBeNull();
+        expect(updateStatusMessage(result, "0.25.0", "amo")).toBe("extensionUpdateCurrent");
+
+        fetchMock.mockResolvedValue(jsonResponse(200, amoPayload("0.25.1")));
+        const approved = await checkExtensionUpdate(true);
+        expect(availableExtensionRelease(approved, "0.25.0", "amo")?.releaseUrl).toBe(AMO_LISTING_URL);
+    });
+
+    it("keeps update checks on for Firefox store builds and off for Chromium store builds", () => {
+        buildScope.__STORE_BUILD__ = true;
+        expect(extensionUpdateCheckEnabled()).toBe(true);
+        // Chromium also defines a `browser` global; only the build target decides the source.
+        buildScope.__BROWSER_TARGET__ = "chrome";
+        buildScope.browser = {};
+        expect(currentUpdateSource()).toBe("github");
+        expect(extensionUpdateCheckEnabled()).toBe(false);
+        expect(updateEndpoints("github")).toEqual(EXTENSION_UPDATE_ENDPOINTS);
+        expect(updateEndpoints("amo")).toEqual([AMO_UPDATE_ENDPOINT]);
+    });
 });

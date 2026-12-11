@@ -59,7 +59,8 @@ test("popup offers the year in review from 31 December until the Spring Festival
     await page.screenshot({ path: path.resolve("ignored/wrapped/popup-banner.png") });
     const opened = context.waitForEvent("page");
     await banner.getByRole("button", { name: /年度回顾来了/ }).click();
-    expect((await opened).url()).toBe(`chrome-extension://${extensionId}/wrapped/index.html?year=2026`);
+    const wrappedPage = await opened;
+    await wrappedPage.waitForURL(`chrome-extension://${extensionId}/wrapped/index.html?year=2026`);
 
     // Opening (or dismissing) hides it for the rest of that window, even after New Year.
     await page.clock.setFixedTime(new Date("2027-02-01T12:00:00+08:00"));
