@@ -76,18 +76,8 @@ jobs:
             --input builds/chrome-extension.zip \
             --output release-assets/ChromeExtension.crx
 
-          # Firefox: unsigned ZIP for about:debugging. The AMO-signed
-          # FirefoxExtension.xpi is attached by "Publish extension stores"
-          # (or "Attach Firefox XPI") once AMO approves this version.
-          npm run clean
-          npm run build:firefox
-          test -s dist/manifest.json
-          npx --no-install web-ext build \
-            --source-dir dist \
-            --artifacts-dir builds \
-            --filename firefox-extension.zip \
-            --overwrite-dest
-          cp builds/firefox-extension.zip release-assets/FirefoxExtension.zip
+          # Firefox ships only the AMO-signed FirefoxExtension.xpi, attached by
+          # "Publish extension stores" (or "Attach Firefox XPI") after approval.
 
       - name: Create release if missing and upload packages
         env:
