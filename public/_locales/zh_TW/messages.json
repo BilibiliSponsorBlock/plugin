@@ -3715,5 +3715,95 @@
     },
     "webdavClearConfirm": {
         "message": "確定要清除本機儲存的 WebDAV 網址與憑證？（雲端已備份的檔案不會被刪除。）"
+    },
+    "wrappedPageTitle": {
+        "message": "$1 年度回顧 · 我將如閃電般空降"
+    },
+    "wrappedHeading": {
+        "message": "你的 $1 空降回顧"
+    },
+    "wrappedGreeting": {
+        "message": "$1，謝謝你這一年為大家標記片段。"
+    },
+    "wrappedGreetingAnonymous": {
+        "message": "謝謝你這一年為大家標記片段。"
+    },
+    "wrappedYearLabel": {
+        "message": "年份"
+    },
+    "wrappedSubmissions": {
+        "message": "提交片段"
+    },
+    "wrappedVideos": {
+        "message": "涉及影片"
+    },
+    "wrappedSkips": {
+        "message": "被跳過次數"
+    },
+    "wrappedSaved": {
+        "message": "為觀眾節省"
+    },
+    "wrappedSavedHint": {
+        "message": "統計今年提交的片段至今被跳過的時間"
+    },
+    "wrappedMonthsTitle": {
+        "message": "每月提交"
+    },
+    "wrappedMonth": {
+        "message": "$1月"
+    },
+    "wrappedBusiestDay": {
+        "message": "最忙碌的一天：$1，提交了 $2 個片段"
+    },
+    "wrappedFirstSubmission": {
+        "message": "今年第一次提交：$1"
+    },
+    "wrappedCategoriesTitle": {
+        "message": "你最常標記的類別"
+    },
+    "wrappedTopVideosTitle": {
+        "message": "被跳過最多的影片"
+    },
+    "wrappedVideoSkips": {
+        "message": "被跳過 $1 次"
+    },
+    "wrappedUntitled": {
+        "message": "（暫無標題）"
+    },
+    "wrappedFastestTitle": {
+        "message": "手速最快的一次"
+    },
+    "wrappedFastestText": {
+        "message": "影片發佈後 $1 就標記好了"
+    },
+    "wrappedEmptyTitle": {
+        "message": "這一年還沒有提交片段"
+    },
+    "wrappedEmptyText": {
+        "message": "看影片時遇到恰飯或片頭，按下標記按鈕就能幫到下一位觀眾。"
+    },
+    "wrappedNoUser": {
+        "message": "還沒有使用者 ID，提交過片段後再來看看吧。"
+    },
+    "wrappedLoadFailed": {
+        "message": "年度回顧載入失敗，伺服器可能尚未支援此功能。"
+    },
+    "wrappedRetry": {
+        "message": "重試"
+    },
+    "wrappedLoading": {
+        "message": "正在產生年度回顧…"
+    },
+    "wrappedFooter": {
+        "message": "年度回顧僅在 1 月提供入口 · 時間以台北時間計算"
+    },
+    "wrappedBannerTitle": {
+        "message": "你的 $1 空降年度回顧來了"
+    },
+    "wrappedBannerText": {
+        "message": "看看這一年你幫大家跳過了多少"
+    },
+    "wrappedBannerDismiss": {
+        "message": "關閉年度回顧提示"
     }
 }

@@ -216,6 +216,8 @@ interface SBStorage {
     uploaderSkipRules: UploaderSkipRule[];
     extensionUpdate: ExtensionUpdateState;
     contributionCalendarNewDismissed: boolean;
+    /** Year whose review banner the user has dismissed or opened. */
+    wrappedDismissedYear: number;
     officialServers: OfficialServers | null;
     serverMetadata: Record<string, ServerNodeMetadata>;
     /* VideoID prefixes to UUID prefixes */
@@ -743,6 +745,7 @@ const localDefaults = {
     uploaderSkipRules: [] as UploaderSkipRule[],
     extensionUpdate: { lastCheck: 0, status: "never", release: null } as ExtensionUpdateState,
     contributionCalendarNewDismissed: false,
+    wrappedDismissedYear: 0,
     officialServers: null,
     serverMetadata: {} as Record<string, ServerNodeMetadata>,
     downvotedSegments: {},

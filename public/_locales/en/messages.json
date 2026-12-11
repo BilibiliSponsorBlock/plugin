@@ -3724,5 +3724,95 @@
     },
     "webdavClearConfirm": {
         "message": "Clear saved WebDAV server URL and credentials on this device? (Cloud files will not be deleted.)"
+    },
+    "wrappedPageTitle": {
+        "message": "$1 Year in Review · BiliFlashDrop"
+    },
+    "wrappedHeading": {
+        "message": "Your $1 in skips"
+    },
+    "wrappedGreeting": {
+        "message": "$1, thanks for marking segments for everyone this year."
+    },
+    "wrappedGreetingAnonymous": {
+        "message": "Thanks for marking segments for everyone this year."
+    },
+    "wrappedYearLabel": {
+        "message": "Year"
+    },
+    "wrappedSubmissions": {
+        "message": "Segments submitted"
+    },
+    "wrappedVideos": {
+        "message": "Videos covered"
+    },
+    "wrappedSkips": {
+        "message": "Times skipped"
+    },
+    "wrappedSaved": {
+        "message": "Time saved for viewers"
+    },
+    "wrappedSavedHint": {
+        "message": "Skips of segments you submitted this year, to date"
+    },
+    "wrappedMonthsTitle": {
+        "message": "Submissions by month"
+    },
+    "wrappedMonth": {
+        "message": "M$1"
+    },
+    "wrappedBusiestDay": {
+        "message": "Busiest day: $1, with $2 segments"
+    },
+    "wrappedFirstSubmission": {
+        "message": "First submission of the year: $1"
+    },
+    "wrappedCategoriesTitle": {
+        "message": "What you marked most"
+    },
+    "wrappedTopVideosTitle": {
+        "message": "Most skipped videos"
+    },
+    "wrappedVideoSkips": {
+        "message": "Skipped $1 times"
+    },
+    "wrappedUntitled": {
+        "message": "(No title yet)"
+    },
+    "wrappedFastestTitle": {
+        "message": "Your fastest submission"
+    },
+    "wrappedFastestText": {
+        "message": "Marked $1 after the video was published"
+    },
+    "wrappedEmptyTitle": {
+        "message": "No segments submitted this year"
+    },
+    "wrappedEmptyText": {
+        "message": "Next time you spot a sponsor or an intro, mark it to help the next viewer."
+    },
+    "wrappedNoUser": {
+        "message": "No user ID yet. Come back after submitting a segment."
+    },
+    "wrappedLoadFailed": {
+        "message": "Could not load the review. The server may not support it yet."
+    },
+    "wrappedRetry": {
+        "message": "Retry"
+    },
+    "wrappedLoading": {
+        "message": "Building your review…"
+    },
+    "wrappedFooter": {
+        "message": "Year in Review is offered in January · Taipei time"
+    },
+    "wrappedBannerTitle": {
+        "message": "Your $1 Year in Review is here"
+    },
+    "wrappedBannerText": {
+        "message": "See how much you helped everyone skip"
+    },
+    "wrappedBannerDismiss": {
+        "message": "Dismiss the Year in Review banner"
     }
 }

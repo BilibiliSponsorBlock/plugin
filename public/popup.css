@@ -993,3 +993,52 @@ select {
 .sbContributionHint .sbContributionDismiss:hover {
 	text-decoration: underline;
 }
+
+/* Year in Review banner: January only. */
+.sbWrappedBanner {
+	display: flex;
+	align-items: stretch;
+	margin: 10px 12px 4px;
+	border-radius: 10px;
+	background: linear-gradient(90deg, var(--sb-accent), #00a1d6);
+	color: #ffffff;
+	overflow: hidden;
+}
+.sbWrappedBannerOpen {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 8px 12px;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	text-align: left;
+	font: inherit;
+	cursor: pointer;
+}
+.sbWrappedBannerOpen strong {
+	font-size: 13px;
+}
+.sbWrappedBannerOpen span {
+	font-size: 12px;
+	opacity: 0.9;
+}
+.sbWrappedBannerClose {
+	padding: 0 12px;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font-size: 16px;
+	cursor: pointer;
+	opacity: 0.8;
+}
+.sbWrappedBannerOpen:hover,
+.sbWrappedBannerClose:hover {
+	background: rgba(255, 255, 255, 0.12);
+}
+.sbWrappedBannerOpen:focus-visible,
+.sbWrappedBannerClose:focus-visible {
+	outline: 2px solid #ffffff;
+	outline-offset: -2px;
+}
