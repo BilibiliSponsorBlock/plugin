@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        提交前请先确认插件已更新到最新版，并注明安装来源。本仓库版本尚未上架 Edge 商店，Edge 商店版的问题请勿在此反馈；自行构建的版本也不接受反馈。
+        提交前请先确认插件已更新到最新版，并填写安装来源与插件版本。自行构建或修改过的版本不接受反馈。
   - type: textarea
     id: description
     attributes:
@@ -40,33 +40,47 @@ body:
     validations:
       required: true
   - type: dropdown
+    id: install-source
+    attributes:
+      label: 安装来源
+      options:
+        - Chrome Web Store
+        - Microsoft Edge Add-ons
+        - Firefox Add-ons (AMO)
+        - GitHub Release - ChromeExtension.crx
+        - GitHub Release - FirefoxExtension.xpi
+        - GitHub Release - Safari-macOS-universal.dmg
+        - 其他（请在下方说明）
+    validations:
+      required: true
+  - type: input
+    id: extension-version
+    attributes:
+      label: 插件版本
+      description: 点开插件弹窗，标题旁显示的版本号
+      placeholder: "例如：0.25.0"
+    validations:
+      required: true
+  - type: dropdown
     id: browser
     attributes:
       label: 浏览器
       options:
         - Chrome
         - Edge
-        - Firefox
+        - Firefox（桌面端）
+        - Firefox（Android）
         - Safari
+        - 其他 Chromium 内核浏览器
         - 其他
     validations:
       required: true
-  - type: dropdown
-    id: install-source
-    attributes:
-      label: 安装来源
-      options:
-        - Chrome Web Store
-        - Firefox AMO
-        - GitHub Release zip 自行加载
-    validations:
-      required: true
   - type: input
-    id: versions
+    id: environment
     attributes:
       label: 运行环境
-      description: 操作系统 / 浏览器版本 / 插件版本
-      placeholder: "例如：Windows 11 / Chrome 131 / 插件 0.19.5"
+      description: 操作系统 / 浏览器版本
+      placeholder: "例如：Windows 11 / Firefox 146"
     validations:
       required: true
   - type: input

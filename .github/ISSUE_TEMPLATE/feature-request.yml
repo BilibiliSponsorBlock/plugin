@@ -1,8 +1,12 @@
 name: 新功能建议
 description: 提交您对插件的新功能或改进的建议
 title: "[Feature] "
-labels: ["新功能 Feature"]
+labels: ["enhancement"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        如果是插件行为不符合预期（例如某个设置无法保存），请改用「问题反馈」模板。
   - type: textarea
     id: description
     attributes:
@@ -22,6 +26,50 @@ body:
     attributes:
       label: 您的建议
       description: 如果可以，请提供您对功能实现的详细建议或方案
+  - type: dropdown
+    id: install-source
+    attributes:
+      label: 安装来源
+      options:
+        - Chrome Web Store
+        - Microsoft Edge Add-ons
+        - Firefox Add-ons (AMO)
+        - GitHub Release - ChromeExtension.crx
+        - GitHub Release - FirefoxExtension.xpi
+        - GitHub Release - Safari-macOS-universal.dmg
+        - 其他（请在下方说明）
+    validations:
+      required: true
+  - type: input
+    id: extension-version
+    attributes:
+      label: 插件版本
+      description: 点开插件弹窗，标题旁显示的版本号
+      placeholder: "例如：0.25.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: browser
+    attributes:
+      label: 浏览器
+      options:
+        - Chrome
+        - Edge
+        - Firefox（桌面端）
+        - Firefox（Android）
+        - Safari
+        - 其他 Chromium 内核浏览器
+        - 其他
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 运行环境
+      description: 操作系统 / 浏览器版本
+      placeholder: "例如：Windows 11 / Firefox 146"
+    validations:
+      required: true
   - type: textarea
     id: extra
     attributes:
