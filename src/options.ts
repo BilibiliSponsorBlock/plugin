@@ -53,6 +53,7 @@ import { setupSyncStorageWarning } from "./options/syncStorageWarning";
 import { setupWebDavBackup } from "./options/webdavBackup";
 import { omitCloudBackupSecrets } from "./backup/webdav";
 import { PURIFY_CONFIG_KEYS, PurifyConfigKey, RECOMMENDED_PURIFY_CONFIG_KEYS } from "./content/pagePurify";
+import { requestServerPermissions } from "./options/serverPermissions";
 
 let embed = false;
 
@@ -782,31 +783,6 @@ function validateServerAddress(input: string): string {
     }
 
     return input;
-}
-
-function getServerPermissionPattern(address: string): string | null {
-    try {
-        const url = new URL(address);
-        return `${url.protocol}//${url.hostname}/*`;
-    } catch {
-        return null;
-    }
-}
-
-async function requestServerPermissions(addresses: string[]): Promise<boolean> {
-    const origins = [
-        ...new Set(addresses.map(getServerPermissionPattern).filter((origin): origin is string => origin !== null)),
-    ];
-    if (origins.length === 0) return true;
-
-    const hasPermissions = await new Promise<boolean>((resolve) => {
-        chrome.permissions.contains({ origins, permissions: [] }, resolve);
-    });
-    if (hasPermissions) return true;
-
-    return new Promise<boolean>((resolve) => {
-        chrome.permissions.request({ origins, permissions: [] }, resolve);
-    });
 }
 
 function setupServerList(element: HTMLElement): void {
