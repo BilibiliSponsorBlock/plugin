@@ -1687,6 +1687,12 @@
     "cleanPopup": {
         "message": "简化弹出窗口内容"
     },
+    "hideSegmentCreationInPopup": {
+        "message": "在弹出窗口中隐藏片段提交"
+    },
+    "hideSegmentCreationInPopupDescription": {
+        "message": "仅隐藏工具栏弹窗里的“记录片段/提交”区块，快捷键和播放器按钮仍可使用。"
+    },
     "syncDisabledWarning": {
         "message": "Warning: Extension storage has been disabled in your browser. Settings will not be saved if you try saving them."
     },

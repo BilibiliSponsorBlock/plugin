@@ -1687,6 +1687,12 @@
     "cleanPopup": {
         "message": "Simplify popup content"
     },
+    "hideSegmentCreationInPopup": {
+        "message": "Hide segment recording in the popup"
+    },
+    "hideSegmentCreationInPopupDescription": {
+        "message": "Only hides the record/submit box in the toolbar popup. Keyboard shortcuts and the player buttons still work."
+    },
     "syncDisabledWarning": {
         "message": "Warning: Extension storage has been disabled in your browser. Settings will not be saved if you try saving them."
     },

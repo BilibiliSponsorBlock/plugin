@@ -1686,6 +1686,12 @@
     "cleanPopup": {
         "message": "簡化彈出視窗內容"
     },
+    "hideSegmentCreationInPopup": {
+        "message": "在彈出視窗中隱藏片段提交"
+    },
+    "hideSegmentCreationInPopupDescription": {
+        "message": "僅隱藏工具列彈窗裡的「記錄片段／提交」區塊，快捷鍵和播放器按鈕仍可使用。"
+    },
     "syncDisabledWarning": {
         "message": "警告：您的瀏覽器已停用擴充功能儲存功能。如果您嘗試儲存設定，這些設定將無法被儲存。"
     },

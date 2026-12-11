@@ -126,6 +126,7 @@ interface SBConfig {
     showPreviewYoutubeButton: boolean;
     showPortVideoButton: boolean;
     cleanPopup: boolean;
+    hideSegmentCreationInPopup: boolean;
     enableCache: boolean;
     lifecycleDebug: boolean;
     language: LanguageSetting;
@@ -510,6 +511,7 @@ const syncDefaults = {
     showPreviewYoutubeButton: true,
     showPortVideoButton: true,
     cleanPopup: false,
+    hideSegmentCreationInPopup: false,
     enableCache: true,
     lifecycleDebug: false,
     language: "auto" as LanguageSetting,
