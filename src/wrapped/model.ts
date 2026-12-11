@@ -28,17 +28,43 @@ function taipeiDate(now: number): Date {
 }
 
 /**
- * The review of the previous year is only offered during January (Taipei time):
- * users discover it on New Year's Day and it disappears again on February 1st.
+ * First day of the lunar new year (正月初一), checked against the lunardate tables.
+ * Extend this list before 2050.
+ */
+export const LUNAR_NEW_YEAR: Readonly<Record<number, string>> = {
+    2026: "2026-02-17", 2027: "2027-02-06", 2028: "2028-01-26", 2029: "2029-02-13", 2030: "2030-02-03",
+    2031: "2031-01-23", 2032: "2032-02-11", 2033: "2033-01-31", 2034: "2034-02-19", 2035: "2035-02-08",
+    2036: "2036-01-28", 2037: "2037-02-15", 2038: "2038-02-04", 2039: "2039-01-24", 2040: "2040-02-12",
+    2041: "2041-02-01", 2042: "2042-01-22", 2043: "2043-02-10", 2044: "2044-01-30", 2045: "2045-02-17",
+    2046: "2046-02-06", 2047: "2047-01-26", 2048: "2048-02-14", 2049: "2049-02-02", 2050: "2050-01-23",
+};
+/** The window closes at 正月初八 00:00, after both the mainland (through 初七) and Taiwan holidays. */
+const HOLIDAY_DAYS_AFTER_NEW_YEAR = 7;
+/** Used only beyond the table: a date after every possible 正月初八. */
+const FALLBACK_END = "02-21";
+
+/** First Taipei date (YYYY-MM-DD) on which the review of `year - 1` is no longer offered. */
+export function wrappedWindowEnd(year: number): string {
+    const newYear = LUNAR_NEW_YEAR[year];
+    if (!newYear) return `${year}-${FALLBACK_END}`;
+    return new Date(Date.parse(`${newYear}T00:00:00Z`) + HOLIDAY_DAYS_AFTER_NEW_YEAR * 86400000).toISOString().slice(0, 10);
+}
+
+/**
+ * Once a year the review is offered from 31 December until the Spring Festival holiday
+ * ends (Taipei time). It shows the year that is just ending: on 2026-12-31 it is 2026,
+ * and it stays 2026 until the holiday in early 2027 is over.
  */
 export function wrappedWindowYear(now = Date.now()): number | null {
-    const date = taipeiDate(now);
-    return date.getUTCMonth() === 0 ? date.getUTCFullYear() - 1 : null;
+    const today = taipeiDate(now).toISOString().slice(0, 10);
+    const year = Number(today.slice(0, 4));
+    if (today.slice(5) === "12-31") return year;
+    return today < wrappedWindowEnd(year) ? year - 1 : null;
 }
 
 /** The year a review page opened without a valid ?year= shows. */
 export function defaultWrappedYear(now = Date.now()): number {
-    return taipeiDate(now).getUTCFullYear() - 1;
+    return wrappedWindowYear(now) ?? taipeiDate(now).getUTCFullYear() - 1;
 }
 
 export function parseWrappedYear(value: string | null, now = Date.now()): number {

@@ -181,7 +181,7 @@ function App() {
         </section>}
         {data && data.submissions > 0 && <Review data={data} />}
 
-        <footer>{ct("wrappedFooter", "年度回顾仅在 1 月提供入口 · 时间以台北时间计算")}</footer>
+        <footer>{ct("wrappedFooter", "每年 12 月 31 日至春节假期结束提供入口 · 时间以台北时间计算")}</footer>
     </main>;
 }
 

@@ -42,26 +42,27 @@ test("year in review page shows the server summary for the private user ID", asy
     await expect(page).toHaveURL(/year=2024/);
 });
 
-test("popup offers the year in review only during January in Taipei time", async ({
+test("popup offers the year in review from 31 December until the Spring Festival holiday ends", async ({
     extensionPage: page, extensionId, extensionServiceWorker: worker, extensionContext: context,
 }) => {
     await writeSyncStorage(worker, { darkMode: false, userID: "00000000-0000-4000-8000-000000000002" });
 
-    await page.clock.setFixedTime(new Date("2026-02-01T00:00:00+08:00"));
+    await page.clock.setFixedTime(new Date("2026-12-30T23:59:00+08:00"));
     await page.goto(`chrome-extension://${extensionId}/popup.html`);
     await expect(page.locator("#sponsorBlockPopupLogo")).toBeVisible();
     await expect(page.locator(".sbWrappedBanner")).toHaveCount(0);
 
-    await page.clock.setFixedTime(new Date("2026-01-01T00:00:00+08:00"));
+    await page.clock.setFixedTime(new Date("2026-12-31T00:00:00+08:00"));
     await page.reload();
     const banner = page.locator(".sbWrappedBanner");
-    await expect(banner).toContainText("你的 2025 空降年度回顾来了");
+    await expect(banner).toContainText("你的 2026 空降年度回顾来了");
     await page.screenshot({ path: path.resolve("ignored/wrapped/popup-banner.png") });
     const opened = context.waitForEvent("page");
     await banner.getByRole("button", { name: /年度回顾来了/ }).click();
-    expect((await opened).url()).toBe(`chrome-extension://${extensionId}/wrapped/index.html?year=2025`);
+    expect((await opened).url()).toBe(`chrome-extension://${extensionId}/wrapped/index.html?year=2026`);
 
-    // Opening (or dismissing) hides it for the rest of that January.
+    // Opening (or dismissing) hides it for the rest of that window, even after New Year.
+    await page.clock.setFixedTime(new Date("2027-02-01T12:00:00+08:00"));
     await page.reload();
     await expect(page.locator("#sponsorBlockPopupLogo")).toBeVisible();
     await expect(page.locator(".sbWrappedBanner")).toHaveCount(0);

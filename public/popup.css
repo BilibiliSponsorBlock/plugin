@@ -994,7 +994,7 @@ select {
 	text-decoration: underline;
 }
 
-/* Year in Review banner: January only. */
+/* Year in Review banner: 31 December until the Spring Festival holiday ends. */
 .sbWrappedBanner {
 	display: flex;
 	align-items: stretch;

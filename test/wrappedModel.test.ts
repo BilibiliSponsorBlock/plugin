@@ -1,20 +1,41 @@
-import { defaultWrappedYear, parseWrapped, parseWrappedYear, videoUrl, wrappedWindowYear } from "../src/wrapped/model";
+import {
+    defaultWrappedYear, LUNAR_NEW_YEAR, parseWrapped, parseWrappedYear, videoUrl, wrappedWindowEnd, wrappedWindowYear,
+} from "../src/wrapped/model";
 
 const taipei = (iso: string) => Date.parse(`${iso}+08:00`);
 
 describe("wrapped model", () => {
-    it("offers the previous year's review only during January in Taipei time", () => {
-        expect(wrappedWindowYear(taipei("2026-12-31T23:59:59"))).toBeNull();
+    it("offers the ending year's review from 31 December until the Spring Festival holiday ends (Taipei time)", () => {
+        expect(wrappedWindowYear(taipei("2026-12-30T23:59:59"))).toBeNull();
+        expect(wrappedWindowYear(taipei("2026-12-31T00:00:00"))).toBe(2026);
+        // 2026-12-30T16:00Z is already 31 December in Taipei.
+        expect(wrappedWindowYear(Date.parse("2026-12-30T16:00:00Z"))).toBe(2026);
         expect(wrappedWindowYear(taipei("2027-01-01T00:00:00"))).toBe(2026);
-        expect(wrappedWindowYear(taipei("2027-01-31T23:59:59"))).toBe(2026);
-        expect(wrappedWindowYear(taipei("2027-02-01T00:00:00"))).toBeNull();
-        // 2026-12-31T16:30Z is already New Year's Day in Taipei.
-        expect(wrappedWindowYear(Date.parse("2026-12-31T16:30:00Z"))).toBe(2026);
+        // 2027: 正月初一 is 6 February, so 初七 is 12 February and the banner is gone on 初八.
+        expect(wrappedWindowEnd(2027)).toBe("2027-02-13");
+        expect(wrappedWindowYear(taipei("2027-02-12T23:59:59"))).toBe(2026);
+        expect(wrappedWindowYear(taipei("2027-02-13T00:00:00"))).toBeNull();
+        expect(wrappedWindowYear(taipei("2027-12-30T12:00:00"))).toBeNull();
+        // Once a year: the next window shows 2027.
+        expect(wrappedWindowYear(taipei("2027-12-31T08:00:00"))).toBe(2027);
+        expect(wrappedWindowEnd(2028)).toBe("2028-02-02");
+        expect(wrappedWindowYear(taipei("2028-02-01T12:00:00"))).toBe(2027);
+        expect(wrappedWindowYear(taipei("2028-02-02T00:00:00"))).toBeNull();
+    });
+
+    it("keeps a lunar new year date for every year through 2050, all in late January or February", () => {
+        for (let year = 2027; year <= 2050; year++) {
+            const date = LUNAR_NEW_YEAR[year];
+            expect(date).toMatch(new RegExp(`^${year}-(01-(2[1-9]|3[01])|02-(0[1-9]|1\\d|20))$`));
+        }
+        expect(wrappedWindowEnd(2099)).toBe("2099-02-21");
     });
 
     it("validates the requested year", () => {
         const now = taipei("2027-01-05T12:00:00");
         expect(defaultWrappedYear(now)).toBe(2026);
+        expect(defaultWrappedYear(taipei("2026-12-31T09:00:00"))).toBe(2026);
+        expect(defaultWrappedYear(taipei("2026-06-01T09:00:00"))).toBe(2025);
         expect(parseWrappedYear("2025", now)).toBe(2025);
         expect(parseWrappedYear("2027", now)).toBe(2027);
         for (const value of [null, "", "2019", "2028", "25", "2025x"]) expect(parseWrappedYear(value, now)).toBe(2026);

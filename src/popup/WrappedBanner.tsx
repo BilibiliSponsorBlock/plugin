@@ -3,7 +3,7 @@ import Config from "../config";
 import { ct } from "../contributions/i18n";
 import { wrappedWindowYear } from "../wrapped/model";
 
-/** Shown only in January (Taipei time) until the user opens or dismisses that year's review. */
+/** Shown from 31 December until the Spring Festival holiday ends (Taipei time), until opened or dismissed that year. */
 export default function WrappedBanner() {
     const year = wrappedWindowYear();
     const [dismissed, setDismissed] = React.useState(() => Config.local.wrappedDismissedYear === year);
