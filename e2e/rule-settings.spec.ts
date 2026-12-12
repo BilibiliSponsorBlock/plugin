@@ -1,4 +1,3 @@
-import { toggleRuleEngine } from './support/ruleEngine';
 import { categoryList } from '../config.json';
 import { test, expect } from './fixtures/extension';
 import { readSyncStorage, writeSyncStorage } from './support/extensionStorage';
@@ -12,51 +11,11 @@ const settingTabs: Record<string, string> = {
 };
 async function open(page, extensionId: string, tab = 'segments') {
     await page.goto(`chrome-extension://${extensionId}/options/options.html?rulesTab=${tab}#skip-rules`);
-    if (await page.locator('#legacy-engine-enabled').isChecked()) await toggleRuleEngine(page);
     await expect(page.locator('#skip-rules')).toBeVisible();
     await expect(page.locator('#rules-tab-' + tab)).toHaveAttribute('aria-selected', 'true');
 }
 
-test('one rollout switch controls both views and engines across reloads and settings windows', async ({ extensionContext, extensionPage: page, extensionId, extensionServiceWorker }) => {
-    await page.goto(`chrome-extension://${extensionId}/options/options.html#behavior`);
-    await expect(page.locator('#legacy-engine-enabled')).toBeChecked();
-    await expect(page.locator('#classic-behavior')).toBeVisible();
-    await expect(page.locator(rules)).toBeHidden();
-    await expect(page.locator('#legacy-engine-enabled')).toHaveCount(1);
-    await expect(page.locator('label[for="legacy-engine-enabled"]')).toHaveText('启用老版片段规则引擎');
-    await expect(page.locator('#skipEngineMode, .options-view-switch, [data-for="skip-rules"]')).toHaveCount(0);
-    await toggleRuleEngine(page);
-    await expect.poll(() => readSyncStorage(extensionServiceWorker, 'skipEngineMode')).toBe('rules');
-    await expect(page.locator(rules)).toBeVisible();
-    await expect(page.locator(rules)).not.toContainText('测试版');
-    await expect(page.locator('#classic-behavior')).toBeHidden();
-    await expect(page.locator('.rules-tabs [role="tab"]')).toHaveCount(6);
-    await page.locator('#rules-tab-matrix').click();
-    await expect(page.locator('#rule-engine-controls, #rule-engine-disable')).toHaveCount(0);
-    await page.reload();
-    await expect(page.locator('#legacy-engine-enabled')).not.toBeChecked();
-    await expect(page.locator('#rules-tab-matrix')).toHaveAttribute('aria-selected', 'true');
-    await page.locator('[data-for="interface"]').click();
-    await page.locator('[data-for="behavior"]').click();
-    await expect(page.locator(rules)).toBeVisible();
-    expect(await readSyncStorage(extensionServiceWorker, 'skipEngineMode')).toBe('rules');
-    const other = await extensionContext.newPage();
-    await other.goto(`chrome-extension://${extensionId}/options/options.html#behavior`);
-    await expect(other.locator('#legacy-engine-enabled')).not.toBeChecked();
-    await toggleRuleEngine(other);
-    await expect.poll(() => readSyncStorage(extensionServiceWorker, 'skipEngineMode')).toBe('legacy');
-    await expect(page.locator('#legacy-engine-enabled')).toBeChecked();
-    await expect(page.locator('#classic-behavior')).toBeVisible();
-    await expect(page.locator(rules)).toBeHidden();
-    await page.goto(`chrome-extension://${extensionId}/options/options.html#skip-rules`);
-    await expect(page).toHaveURL(/#behavior$/);
-    await expect(page.locator('#classic-behavior')).toBeVisible();
-    await expect(page.locator('#legacy-engine-enabled')).toBeChecked();
-    expect(await readSyncStorage(extensionServiceWorker, 'skipEngineMode')).toBe('legacy');
-    await other.close();
-});
-
-test('segment tab reuses category controls including both colors and restores them to behavior', async ({ extensionPage: page, extensionId, extensionServiceWorker }) => {
+test('segment tab reuses category controls including both colors across tabs', async ({ extensionPage: page, extensionId, extensionServiceWorker }) => {
     await open(page, extensionId);
     await expect(page.locator(`${rules} #sponsorSkipOption select`)).toBeVisible();
     await expect(page.locator('#sponsorSkipOption')).toHaveCount(1);
@@ -66,10 +25,8 @@ test('segment tab reuses category controls including both colors and restores th
     await page.locator('#sponsorPreviewColorOption input').fill('#654321');
     await expect.poll(async () => (await readSyncStorage<Record<string, [string, string]>>(extensionServiceWorker, 'barTypes'))?.sponsor?.[0]).toBe('#123456');
     await expect.poll(async () => (await readSyncStorage<Record<string, [string, string]>>(extensionServiceWorker, 'barTypes'))?.sponsor?.[1]).toBe('#654321');
-    await toggleRuleEngine(page);
-    await expect(page.locator('#category-home #sponsorSkipOption select')).toHaveValue('manualSkip');
-    await expect(page.locator('#category-home #sponsorColorOption input')).toHaveValue('#123456');
-    await toggleRuleEngine(page);
+    await page.locator('#rules-tab-community').click();
+    await page.locator('#rules-tab-segments').click();
     await expect(page.locator(`${rules} #sponsorSkipOption select`)).toHaveValue('manualSkip');
     await page.reload();
     await expect(page.locator(`${rules} #sponsorPreviewColorOption input`)).toHaveValue('#654321');
@@ -128,7 +85,7 @@ test('matrix uses real saved settings and supports rule detail navigation', asyn
     await page.locator('[data-for="behavior"]').click();
     await expect(page.locator('[data-rule-setting="skipNoticeDurationBefore"]')).toBeEnabled();
     await expect(page.locator('[data-rule-setting="skipResumeAction"]')).toHaveValue('manual');
-    await expect(page.locator('#skipOnSeekToSegment')).not.toBeChecked();
+    await expect(page.locator('[data-rule-setting="skipOnSeekToSegment"]')).toHaveValue('false');
 });
 
 test('simulation preserves configured resume behavior and never saves preset policies', async ({ extensionPage: page, extensionId, extensionServiceWorker }) => {
@@ -193,14 +150,13 @@ test('rule directory search, filter, theme, tab persistence and narrow layouts',
 });
 
 
-test('settings tabs cover every classic behavior setting and keep native controls functional', async ({ extensionPage: page, extensionId, extensionServiceWorker }) => {
+test('settings tabs cover behavior settings and keep native controls functional', async ({ extensionPage: page, extensionId, extensionServiceWorker }) => {
     await page.goto(`chrome-extension://${extensionId}/options/options.html#behavior`);
     await expect(page.locator('#sponsorSkipOption select')).toBeVisible();
-    const originalKeys = await page.locator('#classic-behavior [data-sync]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-sync')));
-    const communityKeys = await page.locator('#classic-behavior [data-sync="fullVideoSegments"], #classic-behavior [data-sync="fullVideoSegments"] [data-sync], #classic-behavior [data-sync="dynamicAndCommentSponsorBlocker"], #classic-behavior [data-sync="dynamicAndCommentSponsorBlocker"] [data-sync]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-sync')));
+    const originalKeys = await page.locator('#skip-rules [data-sync]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-sync')));
+    const communityKeys = await page.locator('#rules-panel-community [data-sync]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-sync')));
     // Include rule-only preferences and controls whose original home is the interface page.
     const allKeys = new Set([...originalKeys, ...Object.keys(settingTabs), 'enableSpeedUp', 'speedUpPlaybackRate', 'disableSkipping']);
-    await toggleRuleEngine(page);
     const panel = page.locator('#rules-panel-segments');
     for (const key of allKeys) {
         await expect(page.locator(rules).locator(`[data-sync="${key}"], [data-rule-setting="${key}"]`)).toHaveCount(1);
@@ -252,11 +208,9 @@ test('settings tabs cover every classic behavior setting and keep native control
         const userRules = (await readSyncStorage<Array<{ id: string; enabled: boolean }>>(extensionServiceWorker, 'dynamicAndCommentSponsorRegexUserRules')) ?? [];
         return userRules.find(rule => rule.id === 'delivery')?.enabled;
     }).toBe(false);
-    await toggleRuleEngine(page);
     await expect(page.locator('#behavior #audioNotificationOnSkip')).toBeChecked();
     await expect(page.locator("#behavior [data-rule-id='delivery'] input[type='checkbox']")).not.toBeChecked();
     await expect(page.locator('#behavior #fullVideoLabelsOnThumbnailsMode')).toHaveValue('1');
-    await toggleRuleEngine(page);
     await page.reload();
     await expect(page.locator('#rules-panel-cards #audioNotificationOnSkip')).toBeChecked();
     for (const tab of ['community', 'matrix', 'cards', 'simulator', 'rules']) {
@@ -266,35 +220,32 @@ test('settings tabs cover every classic behavior setting and keep native control
     }
 });
 
-for (const mode of ['legacy', 'rules']) {
-    test(`dependent options stay visible after rapid toggles in ${mode} settings`, async ({ extensionPage: page, extensionId, extensionServiceWorker }) => {
-        await writeSyncStorage(extensionServiceWorker, { skipEngineMode: mode });
-        await page.goto(`chrome-extension://${extensionId}/options/options.html#behavior`);
-        if (mode === 'rules') await page.locator('#rules-tab-community').click();
-        const checkbox = page.locator('#fullVideoSegments');
-        const labels = page.locator('#fullVideoLabelsOnThumbnailsMode');
-        await expect(labels).toBeVisible();
-        await page.clock.install();
-        await page.clock.pauseAt(new Date());
+test(`dependent options stay visible after rapid toggles in settings`, async ({ extensionPage: page, extensionId, extensionServiceWorker }) => {
+    await page.goto(`chrome-extension://${extensionId}/options/options.html#behavior`);
+    await page.locator('#rules-tab-community').click();
+    const checkbox = page.locator('#fullVideoSegments');
+    const labels = page.locator('#fullVideoLabelsOnThumbnailsMode');
+    await expect(labels).toBeVisible();
+    await page.clock.install();
+    await page.clock.pauseAt(new Date());
 
-        // Hold the 400 ms collapse timer while changing the setting locally or in another window.
-        for (const external of [false, true]) {
-            await checkbox.evaluate((node: HTMLInputElement) => node.click());
-            await page.clock.runFor(30);
-            await expect.poll(() => readSyncStorage(extensionServiceWorker, 'fullVideoSegments')).toBe(false);
-            await expect(labels.locator('..')).toHaveClass(/hiding/);
-            if (external) await writeSyncStorage(extensionServiceWorker, { fullVideoSegments: true });
-            else await checkbox.evaluate((node: HTMLInputElement) => node.click());
-            await page.clock.runFor(30);
-            await expect(checkbox).toBeChecked();
-            await expect.poll(() => readSyncStorage(extensionServiceWorker, 'fullVideoSegments')).toBe(true);
-            await expect(labels).toBeVisible();
-            await page.clock.runFor(450);
-            await expect(labels).toBeVisible();
-            await expect(labels.locator('..')).not.toHaveClass(/hiding/);
-        }
-    });
-}
+    // Hold the 400 ms collapse timer while changing the setting locally or in another window.
+    for (const external of [false, true]) {
+        await checkbox.evaluate((node: HTMLInputElement) => node.click());
+        await page.clock.runFor(30);
+        await expect.poll(() => readSyncStorage(extensionServiceWorker, 'fullVideoSegments')).toBe(false);
+        await expect(labels.locator('..')).toHaveClass(/hiding/);
+        if (external) await writeSyncStorage(extensionServiceWorker, { fullVideoSegments: true });
+        else await checkbox.evaluate((node: HTMLInputElement) => node.click());
+        await page.clock.runFor(30);
+        await expect(checkbox).toBeChecked();
+        await expect.poll(() => readSyncStorage(extensionServiceWorker, 'fullVideoSegments')).toBe(true);
+        await expect(labels).toBeVisible();
+        await page.clock.runFor(450);
+        await expect(labels).toBeVisible();
+        await expect(labels.locator('..')).not.toHaveClass(/hiding/);
+    }
+});
 
 test('whitelist remains editable and shortcuts stay on the original keyboard page', async ({ extensionPage: page, extensionId, extensionServiceWorker }) => {
     await writeSyncStorage(extensionServiceWorker, { whitelistedChannels: [{ id: '1001', name: 'Migration Channel' }] });
@@ -462,10 +413,8 @@ test('notice appearance is in the settings grid and previews every visibility mo
     await panel.locator('label[for="showCategoryGuidelines"]').click();
     await expect.poll(() => readSyncStorage(extensionServiceWorker, 'showCategoryGuidelines')).toBe(false);
     await page.locator('[data-for="interface"]').click();
-    await expect(page.locator('#legacy-notice-settings')).toBeHidden();
     await expect(page.locator('#interface label[for="showNewIcon"]')).toBeVisible();
     await page.reload();
-    await expect(page.locator('#legacy-notice-settings')).toBeHidden();
     await page.locator('[data-for="behavior"]').click();
     await expect(guidelines).not.toBeChecked();
     const grid = panel.locator('.rules-setting-grid').first();
@@ -513,12 +462,7 @@ test('notice appearance is in the settings grid and previews every visibility mo
     await expect(fade).toHaveValue('handled');
     await expect(guidelines).toBeChecked();
     await panel.locator('label[for="showCategoryGuidelines"]').click();
-    await toggleRuleEngine(page);
-    await page.locator('[data-for="interface"]').click();
-    await expect(page.locator('#legacy-notice-settings')).toBeVisible();
-    await expect(page.locator('#interface #noticeCollapse')).toBeVisible();
     await expect(page.locator('#noticeCollapse')).toHaveCount(1);
-    await expect(page.locator('#interface label[for="showCategoryGuidelines"]')).toBeVisible();
     await expect(page.locator('#showCategoryGuidelines')).toHaveCount(1);
     await expect(page.locator('#showCategoryGuidelines')).not.toBeChecked();
 });
@@ -565,19 +509,16 @@ test('related settings can be changed beside a matrix result and a paused simula
 });
 
 
-test('all categories persist explicit disabling in both settings views', async ({ extensionPage: page, extensionId, extensionServiceWorker }) => {
+test('all categories persist explicit disabling across reloads', async ({ extensionPage: page, extensionId, extensionServiceWorker }) => {
     await open(page, extensionId);
     for (const category of categoryList) await page.locator(`#${category}SkipOption select`).selectOption('disable');
     await expect.poll(async () => (await readSyncStorage<Array<{ name: string; option: number }>>(extensionServiceWorker, 'categorySelections'))
         ?.filter(selection => categoryList.includes(selection.name) && selection.option === -1).length).toBe(categoryList.length);
-    await toggleRuleEngine(page);
-    await expect(page.locator('#classic-behavior')).toBeVisible();
     for (const category of categoryList) await expect(page.locator(`#${category}SkipOption select`)).toHaveValue('disable');
     await writeSyncStorage(extensionServiceWorker, { paddingCategoryMigrated: false });
     await page.reload();
     for (const category of categoryList) await expect(page.locator(`#${category}SkipOption select`)).toHaveValue('disable');
     await page.locator('#paddingSkipOption select').selectOption('autoSkip');
-    await toggleRuleEngine(page);
     await expect(page.locator('#paddingSkipOption select')).toHaveValue('autoSkip');
     for (const category of categoryList.filter(category => category !== 'padding')) await expect(page.locator(`#${category}SkipOption select`)).toHaveValue('disable');
 });

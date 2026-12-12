@@ -22,19 +22,18 @@ for (const firstOption of [CategorySkipOption.AutoSkip, CategorySkipOption.Manua
             contentState.sponsorTimes = [first, second];
             const notices: string[][] = [];
             app.bus.on(CONTENT_EVENTS.SKIP_NOTICE_REQUESTED, payload => notices.push(payload.skippingSegments.map(segment => segment.UUID)));
-            const { startSkipScheduleCheckingForStartSponsors, reskipSponsorTime, resetSchedulerState } = await import('../src/content/skipScheduler');
             try {
-                startSkipScheduleCheckingForStartSponsors();
+                app.commands.execute("skip/observe", undefined);
                 for (let i = 0; i < 30; i++) await Promise.resolve();
                 if (firstOption === CategorySkipOption.ManualSkip) {
                     expect(notices.some(ids => ids.includes(first.UUID))).toBe(true);
-                    reskipSponsorTime(first);
+                    app.commands.execute("skip/reskip", { segment: first });
                     for (let i = 0; i < 30; i++) await Promise.resolve();
                 }
                 expect(notices.some(ids => ids.includes(second.UUID))).toBe(true);
                 expect(video.currentTime).toBe(secondOption === CategorySkipOption.AutoSkip ? 20.566 : 8.133);
             } finally {
-                resetSchedulerState();
+                app.bus.emit(CONTENT_EVENTS.VIDEO_RESET_REQUESTED, undefined, { source: "test" });
                 jest.clearAllTimers();
                 jest.useRealTimers();
             }

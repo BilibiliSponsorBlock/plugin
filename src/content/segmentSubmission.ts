@@ -49,7 +49,7 @@ import { CONTENT_EVENTS } from "./app/events";
 import { seekFrameByKeyPressListener } from "./hotkeyHandler";
 import type { PlayerUIReadySnapshot } from "./playerUi";
 import { getSkipNoticeContentContainer } from "./skipNoticeContentContainer";
-import { isSponsorCounted, unmarkSponsorCounted } from "./skipScheduler";
+import { isSponsorCounted, unmarkSponsorCounted } from "./skipStats";
 import { contentState, syncContentStateStore } from "./state";
 
 const utils = new Utils();

@@ -10,7 +10,6 @@
 - [判断顺序与状态](#一轮判断的顺序)。
 - [播放器执行与恢复](#执行计划与播放器状态)。
 - [卡片与快捷键](#卡片与快捷键)。
-- [灰度开关与经典模式](#灰度开关与经典模式)。
 - [开发与验证](#开发与验证)。
 
 ## 从输入到执行反馈
@@ -143,27 +142,13 @@ runtime 每次评估先取消上一轮调度。播放中按下一个片段边界
 
 规则模式下，runtime 与实际卡片共用同一个完成计时器，通过 notice 参数传递，不放进纯数据 `RuleCard`。隐藏提醒后计时继续；重新显示保留剩余时间，已到期的完成卡片不再发布。模拟器也按本次经过和卡片阶段保留计时，不因展示开关变化重置。
 
-`publish()` 只在卡片投影变化时发送 `SKIP_NOTICE_REQUESTED`。[skipUIManager.ts](../src/content/skipUIManager.ts) 负责选择或更新 notice。[SkipNotice.tsx](../src/render/SkipNotice.tsx) 保留已有 notice 的 React 实例，[SkipNoticeStack.ts](../src/render/SkipNoticeStack.ts) 负责堆叠位置和动画。尚未销毁的同片段卡片可以从预告更新为完成，不需要再次入场。规则模式下各片段的预告独立保留，创建新预告不会关闭其他片段的取消入口。经典模式仍只保留一个预告。
+`publish()` 只在卡片投影变化时发送 `SKIP_NOTICE_REQUESTED`。[skipUIManager.ts](../src/content/skipUIManager.ts) 负责选择或更新 notice。[SkipNotice.tsx](../src/render/SkipNotice.tsx) 保留已有 notice 的 React 实例，[SkipNoticeStack.ts](../src/render/SkipNoticeStack.ts) 负责堆叠位置和动画。尚未销毁的同片段卡片可以从预告更新为完成，不需要再次入场。各片段的预告独立保留，创建新预告不会关闭其他片段的取消入口。
 
 `dontShowNotice` 只控制展示。隐藏时 runtime 仍缓存可操作目标，`toggleSkip()` 选择最近更新且仍有效的目标。完成状态的撤销按 `skipNoticeDuration` 到期，用户拖动会使旧完成目标失效。显示卡片时沿用焦点、悬停及现有 notice 目标选择。
 
 卡片按钮与隐藏提示快捷键共用 `primaryAction()`。模拟器取消静音也复用该判断，通过 `undo` 解除当前静音并保护重叠片段；取消预告和暂停快进仍分别使用 `deny`、`pause-speed`。快捷键入口在 [hotkeyHandler.ts](../src/content/hotkeyHandler.ts)，输入控件和非插件绑定的按键继续交给页面。
 
-## 灰度开关与老版模式
-
-新版引擎默认启用。配置加载时会迁移旧设置，保留已经明确选择的引擎。「实验功能」中的「启用老版片段规则引擎」开关打开时使用 `legacy`，关闭时使用 `rules`。开关同时切换配置界面与执行引擎，两种模式共享其余设置。
-
-`legacy` 由 `skipScheduler` 和 `speedUpManager` 执行。`rules` 由 `SkipRulesRuntime` 执行，旧模块的相关入口通过 `isRuleEngineEnabled()` 退出或转交。内部 `shadow` 模式让旧引擎执行，新引擎只计算和记录计划。打开设置页会把 `shadow` 归为 `legacy`，用户界面不提供 shadow 选项。
-
-[bridge.ts](../src/content/skipRules/bridge.ts) 定义 `RuleRuntime` 接口和模式查询入口。shadow 读取的是旧引擎实际推进的时间线，其日志不能代替新引擎独立执行的测试。
-
-[content.ts](../src/content.ts) 注入 `stopLegacy`、`startLegacy` 和统计回调。切换涉及 rules 模式时，会释放原模式的调度和播放效果，关闭旧卡片，再按当前位置运行所选引擎。已经打开的视频无需刷新。模式切换不迁移两种引擎各自的临时经过状态。
-
-[skipRulesRollout.ts](../src/config/skipRulesRollout.ts) 将 `DEFAULT_ROLLOUT_PERCENT` 设为 100，配置加载时直接启用符合条件的用户，包括尚未生成用户 ID 的新安装。比例随扩展版本发布。低于 100 时，代码仍按用户 ID 固定分桶。
-
-尚未分组或曾被邀请的用户会迁移。旧版因「隐藏新功能提示」记为 `excluded`、且没有关闭过新版引导的用户也会迁移。迁移保留关闭邀请和「不再提示」的历史记录，也保留手动选择的引擎。设置页手动切换引擎时会把分组记为 `existing`。
-
-自动迁移和手动切换均直接应用所选引擎。历史关闭记录仅供配置迁移判断。
+[bridge.ts](../src/content/skipRules/bridge.ts) 定义播放页使用的 `RuleRuntime` 接口。[content.ts](../src/content.ts) 注册规则引擎，并注入 [skipStats.ts](../src/content/skipStats.ts) 的统计回调。跳转和倍速完成共用按 UUID 去重的计数与上报逻辑。
 
 ## 设置页面与持久化
 
@@ -194,14 +179,13 @@ runtime 的播放器精彩点按钮发布缓存只比较目标 ID。只修改 `h
 1. 按[贡献指南](../CONTRIBUTING.md)安装依赖并准备 `config.json`。
 2. 运行 `npm run build:dev`。
 3. 在 Chromium 扩展管理页加载当前工作区的 `dist/`。
-4. 在扩展的**实验功能**页面关闭**启用老版片段规则引擎**，使用新版。
 
-修改代码后，重新构建当前工作区。重新加载扩展，再刷新已经打开的视频页。切换引擎设置本身即时生效，重新构建的扩展代码则需要重新加载。
+修改代码后，重新构建并加载扩展，再刷新已经打开的视频页。
 
 ### 定位一条错误的决定
 
 1. 记录视频 ID、CID、各段 UUID、时间范围、分类和动作。
-2. 记录 `skipEngineMode`、快进设置、暂停状态和操作顺序。
+2. 记录快进设置、暂停状态和操作顺序。
 3. 在视频页开发者工具中选择扩展内容脚本的执行上下文。
 4. 读取规则日志。
 
@@ -263,7 +247,6 @@ test('completion follows successful execution feedback', () => {
 2. 更新 [categoryConfig.ts](../src/config/categoryConfig.ts) 的迁移处理，保留用户明确禁用的记录。
 3. 更新 [CategorySkipOptionsComponent.tsx](../src/components/options/CategorySkipOptionsComponent.tsx) 的读取与保存。
 4. 更新 `RuleSegment`、`Policy` 及 `SkipRulesRuntime.snapshot()` 的配置映射。
-5. 明确经典模式如何读取新值，并添加切回经典模式的测试。
 
 如果新方式需要操作播放器，再完成以下步骤。
 
@@ -323,7 +306,7 @@ npm run build:dev
 npx playwright test e2e/skip-rules.spec.ts e2e/rule-settings.spec.ts
 ```
 
-如果修改卡片、快捷键或经典模式共用入口，运行完整离线浏览器测试。
+如果修改卡片、快捷键或播放入口，运行完整离线浏览器测试。
 
 ```bash
 npx playwright test --grep-invert '@real|@local-server'
@@ -335,12 +318,12 @@ npx playwright test --grep-invert '@real|@local-server'
 - 暂停后多次拖动，再恢复播放。
 - 相邻和重叠片段中撤销、关闭、改速及到达边界。
 - 隐藏提示后跳过、撤销、到期及输入框内按键。
-- 刷新片段范围、切换视频、替换 video 元素及切换引擎。
+- 刷新片段范围、切换视频及替换 video 元素。
 
 如果需要检查真实 Bilibili 播放器，运行相邻片段用例。该用例使用真实页面和固定片段快照，不向线上提交数据。
 
 ```bash
-BSB_E2E_SKIP_ENGINE=rules npx playwright test e2e/notice-adjacent.real.spec.ts
+npx playwright test e2e/notice-adjacent.real.spec.ts
 ```
 
 从 `test-results/` 查看失败截图、录像和 trace。测试清单、代理设置和真实页面的环境限制见[Playwright 页面集成测试](playwright-e2e.md)。

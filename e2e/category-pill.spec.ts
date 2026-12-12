@@ -2,7 +2,6 @@ import { sponsorBlockApiPattern } from "./support/serverConfig";
 import { createHash } from "crypto";
 import { test, expect } from "./fixtures/extension";
 import { routeMockBilibiliVideoPage, defaultMockCid } from "./support/bilibiliPage";
-import { writeSyncStorage } from "./support/extensionStorage";
 import type { BrowserContext, Page } from "@playwright/test";
 
 const plain = "BV1JfLg6qEtf";
@@ -93,88 +92,82 @@ test("full-video label loads its SVG logo and previous-version PNG URLs", async 
     ]);
 });
 
-for (const mode of ["legacy", "rules"] as const) {
-    test(`${mode}: SPA transitions, title rewrites/replacement, back and forward`, async ({ extensionPage: page, extensionContext, extensionServiceWorker }) => {
-        await writeSyncStorage(extensionServiceWorker, { skipEngineMode: mode });
-        await api(extensionContext);
-        await open(page, plain, 1000);
-        await expect(page.locator("#categoryPill")).toHaveCount(0);
+test(`SPA transitions, title rewrites/replacement, back and forward`, async ({ extensionPage: page, extensionContext, extensionServiceWorker }) => {
+    await api(extensionContext);
+    await open(page, plain, 1000);
+    await expect(page.locator("#categoryPill")).toHaveCount(0);
+    await expect(page.locator("#categoryPill")).toHaveCount(1);
+    await installRouter(page);
+    await route(page, sponsor, 700);
+    await expectLabel(page, "sponsor");
+    await expect(page.locator("h1")).toContainText(sponsor);
+    await expectLabel(page, "sponsor");
+    await route(page, selfpromo, 0, true);
+    await expectLabel(page, "selfpromo");
+    await route(page, plain);
+    await expectLabel(page);
+    await page.goBack();
+    await expectLabel(page, "selfpromo");
+    await page.goBack();
+    await expectLabel(page, "sponsor");
+    await page.goForward();
+    await expectLabel(page, "selfpromo");
+    expect(await page.evaluate(() => (window as any).originalVideo === document.querySelector("video"))).toBe(true); // eslint-disable-line @typescript-eslint/no-explicit-any
+    await page.evaluate(() => {
+        const video = document.querySelector("video");
+        video.replaceWith(video.cloneNode(true));
+    });
+    await expect.poll(() => page.locator("video").evaluate((video: HTMLVideoElement) => video.readyState)).toBeGreaterThanOrEqual(1);
+    await expectLabel(page, "selfpromo");
+});
+
+test(`full document navigation and reload clear or restore labels`, async ({ extensionPage: page, extensionContext, extensionServiceWorker }) => {
+    await api(extensionContext);
+    for (const [id, category] of [[sponsor, "sponsor"], [selfpromo, "selfpromo"], [plain, undefined], [sponsor, "sponsor"]]) {
+        await open(page, id);
         await expect(page.locator("#categoryPill")).toHaveCount(1);
-        await installRouter(page);
-        await route(page, sponsor, 700);
-        await expectLabel(page, "sponsor");
-        await expect(page.locator("h1")).toContainText(sponsor);
-        await expectLabel(page, "sponsor");
-        await route(page, selfpromo, 0, true);
-        await expectLabel(page, "selfpromo");
-        await route(page, plain);
-        await expectLabel(page);
-        await page.goBack();
-        await expectLabel(page, "selfpromo");
-        await page.goBack();
-        await expectLabel(page, "sponsor");
-        await page.goForward();
-        await expectLabel(page, "selfpromo");
-        expect(await page.evaluate(() => (window as any).originalVideo === document.querySelector("video"))).toBe(true); // eslint-disable-line @typescript-eslint/no-explicit-any
-        await page.evaluate(() => {
-            const video = document.querySelector("video");
-            video.replaceWith(video.cloneNode(true));
-        });
-        await expect.poll(() => page.locator("video").evaluate((video: HTMLVideoElement) => video.readyState)).toBeGreaterThanOrEqual(1);
-        await expectLabel(page, "selfpromo");
-    });
-
-    test(`${mode}: full document navigation and reload clear or restore labels`, async ({ extensionPage: page, extensionContext, extensionServiceWorker }) => {
-        await writeSyncStorage(extensionServiceWorker, { skipEngineMode: mode });
-        await api(extensionContext);
-        for (const [id, category] of [[sponsor, "sponsor"], [selfpromo, "selfpromo"], [plain, undefined], [sponsor, "sponsor"]]) {
-            await open(page, id);
-            await expect(page.locator("#categoryPill")).toHaveCount(1);
-            await expectLabel(page, category);
-            await page.reload();
-            await expect(page.locator("#categoryPill")).toHaveCount(1);
-            await expectLabel(page, category);
-        }
-    });
-
-    test(`${mode}: multipart SPA navigation clears a label belonging to another CID`, async ({ extensionPage: page, extensionContext, extensionServiceWorker }) => {
-        await writeSyncStorage(extensionServiceWorker, { skipEngineMode: mode });
-        await api(extensionContext);
-        await open(page, sponsor);
-        await expectLabel(page, "sponsor");
-        await installRouter(page);
-        await page.evaluate(() => {
-            const w = window as any; // eslint-disable-line @typescript-eslint/no-explicit-any
-            w.__INITIAL_STATE__.cid = "654321";
-            w.player.getManifest = () => ({ aid: 1, bvid: w.__INITIAL_STATE__.bvid, cid: "654321", p: 2 });
-            history.pushState({}, "", "?p=2");
-        });
-        await expectLabel(page);
-        await page.goBack();
-        await expectLabel(page, "sponsor");
-    });
-
-    test(`${mode}: rapid SPA changes ignore an old delayed full-video response`, async ({ extensionPage: page, extensionContext, extensionServiceWorker }) => {
-        await writeSyncStorage(extensionServiceWorker, { skipEngineMode: mode });
-        await api(extensionContext);
-        const prefix = createHash("sha256").update(sponsor).digest("hex").slice(0, 4);
-        let requested = false;
-        let release: () => void;
-        const gate = new Promise<void>(resolve => { release = resolve; });
-        await extensionContext.route(sponsorBlockApiPattern(`/api/skipSegments/${prefix}**`), async r => {
-            requested = true;
-            await gate;
-            await r.fulfill({ contentType: "application/json", body: JSON.stringify(labels) });
-        });
-        await open(page, plain);
+        await expectLabel(page, category);
+        await page.reload();
         await expect(page.locator("#categoryPill")).toHaveCount(1);
-        await installRouter(page);
-        await route(page, sponsor);
-        await expect.poll(() => requested).toBe(true);
-        await route(page, selfpromo);
-        await expectLabel(page, "selfpromo");
-        release();
-        await page.waitForTimeout(500);
-        await expectLabel(page, "selfpromo");
+        await expectLabel(page, category);
+    }
+});
+
+test(`multipart SPA navigation clears a label belonging to another CID`, async ({ extensionPage: page, extensionContext, extensionServiceWorker }) => {
+    await api(extensionContext);
+    await open(page, sponsor);
+    await expectLabel(page, "sponsor");
+    await installRouter(page);
+    await page.evaluate(() => {
+        const w = window as any; // eslint-disable-line @typescript-eslint/no-explicit-any
+        w.__INITIAL_STATE__.cid = "654321";
+        w.player.getManifest = () => ({ aid: 1, bvid: w.__INITIAL_STATE__.bvid, cid: "654321", p: 2 });
+        history.pushState({}, "", "?p=2");
     });
-}
+    await expectLabel(page);
+    await page.goBack();
+    await expectLabel(page, "sponsor");
+});
+
+test(`rapid SPA changes ignore an old delayed full-video response`, async ({ extensionPage: page, extensionContext, extensionServiceWorker }) => {
+    await api(extensionContext);
+    const prefix = createHash("sha256").update(sponsor).digest("hex").slice(0, 4);
+    let requested = false;
+    let release: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    await extensionContext.route(sponsorBlockApiPattern(`/api/skipSegments/${prefix}**`), async r => {
+        requested = true;
+        await gate;
+        await r.fulfill({ contentType: "application/json", body: JSON.stringify(labels) });
+    });
+    await open(page, plain);
+    await expect(page.locator("#categoryPill")).toHaveCount(1);
+    await installRouter(page);
+    await route(page, sponsor);
+    await expect.poll(() => requested).toBe(true);
+    await route(page, selfpromo);
+    await expectLabel(page, "selfpromo");
+    release();
+    await page.waitForTimeout(500);
+    await expectLabel(page, "selfpromo");
+});

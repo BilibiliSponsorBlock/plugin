@@ -18,7 +18,6 @@ jest.mock("../src/utils/categoryUtils", () => ({ getSkippingText: () => "Skip" }
 jest.mock("../src/utils/logger", () => ({ logUiLifecycle: jest.fn() }));
 jest.mock("../src/utils/video", () => ({ getVideo: () => null }));
 jest.mock("../src/render/SkipNotice", () => ({ __esModule: true, default: class {} }));
-jest.mock("../src/content/skipRules/bridge", () => ({ isRuleEngineEnabled: () => false }));
 jest.mock("../src/content/skipNoticeContentContainer", () => ({ getSkipNoticeContentContainer: jest.fn() }));
 
 beforeEach(() => {

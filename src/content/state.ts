@@ -10,16 +10,6 @@ import {
 import { getContentApp } from "./app";
 import { ContentAppState } from "./app/types";
 
-export const skipBuffer = 0.003;
-export const endTimeSkipBuffer = 0.5;
-export const manualSkipPercentCount = 0.5;
-// 已执行区间去重的容差（skipScheduler 与 skipUIManager 共用）：
-// 起点前 0.1s、终点后 0.5s 内视为同一合并体，抑制重复 notice
-export const executedRangeStartTolerance = 0.1;
-export const executedRangeEndTolerance = 0.5;
-// executedSkipRanges 的最大保留条数（防止长视频重入场景无限增长）
-export const maxExecutedSkipRanges = 20;
-
 let sponsorDataFound = false;
 let sponsorTimes: SponsorTime[] = [];
 let rawSegments: SponsorTime[] | undefined;
@@ -33,7 +23,6 @@ let portVideo: PortVideo = null;
 let videoInfo: VideoInfo = null;
 let lockedCategories: Category[] = [];
 
-let switchingVideos = null;
 let channelWhitelisted = false;
 
 let sponsorTimesSubmitting: SponsorTime[] = [];
@@ -56,7 +45,6 @@ function buildContentStateSnapshot(): ContentAppState {
         portVideo,
         videoInfo,
         lockedCategories,
-        switchingVideos,
         channelWhitelisted,
         sponsorTimesSubmitting,
         lastResponseStatus: lastResponseStatus ?? 0,
@@ -101,7 +89,6 @@ export const contentState = {
 
     get skipNotices() { return skipNotices; },
 
-    get advanceSkipNotices() { return skipNotices.find(notice => notice.upcoming && !notice.closed) ?? null; },
 
     get activeSkipKeybindElement() { return activeSkipKeybindElement; },
     set activeSkipKeybindElement(v: ToggleSkippable) {
@@ -139,11 +126,6 @@ export const contentState = {
         syncContentStateStore("contentState.lockedCategories");
     },
 
-    get switchingVideos() { return switchingVideos; },
-    set switchingVideos(v) {
-        switchingVideos = v;
-        syncContentStateStore("contentState.switchingVideos");
-    },
 
     get channelWhitelisted() { return channelWhitelisted; },
     set channelWhitelisted(v: boolean) {

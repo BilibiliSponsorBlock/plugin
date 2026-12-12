@@ -1,4 +1,4 @@
-import { getRuleRuntime, isRuleEngineEnabled } from "./skipRules/bridge";
+import { getRuleRuntime } from "./skipRules/bridge";
 import { SponsorHideType } from "../types";
 import Config from "../config";
 import { StorageChangesObject } from "../config/config";
@@ -48,9 +48,9 @@ export function handleContentMessage(
             sendResponse({
                 found: contentState.sponsorDataFound,
                 status: contentState.lastResponseStatus,
-                sponsorTimes: isRuleEngineEnabled() ? contentState.sponsorTimes.map(segment =>
+                sponsorTimes: contentState.sponsorTimes.map(segment =>
                     getRuleRuntime().isExcluded(segment.UUID) ? { ...segment, hidden: SponsorHideType.Hidden } : segment
-                ) : contentState.sponsorTimes,
+                ),
                 portVideo: contentState.portVideo,
                 time: getVideo()?.currentTime ?? 0,
             });
@@ -153,7 +153,6 @@ export function handleContentMessage(
         case "unskip":
             void app.commands.execute("skip/unskip", {
                 segment: contentState.sponsorTimes.find((segment) => segment.UUID === request.UUID),
-                unskipTime: null,
                 forceSeek: true,
             });
             break;
@@ -173,7 +172,7 @@ export function handleContentMessage(
             {
                 const segment = utils.getSponsorTimeFromUUID(contentState.sponsorTimes, request.UUID);
                 if (!segment) return;
-                if (isRuleEngineEnabled() && segment.hidden === undefined &&
+                if (segment.hidden === undefined &&
                     (request.type === SponsorHideType.Hidden || request.type === SponsorHideType.Visible)) {
                     getRuleRuntime().action({ kind: request.type === SponsorHideType.Hidden ? "dismiss" : "allow", id: segment.UUID });
                     sendResponse({});

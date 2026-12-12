@@ -17,7 +17,7 @@ test('collapse and transparency are independent for all playback states', () => 
             const mode = noticeAppearanceMode({ collapse, fade });
             modes.add(mode);
             expect(getNoticeAppearance(mode)).toEqual({ collapse, fade });
-            for (const state of [SegmentPlaybackState.Pending, SegmentPlaybackState.Skipped, SegmentPlaybackState.Undone]) {
+            for (const state of [SegmentPlaybackState.Pending, SegmentPlaybackState.Skipped]) {
                 expect(noticePresentation(mode, true, state)).toEqual({ small: collapse === 'all', faded: fade === 'all' });
                 const handled = state === SegmentPlaybackState.Skipped;
                 expect(noticePresentation(mode, false, state)).toEqual({

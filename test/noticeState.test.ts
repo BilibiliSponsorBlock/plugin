@@ -1,4 +1,3 @@
-import { UpcomingSkipDecision } from "../src/notices/UpcomingSkipDecision";
 import { NoticeClock, secondsUntilSegment } from "../src/notices/NoticeClock";
 import { initialPlayback, noticePresentation, SegmentPlaybackState } from "../src/notices/SkipNoticeModel";
 import { fittedStackWidth, occupiedViewport, stackOffsets, stackWidthBounds } from "../src/notices/StackLayout";
@@ -40,13 +39,11 @@ test("preview uses only media position and rate, including backwards seeks", () 
 });
 
 test("mute keeps seek and mute actions separate; presentation derives from current playback", () => {
-    expect(initialPlayback(true, false, ActionType.Mute)).toEqual([SegmentPlaybackState.Skipped, SegmentPlaybackState.Pending]);
-    expect(initialPlayback(false, false, ActionType.Skip)[0]).toBe(SegmentPlaybackState.Pending);
-    expect(initialPlayback(true, true, ActionType.Skip)[0]).toBe(SegmentPlaybackState.Undone);
+    expect(initialPlayback(true, ActionType.Mute)).toEqual([SegmentPlaybackState.Skipped, SegmentPlaybackState.Pending]);
+    expect(initialPlayback(false, ActionType.Skip)[0]).toBe(SegmentPlaybackState.Pending);
     const mode = NoticeVisibilityMode.FadedForAutoSkip;
     expect(noticePresentation(mode, true, SegmentPlaybackState.Skipped).faded).toBe(false);
     expect(noticePresentation(mode, false, SegmentPlaybackState.Skipped).faded).toBe(true);
-    expect(noticePresentation(mode, false, SegmentPlaybackState.Undone).faded).toBe(false);
 });
 
 test("collapsing an upper detail does not move lower headers and removing a card fills downward", () => {
@@ -77,19 +74,6 @@ test("fractional card bounds settle to the same viewport without clipping detail
     // A fractional player height must not add empty space around a settled header.
     const fractional = occupiedViewport(461.5, [{ top: 361.5, bottom: 401.5 }]);
     expect(461.5 - fractional.top - fractional.bottom).toBe(40);
-});
-
-test("cancelled preview survives rescheduling, only applies to its segment and is consumed once", () => {
-    const decisions = new UpcomingSkipDecision();
-    decisions.set("video:part1", ["first"], false);
-    expect(decisions.consume("video:part1", ["other"])).toBe(false);
-    expect(decisions.consume("video:part1", ["first", "merged"])).toBe(true);
-    expect(decisions.consume("video:part1", ["first"])).toBe(false);
-    decisions.set("video:part1", ["first"], false);
-    decisions.set("video:part1", ["first"], true);
-    expect(decisions.consume("video:part1", ["first"])).toBe(false);
-    decisions.set("video:part1", ["first"], false);
-    expect(decisions.consume("video:part2", ["first"])).toBe(false);
 });
 
 test("skip notice stack width follows its widest header within bounds (#16)", () => {

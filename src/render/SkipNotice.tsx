@@ -17,9 +17,7 @@ export interface SkipNoticeUpdate {
     segments: SponsorTime[];
     autoSkip: boolean;
     upcoming: boolean;
-    unskipTime?: number;
-    startReskip?: boolean;
-    ruleCard?: RuleCard;
+    ruleCard: RuleCard;
     noticeClock?: NoticeClock;
 }
 
@@ -98,7 +96,7 @@ export default class SkipNotice {
     get segments(): SponsorTime[] { return this.props.segments; }
     get actionable(): boolean {
         return !this.closed && this.skipNoticeRef.current?.state.showSkipButton?.[0] !== false &&
-            (this.segments.length > 1 || this.segments[0].actionType !== ActionType.Poi || this.props.unskipTime != null);
+            (this.segments.length > 1 || this.segments[0].actionType !== ActionType.Poi);
     }
 
     get focused(): boolean { return this.noticeElement.contains(this.noticeElement.ownerDocument.activeElement); }
@@ -110,7 +108,7 @@ export default class SkipNotice {
         return {
             segments: [...update.segments].sort((a, b) => a.segment[0] - b.segment[0]),
             autoSkip: update.autoSkip, advanceSkipNotice: update.upcoming,
-            unskipTime: update.unskipTime, startReskip: update.startReskip, ruleCard: update.ruleCard, noticeClock: update.noticeClock,
+            ruleCard: update.ruleCard, noticeClock: update.noticeClock,
         };
     }
 
@@ -148,7 +146,4 @@ export default class SkipNotice {
         if (!this.closed) this.skipNoticeRef.current?.prepAction(SkipNoticeAction.Unskip0);
     }
 
-    unmutedListener(time: number): void {
-        if (!this.upcoming && !this.closed) this.skipNoticeRef.current?.unmutedListener(time);
-    }
 }

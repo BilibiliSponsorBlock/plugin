@@ -24,6 +24,7 @@ for (const actionType of ['skip', 'mute'] as const) {
         await page.goto(`https://www.bilibili.com/video/${defaultMockBvid}/`);
         await waitForBilibiliContentScript(page, sendContentMessage);
         const preview = page.locator('.sponsorSkipUpcomingNotice');
+        if (actionType === 'mute') await page.locator('video').evaluate((v: HTMLVideoElement) => { v.muted = false; });
         await expect(preview).toHaveCount(1);
         const original = await preview.elementHandle();
         const results = page.locator('.sponsorSkipStackCard:not(.sponsorSkipUpcomingNotice)');
@@ -37,11 +38,12 @@ for (const actionType of ['skip', 'mute'] as const) {
             await expect.poll(() => getMockVideoTime(page)).toBeGreaterThanOrEqual(20);
             await primary.click();
             await expect(result.locator('[id^="sponsorTimesSubmissionOptionsContainer"] button')).toHaveCount(0);
-            await expect.poll(() => getMockVideoTime(page)).toBeCloseTo(5.001, 3);
+            await expect.poll(() => getMockVideoTime(page)).toBeCloseTo(5, 3);
         } else {
             await expect.poll(() => page.locator('video').evaluate((v: HTMLVideoElement) => v.muted)).toBe(true);
             await primary.click();
             await expect.poll(() => page.locator('video').evaluate((v: HTMLVideoElement) => v.muted)).toBe(false);
+            await page.locator('video').evaluate((v: HTMLVideoElement) => v.play());
             await primary.click();
             await expect.poll(() => page.locator('video').evaluate((v: HTMLVideoElement) => v.muted)).toBe(true);
             await result.locator('[id^="sponsorSkipUnskipButton"]').nth(1).click();
@@ -49,10 +51,7 @@ for (const actionType of ['skip', 'mute'] as const) {
         }
         await result.locator('.sponsorSkipNoticeCloseButton').click();
         await expect(result).toHaveCount(0);
-        if (actionType === 'skip') {
-            await results.locator('.sponsorSkipNoticeCloseButton').click();
-            await expect(results).toHaveCount(0);
-        }
+        await expect(results).toHaveCount(0);
         await expect(page.locator('.sponsorSkipNoticeRoot')).toHaveCount(0);
         // A fully removed list must support a new playback session in the same player.
         await setMockVideoTime(page, 0, true);

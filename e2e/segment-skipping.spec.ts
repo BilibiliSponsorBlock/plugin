@@ -66,7 +66,7 @@ test("automatically skips a configured sponsor segment and supports undo/redo", 
 
     const undoButton = notice.locator("[id^='sponsorSkipUnskipButton']").first();
     await undoButton.click();
-    await expect.poll(() => getMockVideoTime(extensionPage)).toBeCloseTo(5.001, 3);
+    await expect.poll(() => getMockVideoTime(extensionPage)).toBeCloseTo(5, 3);
 
     await undoButton.click();
     await expect.poll(() => getMockVideoTime(extensionPage)).toBe(20);
@@ -228,7 +228,7 @@ for (const category of ["sponsor", "selfpromo"] as const) {
         await resizePlayer(320, 180);
         await expect(notice).toHaveClass(/sponsorSkipNoticeCompact/);
         await notice.locator("[id^='sponsorSkipUnskipButton']").first().click();
-        await expect.poll(() => getMockVideoTime(extensionPage)).toBeCloseTo(category === "sponsor" ? 5.001 : 20, 3);
+        await expect.poll(() => getMockVideoTime(extensionPage)).toBeCloseTo(category === "sponsor" ? 5 : 20, 3);
         await notice.locator(".sponsorSkipNoticeCloseButton").click();
         await expect(notice).toHaveCount(0);
     });

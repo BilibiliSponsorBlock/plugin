@@ -4,7 +4,6 @@ import { getVideo, getVideoID } from "../utils/video";
 import { getContentApp } from "./app";
 import { CONTENT_EVENTS } from "./app/events";
 import { danmakuForSkip } from "./danmakuSkip";
-import { contentState } from "./state";
 
 let playbackRateCheckInterval: NodeJS.Timeout | null = null;
 let lastPlaybackSpeed = 1;
@@ -76,8 +75,6 @@ export function setupVideoListeners(video: HTMLVideoElement): void {
     if (!Config.config.disableSkipping) {
         danmakuForSkip();
 
-        contentState.switchingVideos = false;
-
         const rateChangeListener = () => {
             app.bus.emit(CONTENT_EVENTS.PLAYER_RATE_CHANGED, { video, playbackRate: video.playbackRate }, { source: "videoListeners.rateChange" });
         };
@@ -135,7 +132,7 @@ export function setupVideoListeners(video: HTMLVideoElement): void {
         };
         listen("waiting", waitingListener);
 
-        void app.commands.execute("skip/startSchedule", {});
+        void app.commands.execute("skip/observe", undefined);
 
     }
 }

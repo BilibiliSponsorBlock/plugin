@@ -105,7 +105,7 @@ describe("video listeners", () => {
             });
         }
 
-        const unregisterInitialSchedule = app.commands.register("skip/startSchedule", () => undefined);
+        const unregisterInitialSchedule = app.commands.register("skip/observe", () => undefined);
         setupVideoListeners(video);
         unregisterInitialSchedule();
 

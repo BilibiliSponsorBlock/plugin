@@ -93,8 +93,6 @@ async function init() {
         window.history.replaceState(null, "", url.toString());
     }
     // The public rollout switch has exactly two states. Shadow remains an internal diagnostic mode.
-    if (Config.config.skipEngineMode === "shadow") Config.config.skipEngineMode = "legacy";
-    updateBehaviorMode();
     // selected tab
     if (location.hash != "") {
         const substr = location.hash.slice(1);
@@ -139,18 +137,15 @@ async function init() {
     for (let i = 0; i < optionsElements.length; i++) {
         const dependentOnName = optionsElements[i].getAttribute("data-dependent-on");
         const dependentOn = optionsContainer.querySelector(`[data-sync='${dependentOnName}']`);
-        let isDependentOnReversed = false;
-        if (dependentOn)
-            isDependentOnReversed =
-                dependentOn.getAttribute("data-toggle-type") === "reverse" ||
-                optionsElements[i].getAttribute("data-dependent-on-inverted") === "true";
+        const isDependentOnReversed = dependentOn?.getAttribute("data-toggle-type") === "reverse" ||
+            optionsElements[i].getAttribute("data-dependent-on-inverted") === "true";
 
         if (
             (await shouldHideOption(optionsElements[i])) ||
-            (dependentOn && (isDependentOnReversed ? Config.config[dependentOnName] : !Config.config[dependentOnName]))
+            (dependentOnName && (isDependentOnReversed ? Config.config[dependentOnName] : !Config.config[dependentOnName]))
         ) {
             optionsElements[i].classList.add("hidden", "hiding");
-            if (!dependentOn) continue;
+            if (!dependentOnName) continue;
         }
 
         const option = optionsElements[i].getAttribute("data-sync");
@@ -183,17 +178,6 @@ async function init() {
 
                     // See if anything extra must be run
                     switch (option) {
-                        case "disableAutoSkip":
-                            if (!checkbox.checked) {
-                                // Enable the notice
-                                Config.config["dontShowNotice"] = false;
-
-                                const showNoticeSwitch = <HTMLInputElement>(
-                                    document.querySelector("[data-sync='dontShowNotice'] > div > label > input")
-                                );
-                                showNoticeSwitch.checked = true;
-                            }
-                            break;
                         case "darkMode":
                             if (checkbox.checked) {
                                 document.documentElement.setAttribute("data-theme", "dark");
@@ -450,12 +434,6 @@ async function init() {
     window.addEventListener("scroll", () => createStickyHeader());
 
     optionsContainer.classList.add("animated");
-    const legacyEngineToggle = document.querySelector<HTMLInputElement>("#legacy-engine-enabled");
-    legacyEngineToggle.addEventListener("change", () => {
-        Config.config.skipRulesRollout = "existing";
-        Config.config.skipEngineMode = legacyEngineToggle.checked ? "legacy" : "rules";
-        updateBehaviorMode();
-    });
 }
 
 function setPurifyPreset(keys: readonly PurifyConfigKey[], value: boolean): void {
@@ -473,16 +451,6 @@ function setupPurifyQuickActions(): void {
     document.getElementById("purifyDisableAll")?.addEventListener("click", () => {
         setPurifyPreset(PURIFY_CONFIG_KEYS, false);
     });
-}
-
-/** The saved engine choice is also the only source of truth for the behavior page. */
-function updateBehaviorMode(): void {
-    const enabled = Config.config.skipEngineMode === "rules";
-    document.querySelector<HTMLInputElement>("#legacy-engine-enabled").checked = !enabled;
-    document.getElementById("classic-behavior").classList.toggle("hidden", enabled);
-    document.getElementById("legacy-notice-settings").classList.toggle("hidden", enabled);
-    document.getElementById("skip-rules").classList.toggle("hidden", !enabled);
-    document.getElementById("behavior").classList.toggle("rules-enabled", enabled);
 }
 
 function createStickyHeader() {
@@ -565,10 +533,6 @@ function optionsConfigUpdateListener(changes: StorageChangesObject) {
 
     // Settings edited on the rules page must also update dependent native controls.
     for (const key of Object.keys(changes)) void updateDependentOptions(optionsContainer, key);
-
-    if (changes.skipEngineMode) {
-        updateBehaviorMode();
-    }
 
     if ("darkMode" in changes) {
         document.documentElement.setAttribute("data-theme", Config.config.darkMode ? "dark" : "light");

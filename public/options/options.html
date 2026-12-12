@@ -52,7 +52,7 @@
 
 		<div id="options">
 			<div id="behavior" class="option-group hidden">
-                <div id="classic-behavior">
+                <div id="behavior-controls" class="hidden">
                 <div id="category-home"><div id="category-type" data-type="react-CategoryChooserComponent"></div></div>
 
 				<div data-type="toggle" data-sync="dynamicAndCommentSponsorBlocker">
@@ -291,19 +291,6 @@
 					<div class="small-description">__MSG_whatManualSkipOnFullVideo__</div>
 				</div>
 
-				<div data-type="toggle" data-sync="skipOnSeekToSegment">
-					<div class="switch-container">
-						<label class="switch">
-							<input id="skipOnSeekToSegment" type="checkbox" />
-							<span class="slider round"></span>
-						</label>
-						<label class="switch-label" for="skipOnSeekToSegment"> __MSG_enableSkipOnSeekToSegment__
-						</label>
-					</div>
-
-					<div class="small-description">__MSG_whatSkipOnSeekToSegment__</div>
-				</div>
-
 				<div data-type="toggle" data-sync="forceChannelCheck">
 					<div class="switch-container">
 						<label class="switch">
@@ -314,33 +301,6 @@
 					</div>
 
 					<div class="small-description">__MSG_whatForceChannelCheck__</div>
-				</div>
-
-				<div data-type="toggle" data-sync="enableSpeedUp">
-					<div class="switch-container">
-						<label class="switch">
-							<input id="enableSpeedUp" type="checkbox" />
-							<span class="slider round"></span>
-						</label>
-						<label class="switch-label" for="enableSpeedUp"> __MSG_enableSpeedUp__ </label>
-					</div>
-
-					<div class="small-description">__MSG_whatEnableSpeedUp__</div>
-
-					<div data-type="selector" data-sync="speedUpPlaybackRate" data-dependent-on="enableSpeedUp">
-						<br />
-						<label class="optionLabel" for="speedUpPlaybackRate">__MSG_speedUpPlaybackRate__:</label>
-						<select id="speedUpPlaybackRate" class="selector-element optionsSelector">
-							<option value="2">2x</option>
-							<option value="3">3x</option>
-							<option value="4">4x</option>
-							<option value="6">6x</option>
-							<option value="8">8x</option>
-							<option value="16">16x</option>
-						</select>
-
-						<div class="small-description">__MSG_speedUpPlaybackRateDescription__</div>
-					</div>
 				</div>
 
 				<div data-type="toggle" data-sync="showCategoryWithoutPermission">
@@ -357,7 +317,7 @@
 					<div class="small-description">__MSG_whatShowCategoryWithoutPermission__</div>
 				</div>
                 </div>
-                <div id="skip-rules" class="hidden">
+                <div id="skip-rules">
                     <div id="skip-rules-root"></div>
                 </div>
 			</div>
@@ -382,51 +342,8 @@
 					</div>
 				</div>
 
-				<div id="legacy-notice-settings" class="section">
-					<h3>__MSG_optionSectionSkipNotice__</h3>
-
-					<div data-type="number-change" data-sync="skipNoticeDuration">
-						<label class="number-container">
-							<span class="optionLabel">__MSG_skipNoticeDuration__</span>
-							<input type="number" step="1" min="1" />
-						</label>
-
-						<div class="small-description">__MSG_skipNoticeDurationDescription__</div>
-					</div>
-
-					<div data-type="toggle" data-toggle-type="switch" data-sync="advanceSkipNotice">
-						<div class="switch-container">
-							<label class="switch">
-								<input id="advanceSkipNotice" type="checkbox" checked />
-								<span class="slider round"></span>
-							</label>
-							<label class="switch-label" for="advanceSkipNotice"> __MSG_advanceSkipNotice__ </label>
-						</div>
-
-						<div data-type="number-change" data-sync="skipNoticeDurationBefore"
-							data-dependent-on="advanceSkipNotice">
-							<br />
-
-							<label class="number-container">
-								<span class="optionLabel">__MSG_skipNoticeDurationBefore__</span>
-								<input type="number" step="1" min="1" />
-							</label>
-							<span> + 1 </span>
-
-							<div class="small-description">__MSG_skipNoticeDurationBeforeDescription__</div>
-						</div>
-					</div>
-
-					<div data-type="toggle" data-toggle-type="reverse" data-sync="dontShowNotice">
-						<div class="switch-container">
-							<label class="switch">
-								<input id="dontShowNotice" type="checkbox" checked />
-								<span class="slider round"></span>
-							</label>
-							<label class="switch-label" for="dontShowNotice"> __MSG_showSkipNotice__ </label>
-						</div>
-
-                        <div data-type="notice-appearance" data-sync="noticeVisibilityMode" data-dependent-on="dontShowNotice">
+                <div id="notice-controls" class="section hidden">
+                        <div data-type="notice-appearance" data-sync="noticeVisibilityMode" data-dependent-on="dontShowNotice" data-dependent-on-inverted="true">
                             <label class="notice-appearance-option" for="noticeCollapse">
                                 <span class="optionLabel">__MSG_noticeCollapseLabel__</span>
                                 <select id="noticeCollapse" data-notice-appearance="collapse" class="optionsSelector">
@@ -444,7 +361,6 @@
                                 </select>
                             </label>
                         </div>
-					</div>
 
 					<div data-type="toggle" data-sync="showCategoryGuidelines">
 						<div class="switch-container">
@@ -1135,14 +1051,6 @@
 			<div id="experiment" class="option-group hidden">
 				<div class="section">
 					<h3>__MSG_optionsTabExperiment__</h3>
-					<div id="rule-engine-entry">
-                    <div class="switch-container">
-                        <label class="switch"><input id="legacy-engine-enabled" type="checkbox" /><span class="slider round"></span></label>
-                        <label class="switch-label" for="legacy-engine-enabled">__MSG_rules_enableLegacy__</label>
-                    </div>
-                    <div class="small-description">__MSG_rules_enableLegacyDescription__</div>
-                </div>
-
 				<div data-type="toggle" data-toggle-type="reverse" data-sync="showNewFeaturePopups">
 					<div class="switch-container">
 						<label class="switch">

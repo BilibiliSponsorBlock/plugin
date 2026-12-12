@@ -1,7 +1,6 @@
 import { sponsorBlockApiPattern } from "./support/serverConfig";
-import { toggleRuleEngine } from './support/ruleEngine';
 import { test, expect } from './fixtures/extension';
-import { writeSyncStorage, readSyncStorage } from './support/extensionStorage';
+import { writeSyncStorage } from './support/extensionStorage';
 import { defaultMockBvid, defaultMockCid, routeMockBilibiliVideoPage, setMockVideoTime, getMockVideoTime, pauseMockVideo } from './support/bilibiliPage';
 import { routeMockSponsorSegments } from './support/sponsorBlockApi';
 import { waitForBilibiliContentScript } from './support/submissionNotice';
@@ -14,7 +13,7 @@ const play = page => page.locator('video').evaluate((v: HTMLVideoElement) => v.p
 
 async function setup({ extensionContext, extensionPage: page, extensionServiceWorker, sendContentMessage }, config = {}, ranges = [[10, 20], [20, 40]], actions: string[] = [], fixture: { categories?: string[]; expectedCount?: number } = {}) {
     await writeSyncStorage(extensionServiceWorker, {
-        skipEngineMode: 'rules', enableSpeedUp: false, skipOnSeekToSegment: true, advanceSkipNotice: false,
+        enableSpeedUp: false, skipOnSeekToSegment: true, advanceSkipNotice: false,
         skipNoticeDuration: 8, noticeVisibilityMode: 2, dontShowNotice: false, trackViewCount: false,
         categorySelections: [{ name: 'sponsor', option: 2 }], ...config,
     });
@@ -126,18 +125,6 @@ test('rules manual button skips immediately even when speedup is selected', asyn
     expect(await page.locator('video').evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
 });
 
-test('shadow leaves dismissal semantics and playback with the legacy engine', async ({ extensionContext, extensionPage, extensionServiceWorker, sendContentMessage }) => {
-    const fixtures = { extensionContext, extensionPage, extensionServiceWorker, sendContentMessage };
-    await setup(fixtures, { skipEngineMode: 'shadow', enableSpeedUp: true, speedUpPlaybackRate: 4 }, [[10, 50]]);
-    const page = fixtures.extensionPage;
-    await setMockVideoTime(page, 12, true); await play(page);
-    await expect.poll(() => rate(page)).toBe(4);
-    await page.locator(first).locator('.sponsorSkipNoticeCloseButton').click();
-    await page.waitForTimeout(300);
-    expect(await rate(page)).toBe(4);
-    await pauseMockVideo(page);
-});
-
 test('rules restore nested mute after pause and segment exit', async ({ extensionContext, extensionPage, extensionServiceWorker, sendContentMessage }) => {
     const fixtures = { extensionContext, extensionPage, extensionServiceWorker, sendContentMessage };
     await setup(fixtures, { enableSpeedUp: true, speedUpPlaybackRate: 4, muteSegments: true }, [[10, 60], [15, 25]], ['skip', 'mute']);
@@ -227,23 +214,6 @@ test.afterEach(async ({ extensionPage, sendContentMessage }) => {
     expect(logs.logs.debug.filter(line => line.includes('[SB Rules] stopped:'))).toEqual([]);
 });
 
-test('reload switches the actual executor between rules and legacy', async ({ extensionContext, extensionPage, extensionServiceWorker, sendContentMessage }) => {
-    const fixtures = { extensionContext, extensionPage, extensionServiceWorker, sendContentMessage };
-    await setup(fixtures, { enableSpeedUp: true, speedUpPlaybackRate: 4 }, [[10, 50]]);
-    const page = extensionPage;
-    for (const mode of ['legacy', 'rules']) {
-        await writeSyncStorage(extensionServiceWorker, { skipEngineMode: mode });
-        await page.reload();
-        await waitForBilibiliContentScript(page, sendContentMessage);
-        await expect.poll(async () => (await sendContentMessage<{ sponsorTimes: unknown[] }>({ message: 'isInfoFound', updating: true })).sponsorTimes?.length).toBe(1);
-        await setMockVideoTime(page, 12, true); await play(page);
-        await expect.poll(() => rate(page)).toBe(4);
-        await page.locator(first).locator('.sponsorSkipNoticeCloseButton').click();
-        await page.waitForTimeout(300);
-        expect(await rate(page)).toBe(mode === 'rules' ? 1 : 4);
-    }
-});
-
 test('rules hiding a segment from the popup excludes only the current visit', async ({ extensionContext, extensionPage, extensionServiceWorker, sendContentMessage }) => {
     const fixtures = { extensionContext, extensionPage, extensionServiceWorker, sendContentMessage };
     await setup(fixtures, { enableSpeedUp: true, speedUpPlaybackRate: 4 }, [[10, 50]]);
@@ -330,54 +300,6 @@ test('rules resume speed preference does not affect buffering and resets after l
     expect(await rate(extensionPage)).toBe(1);
     await setMockVideoTime(extensionPage, 70, true); await setMockVideoTime(extensionPage, 15, true);
     await expect.poll(() => rate(extensionPage)).toBe(4);
-});
-
-test('settings page switches the running engine without reloading the video', async ({ extensionContext, extensionPage: page, extensionId, extensionServiceWorker, sendContentMessage }) => {
-    await setup({ extensionContext, extensionPage: page, extensionServiceWorker, sendContentMessage }, { skipEngineMode: 'legacy', enableSpeedUp: true, speedUpPlaybackRate: 4 }, [[10, 90]]);
-    await setMockVideoTime(page, 12, true); await play(page);
-    await expect.poll(() => rate(page)).toBe(4);
-    const settings = await extensionContext.newPage();
-    await settings.goto(`chrome-extension://${extensionId}/options/options.html#behavior`);
-    await toggleRuleEngine(settings);
-    await expect.poll(() => readSyncStorage(extensionServiceWorker, 'skipEngineMode')).toBe('rules');
-    await expect(page.locator(first)).toHaveCount(1);
-    await page.locator(first).locator('.sponsorSkipNoticeCloseButton').click();
-    // Rule-engine dismissal cancels this visit; the old engine would keep fast-forwarding.
-    await expect.poll(() => rate(page)).toBe(1);
-    await toggleRuleEngine(settings);
-    await expect.poll(() => rate(page)).toBe(4);
-    await expect(page.locator(first)).toHaveCount(1);
-    await page.locator(first).locator('.sponsorSkipNoticeCloseButton').click();
-    await page.waitForTimeout(300);
-    expect(await rate(page)).toBe(4);
-    await pauseMockVideo(page);
-    const pausedAt = await getMockVideoTime(page);
-    await toggleRuleEngine(settings);
-    await expect.poll(() => rate(page)).toBe(1);
-    expect(await getMockVideoTime(page)).toBe(pausedAt);
-    expect(await page.locator('video').evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
-    await play(page);
-    await expect.poll(() => rate(page)).toBe(4);
-    await settings.close();
-});
-
-test('switching engines releases mute ownership and keeps paused video stationary', async ({ extensionContext, extensionPage: page, extensionServiceWorker, sendContentMessage }) => {
-    await setup({ extensionContext, extensionPage: page, extensionServiceWorker, sendContentMessage }, { muteSegments: true }, [[10, 50]], ['mute']);
-    const muted = () => page.locator('video').evaluate((v: HTMLVideoElement) => v.muted);
-    await page.locator('video').evaluate((v: HTMLVideoElement) => { v.muted = false; });
-    await setMockVideoTime(page, 12, true); await play(page);
-    await expect.poll(muted).toBe(true);
-    await pauseMockVideo(page);
-    const pausedAt = await getMockVideoTime(page);
-    await writeSyncStorage(extensionServiceWorker, { skipEngineMode: 'legacy' });
-    await expect.poll(muted).toBe(false);
-    expect(await getMockVideoTime(page)).toBe(pausedAt);
-    await play(page);
-    await expect.poll(muted).toBe(true);
-    await writeSyncStorage(extensionServiceWorker, { skipEngineMode: 'rules' });
-    await page.waitForTimeout(300);
-    await setMockVideoTime(page, 60, true);
-    await expect.poll(muted).toBe(false);
 });
 
 test('duration preference releases fast-forward while paused and reevaluates the same visit', async ({ extensionContext, extensionPage: page, extensionServiceWorker, sendContentMessage }) => {

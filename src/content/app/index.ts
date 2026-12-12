@@ -16,7 +16,6 @@ const initialContentState: ContentAppState = {
     portVideo: null,
     videoInfo: null,
     lockedCategories: [],
-    switchingVideos: null,
     channelWhitelisted: false,
     sponsorTimesSubmitting: [],
     lastResponseStatus: 0,

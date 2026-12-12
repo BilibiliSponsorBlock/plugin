@@ -2014,21 +2014,6 @@
     "rules_title": {
         "message": "Segment Rules Engine"
     },
-    "rules_enableLegacy": {
-        "message": "Enable Legacy Segment Rules Engine"
-    },
-    "rules_enableLegacyDescription": {
-        "message": "When on, uses legacy segment handling logic and settings page; when off, uses the new engine. Existing settings are preserved."
-    },
-    "rules_inactive": {
-        "message": "Rules engine is inactive. Settings below are still saved, and the matrix and simulator preview behavior when enabled."
-    },
-    "rules_shadow": {
-        "message": "Shadow mode active; not controlling video playback."
-    },
-    "rules_active": {
-        "message": "Active"
-    },
     "rules_tab_segments": {
         "message": "Segment Settings"
     },
@@ -2042,7 +2027,7 @@
         "message": "Rules Reference"
     },
     "rules_segmentDescription": {
-        "message": "Configure handling and seekbar colors for each category. These settings are preserved when switching engines."
+        "message": "Configure handling and seekbar colors for each category."
     },
     "rules_previewSwitch": {
         "message": "Show advance notice popup"

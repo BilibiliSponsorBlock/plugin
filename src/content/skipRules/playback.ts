@@ -43,6 +43,9 @@ export function planSegmentPlayback(plan: RulePlan, segment: RuleSegment, input:
         visit.phase = input.previewLead > 0 && segment.start - input.time <= input.previewLead && segment.policy === 'auto'
             ? 'preview' : undefined;
         if (visit.phase === 'preview') plan.trace.push({ id, rule: RULES.preview, result: 'before-start' });
+    } else if (!visit.inside && visit.phase === 'preview') {
+        // Seeking over the entire interval never produces a visit exit.
+        visit.phase = undefined;
     }
 }
 

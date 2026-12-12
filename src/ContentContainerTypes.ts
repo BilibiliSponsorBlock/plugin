@@ -5,9 +5,7 @@ export interface ContentContainer {
     (): {
         vote: (type: number, UUID: SegmentUUID, category?: Category, skipNotice?: SkipNoticeComponent) => void;
         dontShowNoticeAgain: () => void;
-        unskipSponsorTime: (segment: SponsorTime, unskipTime: number, forceSeek?: boolean) => void;
         sponsorTimesSubmitting: SponsorTime[];
-        reskipSponsorTime: (segment: SponsorTime, forceSeek?: boolean) => void;
         resetSponsorSubmissionNotice: (callRef?: boolean) => void;
         updateEditButtonsOnPlayer: () => void;
         addSubmittingSegment: (segment: SponsorTime) => void;

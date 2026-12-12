@@ -9,11 +9,7 @@ export const getSkipNoticeContentContainer: ContentContainer = () => ({
     dontShowNoticeAgain: () => {
         void getContentApp().commands.execute("skip/dontShowNoticeAgain", undefined);
     },
-    unskipSponsorTime: (segment, unskipTime, forceSeek) =>
-        getContentApp().commands.execute("skip/unskip", { segment, unskipTime, forceSeek }),
     sponsorTimesSubmitting: contentState.sponsorTimesSubmitting,
-    reskipSponsorTime: (segment, forceSeek) =>
-        getContentApp().commands.execute("skip/reskip", { segment, forceSeek }),
     resetSponsorSubmissionNotice: (callRef?: boolean) => {
         void getContentApp().commands.execute("segment/resetSubmissionNotice", { callRef });
     },
