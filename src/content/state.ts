@@ -1,3 +1,4 @@
+import type { LocalAiVideoState } from "../ai/types";
 import SkipNotice from "../render/SkipNotice";
 import {
     Category,
@@ -32,6 +33,7 @@ let lastResponseStatus: number;
 let pageLoaded = false;
 let pageType = PageType.Unknown;
 let pageUrl = "";
+let localAiState: LocalAiVideoState = { status: "idle" };
 
 function buildContentStateSnapshot(): ContentAppState {
     return {
@@ -51,6 +53,7 @@ function buildContentStateSnapshot(): ContentAppState {
         pageLoaded,
         pageType,
         pageUrl,
+        localAiState,
     };
 }
 
@@ -161,6 +164,12 @@ export const contentState = {
     set pageUrl(v: string) {
         pageUrl = v;
         syncContentStateStore("contentState.pageUrl");
+    },
+
+    get localAiState() { return localAiState; },
+    set localAiState(v: LocalAiVideoState) {
+        localAiState = v;
+        syncContentStateStore("contentState.localAiState");
     },
 };
 

@@ -1,4 +1,5 @@
 import type { CidReplacementPage } from "./cidReplacement";
+import type { CapturedSubtitleSnapshot } from "../document/subtitleCapture";
 import { AID, BVID, CID } from "../types";
 import { VideoInfoQuery } from "./videoIdUtils";
 
@@ -116,4 +117,30 @@ export function getCidReplacementPageFromWindow(bvid: BVID): Promise<CidReplacem
     return getPropertyFromWindow<CidReplacementPage>({
         sendType: "getCidReplacementPage", responseType: "returnCidReplacementPage",
     }, bvid);
+}
+
+export function getCapturedSubtitlesFromWindow(
+    bvid: string,
+    cid: string,
+    timeoutMs = 400
+): Promise<CapturedSubtitleSnapshot | null> {
+    return getPropertyFromWindow<CapturedSubtitleSnapshot>(
+        {
+            sendType: "getCapturedSubtitles",
+            responseType: "returnCapturedSubtitles",
+        },
+        { bvid, cid },
+        timeoutMs
+    );
+}
+
+export function getWbiImgUrlsFromWindow(): Promise<string | null> {
+    return getPropertyFromWindow<string>(
+        {
+            sendType: "getWbiImgUrls",
+            responseType: "returnWbiImgUrls",
+        },
+        undefined,
+        400
+    );
 }

@@ -3772,5 +3772,437 @@
     },
     "wrappedBannerDismiss": {
         "message": "關閉年度回顧提示"
+    },
+    "localAi_previewBarTooltip": {
+        "message": "AI 推斷 · $1"
+    },
+    "localAi_previewBarTooltipConfidence": {
+        "message": "AI 推斷 · $1 ($2%)"
+    },
+    "localAi_dismissSegment": {
+        "message": "忽略此段"
+    },
+    "localAi_convertToSubmitting": {
+        "message": "轉為待提交"
+    },
+    "localAi_addedToSubmitting": {
+        "message": "已加入待提交列表"
+    },
+    "localAi_statusSkippedHasServer": {
+        "message": "端側 AI：已有社群恰飯片段，已跳過本地推理"
+    },
+    "localAi_statusFetchingSubtitle": {
+        "message": "端側 AI：正在取得字幕…"
+    },
+    "localAi_statusInferring": {
+        "message": "端側 AI：正在本地分析字幕…"
+    },
+    "localAi_statusNoSubtitle": {
+        "message": "端側 AI：目前影片無可用中文字幕"
+    },
+    "localAi_statusLoginRequired": {
+        "message": "端側 AI：未登入 B 站，無法讀取 AI 字幕"
+    },
+    "localAi_statusModelMissing": {
+        "message": "端側 AI：尚未安裝模型（請前往設定頁匯入或下載）"
+    },
+    "localAi_statusIncompatibleVariant": {
+        "message": "端側 AI：目前已裝權重與所選裝置不相容（請安裝 int8 / fp16 或啟用 WebGPU）"
+    },
+    "localAi_statusError": {
+        "message": "端側 AI：偵測失敗"
+    },
+    "localAi_statusErrorWithDetail": {
+        "message": "端側 AI：偵測失敗（$1）"
+    },
+    "localAi_statusDone": {
+        "message": "端側 AI：偵測到 $1 段"
+    },
+    "localAi_statusDoneWithMeta": {
+        "message": "端側 AI：偵測到 $1 段（$2）"
+    },
+    "localAi_cachedTag": {
+        "message": "快取"
+    },
+    "localAi_redetectButton": {
+        "message": "AI 重測"
+    },
+    "localAi_unsupportedTitle": {
+        "message": "端側 AI 字幕恰飯偵測（實驗性）"
+    },
+    "localAi_unsupportedDesc": {
+        "message": "目前瀏覽器建置暫不支援 MV3 Offscreen WebGPU/WASM 推理，請在 Chrome / Edge 113+ 中使用此功能。"
+    },
+    "localAi_title": {
+        "message": "端側 AI 字幕恰飯偵測（mmBERT-base · 實驗性）"
+    },
+    "localAi_description": {
+        "message": "完全在本地瀏覽器執行，分析 B 站官方/AI 字幕自動辨識恰飯廣告區間，不上傳觀看紀錄，不依賴外部社群伺服器。端側推斷結果與社群資料嚴格隔離，可單獨控制跳過方式。"
+    },
+    "localAi_badgeModelReady": {
+        "message": "模型已就緒"
+    },
+    "localAi_badgeModelMissing": {
+        "message": "未安裝模型"
+    },
+    "localAi_badgeWebGpuReady": {
+        "message": "WebGPU 可用"
+    },
+    "localAi_badgeWebGpuReadyWithName": {
+        "message": "WebGPU 可用 ($1)"
+    },
+    "localAi_badgeWebGpuUnavailable": {
+        "message": "WebGPU 不可用"
+    },
+    "localAi_badgeWasmMulti": {
+        "message": "WASM 多執行緒 SIMD ($1 執行緒)"
+    },
+    "localAi_badgeWasmSingle": {
+        "message": "WASM 單執行緒 SIMD"
+    },
+    "localAi_cacheUsage": {
+        "message": "已佔用快取：$1"
+    },
+    "localAi_installedVariantsLabel": {
+        "message": "已安裝權重："
+    },
+    "localAi_deleteVariantTitle": {
+        "message": "刪除 $1"
+    },
+    "localAi_clearCacheBtn": {
+        "message": "清空模型快取"
+    },
+    "localAi_sectionImportTitle": {
+        "message": "1. 本地匯入模型檔案（離線 / 開發除錯推薦）"
+    },
+    "localAi_sectionImportDesc": {
+        "message": "直接選擇匯出的 export/ 資料夾，或多選 config.json、tokenizer.json、tokenizer_config.json 與 model_*.onnx / .onnx_data。串流寫入瀏覽器 Cache Storage，不佔用高記憶體。"
+    },
+    "localAi_importFolderBtn": {
+        "message": "選擇模型資料夾匯入"
+    },
+    "localAi_importFilesBtn": {
+        "message": "多選模型檔案匯入"
+    },
+    "localAi_importSuccess": {
+        "message": "已匯入 $1 個檔案（$2），可用權重：$3"
+    },
+    "localAi_importCancelled": {
+        "message": "已取消本地匯入"
+    },
+    "localAi_sectionDownloadTitle": {
+        "message": "2. 線上 / 本地 HTTP 服務下載"
+    },
+    "localAi_sectionDownloadDevHint": {
+        "message": "開發測試可先在匯出目錄執行 python3 -m http.server 8780 -d export，選擇「自訂 HTTP 位址」並填 http://127.0.0.1:8780。"
+    },
+    "localAi_gpuHintApple": {
+        "message": "偵測到 Apple GPU：推薦 fp16（WebGPU 速度比 q4f16 快約 8 倍，且同時支援 WASM 回退）。"
+    },
+    "localAi_gpuHintDiscrete": {
+        "message": "獨顯 WebGPU 推薦 q4f16（232 MB 省流量）；需要相容 CPU/WASM 可選 int8 / fp16。"
+    },
+    "localAi_gpuHintNoWebGpu": {
+        "message": "目前無 WebGPU，請使用 int8 / fp16 / fp32（q4f16 僅支援 WebGPU）。"
+    },
+    "localAi_downloadHostLabel": {
+        "message": "下載來源："
+    },
+    "localAi_hostAuto": {
+        "message": "自動（ModelScope / HF-Mirror / HF）"
+    },
+    "localAi_hostModelScope": {
+        "message": "ModelScope（魔搭）"
+    },
+    "localAi_hostHfMirror": {
+        "message": "HF-Mirror"
+    },
+    "localAi_hostHuggingFace": {
+        "message": "Hugging Face"
+    },
+    "localAi_hostCustom": {
+        "message": "自訂 HTTP 位址（本地除錯/自建鏡像）"
+    },
+    "localAi_variantLabel": {
+        "message": "權重變體："
+    },
+    "localAi_customUrlLabel": {
+        "message": "自訂 URL："
+    },
+    "localAi_invalidCustomUrl": {
+        "message": "自訂鏡像 URL 格式無效，請輸入 http:// 或 https:// 開頭的位址（如 http://127.0.0.1:8780）"
+    },
+    "localAi_insufficientStorage": {
+        "message": "可用瀏覽器儲存空間不足（剩餘約 $1，需要約 $2）"
+    },
+    "localAi_downloadBtn": {
+        "message": "下載 $1 模型"
+    },
+    "localAi_cancelBtn": {
+        "message": "取消"
+    },
+    "localAi_selfTestBtn": {
+        "message": "一鍵內建樣本自檢"
+    },
+    "localAi_selfTestRunning": {
+        "message": "正在推理自檢…"
+    },
+    "localAi_downloadDone": {
+        "message": "下載完成（$1，寫入 $2 個檔案，$3）"
+    },
+    "localAi_downloadAlreadyCached": {
+        "message": "權重 $1 已在本地快取中，無需重複下載"
+    },
+    "localAi_downloadCancelled": {
+        "message": "已取消下載"
+    },
+    "localAi_deletedVariant": {
+        "message": "已刪除權重變體 $1"
+    },
+    "localAi_clearedAllCache": {
+        "message": "已清空全部本地 AI 模型快取"
+    },
+    "localAi_phaseImporting": {
+        "message": "正在匯入"
+    },
+    "localAi_phaseDownloading": {
+        "message": "正在下載"
+    },
+    "localAi_errorPrefix": {
+        "message": "錯誤：$1"
+    },
+    "localAi_selfTestPassed": {
+        "message": "自檢通過：後端 $1（權重 $2），載入 $3 ms，推理 $4 ms，偵測到 $5 個恰飯區間$6"
+    },
+    "localAi_threadsSuffix": {
+        "message": " · $1 執行緒"
+    },
+    "localAi_sectionBenchTitle": {
+        "message": "3. 裝置效能 Benchmark（橫向對比已安裝權重 × 推理後端）"
+    },
+    "localAi_sectionBenchDesc": {
+        "message": "對本機已安裝的每個權重變體在 WebGPU 與 WASM SIMD 多執行緒下分別實測冷載入、短窗（~200 tok）與標準滿窗（1024 tok）推理耗時，並估算中位 B 站影片（約 3 個窗）總耗時，自動標出最優組合。"
+    },
+    "localAi_sectionBenchMultiHint": {
+        "message": "可在上方同時匯入或下載多個變體（如 q4f16 / fp16 / int8）一起對比。"
+    },
+    "localAi_benchRunAll": {
+        "message": "執行全部可測組合 ($1)"
+    },
+    "localAi_benchRunning": {
+        "message": "Benchmark 執行中…"
+    },
+    "localAi_benchStopBtn": {
+        "message": "停止測速"
+    },
+    "localAi_benchApplyRecommended": {
+        "message": "一鍵套用推薦：$1 × $2"
+    },
+    "localAi_benchStopped": {
+        "message": "Benchmark 已手動停止"
+    },
+    "localAi_benchProgress": {
+        "message": "正在測速 ($1/$2)：$3 × $4…"
+    },
+    "localAi_benchComplete": {
+        "message": "Benchmark 完成，可根據下方實測耗時一鍵套用最適合目前裝置的設定"
+    },
+    "localAi_benchApplied": {
+        "message": "已套用設定：推理裝置=$1，優先權重=$2"
+    },
+    "localAi_benchColVariant": {
+        "message": "權重變體"
+    },
+    "localAi_benchColBackend": {
+        "message": "推理後端"
+    },
+    "localAi_benchColLoad": {
+        "message": "冷載入"
+    },
+    "localAi_benchColShort": {
+        "message": "短窗"
+    },
+    "localAi_benchColFull": {
+        "message": "滿窗 (1024 tok)"
+    },
+    "localAi_benchColMedian": {
+        "message": "中位影片估算 (3 窗)"
+    },
+    "localAi_benchColCheck": {
+        "message": "校驗"
+    },
+    "localAi_benchColActions": {
+        "message": "操作"
+    },
+    "localAi_benchBadgeRecommended": {
+        "message": "推薦"
+    },
+    "localAi_benchBadgeCurrent": {
+        "message": "目前"
+    },
+    "localAi_benchUnavailable": {
+        "message": "不可用：$1"
+    },
+    "localAi_benchSkipNoWebGpu": {
+        "message": "目前裝置不支援 WebGPU"
+    },
+    "localAi_benchSkipQ4f16Wasm": {
+        "message": "q4f16 含 GatherBlockQuantized 算子，WASM 暫不支援"
+    },
+    "localAi_benchSkipUnsupportedDevice": {
+        "message": "$1 不支援 $2"
+    },
+    "localAi_benchNotRun": {
+        "message": "未測"
+    },
+    "localAi_benchRunSingleBtn": {
+        "message": "單測"
+    },
+    "localAi_benchFailed": {
+        "message": "失敗：$1"
+    },
+    "localAi_benchRetryBtn": {
+        "message": "重試"
+    },
+    "localAi_benchSanityPass": {
+        "message": "✓ $1 段 ($2%)"
+    },
+    "localAi_benchSanityMiss": {
+        "message": "✗ 未檢出"
+    },
+    "localAi_benchApplyBtn": {
+        "message": "套用"
+    },
+    "localAi_benchRerunBtn": {
+        "message": "重測"
+    },
+    "localAi_backendWasmThreads": {
+        "message": "WASM SIMD ($1 執行緒)"
+    },
+    "localAi_sectionBehaviorTitle": {
+        "message": "4. 偵測與跳過行為"
+    },
+    "localAi_enableToggleLabel": {
+        "message": "啟用端側 AI 字幕恰飯偵測"
+    },
+    "localAi_triggerModeLabel": {
+        "message": "觸發時機："
+    },
+    "localAi_triggerFallback": {
+        "message": "僅無社群恰飯片段或伺服器不可用時（推薦）"
+    },
+    "localAi_triggerAlways": {
+        "message": "始終並行偵測（與社群共存，重疊區間自動去重）"
+    },
+    "localAi_triggerOfflineOnly": {
+        "message": "純離線模式（僅端側 AI，跳過社群介面）"
+    },
+    "localAi_skipOptionLabel": {
+        "message": "跳過方式："
+    },
+    "localAi_skipManual": {
+        "message": "手動點擊跳過（前幾秒彈窗點一下，推薦）"
+    },
+    "localAi_skipAuto": {
+        "message": "自動跳過（支援復原）"
+    },
+    "localAi_skipOverlay": {
+        "message": "僅在進度條標記，不彈窗"
+    },
+    "localAi_sensitivityLabel": {
+        "message": "判定靈敏度："
+    },
+    "localAi_sensitivityConservative": {
+        "message": "保守（閾值 0.95 · 乾淨影片誤報 <1%）"
+    },
+    "localAi_sensitivityBalanced": {
+        "message": "推薦均衡（閾值 0.90）"
+    },
+    "localAi_sensitivityAggressive": {
+        "message": "積極召回（閾值 0.85）"
+    },
+    "localAi_devicePrefLabel": {
+        "message": "推理裝置："
+    },
+    "localAi_deviceAuto": {
+        "message": "自動（優先 WebGPU，回退 WASM）"
+    },
+    "localAi_deviceWebGpu": {
+        "message": "僅 WebGPU"
+    },
+    "localAi_deviceWasm": {
+        "message": "僅 WASM CPU（SIMD 多執行緒）"
+    },
+    "localAi_preferredVariantLabel": {
+        "message": "優先權重："
+    },
+    "localAi_preferredVariantAuto": {
+        "message": "自動配對最優權重"
+    },
+    "localAi_heading": {
+        "message": "端側 AI 字幕恰飯偵測"
+    },
+    "localAi_tagExperimental": {
+        "message": "mmBERT-base · 實驗性"
+    },
+    "localAi_masterSwitchOn": {
+        "message": "已啟用"
+    },
+    "localAi_masterSwitchOff": {
+        "message": "未啟用"
+    },
+    "localAi_sectionBehaviorCleanTitle": {
+        "message": "偵測與跳過策略"
+    },
+    "localAi_behaviorNeedModelHint": {
+        "message": "安裝下方模型後生效，可提前設定偏好"
+    },
+    "localAi_sectionModelTitle": {
+        "message": "模型與快取管理"
+    },
+    "localAi_noWeightsInstalled": {
+        "message": "尚未安裝本地模型權重"
+    },
+    "localAi_tabDownload": {
+        "message": "線上 / HTTP 下載"
+    },
+    "localAi_tabImport": {
+        "message": "本地檔案匯入"
+    },
+    "localAi_variantOption_q4f16": {
+        "message": "q4f16 · 約 232 MB（僅 WebGPU）"
+    },
+    "localAi_variantOption_fp16": {
+        "message": "fp16 · 約 616 MB（Apple GPU / WASM）"
+    },
+    "localAi_variantOption_int8": {
+        "message": "int8 · 約 350 MB（WASM 友善）"
+    },
+    "localAi_variantOption_fp32": {
+        "message": "fp32 · 約 1.23 GB（完整精度）"
+    },
+    "localAi_sectionAdvancedTitle": {
+        "message": "推理硬體進階選項與效能測速"
+    },
+    "localAi_sectionAdvancedSummary": {
+        "message": "裝置：$1 · 權重：$2"
+    },
+    "localAi_summaryAuto": {
+        "message": "自動"
+    },
+    "localAi_backendWebGpu": {
+        "message": "WebGPU"
+    },
+    "localAi_backendWasm": {
+        "message": "WASM"
+    },
+    "localAi_backendWasmShort": {
+        "message": "WASM ($1 執行緒)"
+    },
+    "localAi_benchSubheading": {
+        "message": "裝置效能橫向測速"
+    },
+    "localAi_benchEmptyHint": {
+        "message": "請先在上方安裝至少一個模型權重變體，即可實測對比目前裝置的 WebGPU 與 WASM 推理耗時。"
     }
 }

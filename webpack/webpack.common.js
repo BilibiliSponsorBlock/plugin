@@ -102,17 +102,103 @@ module.exports = env => {
         }
     }
 
+    const browserName = (env.browser || "chrome").toLowerCase();
+    const isChromiumMv3 = ["chrome", "chromium", "edge"].includes(browserName);
+
+    const nestedOrtDist = path.resolve(
+        __dirname,
+        "../node_modules/@huggingface/transformers/node_modules/onnxruntime-web/dist"
+    );
+    const rootOrtDist = path.resolve(__dirname, "../node_modules/onnxruntime-web/dist");
+    const ortDistDir = isChromiumMv3
+        ? (fs.existsSync(nestedOrtDist) ? nestedOrtDist : rootOrtDist)
+        : null;
+
+    const entry = {
+        contributions: path.join(__dirname, srcDir + "contributions/index.tsx"),
+        wrapped: path.join(__dirname, srcDir + "wrapped/index.tsx"),
+        popup: path.join(__dirname, srcDir + 'popup/popupRender.tsx'),
+        background: path.join(__dirname, srcDir + 'background.ts'),
+        content: path.join(__dirname, srcDir + 'content.ts'),
+        options: path.join(__dirname, srcDir + 'options.ts'),
+        help: path.join(__dirname, srcDir + 'help.ts'),
+        permissions: path.join(__dirname, srcDir + 'permissions.ts'),
+    };
+    if (isChromiumMv3) {
+        entry.offscreen = path.join(__dirname, srcDir + 'ai/offscreen/offscreen.ts');
+        entry.aiInferenceWorker = path.join(__dirname, srcDir + 'ai/offscreen/inference.worker.ts');
+    }
+
+    const copyPatterns = [
+        {
+            from: '.',
+            to: '../',
+            globOptions: {
+                ignore: isChromiumMv3
+                    ? ['manifest.json', '**/.git/**', '**/crowdin.yml']
+                    : ['manifest.json', 'offscreen.html', '**/.git/**', '**/crowdin.yml'],
+            },
+            context: './public',
+            filter: async (filePath) => {
+                if (filePath.match(/(\/|\\)_locales(\/|\\).+/)) {
+                    if (browserName === "edge"
+                        && !edgeLanguages.includes(filePath.match(/(?<=\/_locales\/)[^/]+(?=\/[^/]+$)/)[0])) {
+                        return false;
+                    }
+
+                    const data = await fs.promises.readFile(filePath);
+                    const parsed = JSON.parse(data.toString());
+
+                    return parsed.fullName && parsed.Description;
+                } else {
+                    return true;
+                }
+            },
+            transform(content, filePath) {
+                if (filePath.match(/(\/|\\)_locales(\/|\\).+/)) {
+                    const parsed = JSON.parse(content.toString());
+                    if (browserName === "safari") {
+                        parsed.fullName.message = parsed.fullName.message.match(/^.+(?= [-–])/)?.[0] || parsed.fullName.message;
+                        if (parsed.fullName.message.length > 50) {
+                            parsed.fullName.message = parsed.fullName.message.slice(0, 47) + "...";
+                        }
+
+                        parsed.Description.message = parsed.Description.message.match(/^.+(?=\. )/)?.[0] || parsed.Description.message;
+                        if (parsed.Description.message.length > 80) {
+                            parsed.Description.message = parsed.Description.message.slice(0, 77) + "...";
+                        }
+                    }
+
+                    if (browserName === "edge") {
+                        parsed.Description.message = parsed.Description.message.match(/^.+(?=\. )/)?.[0] || parsed.Description.message;
+                        if (parsed.Description.message.length > 132) {
+                            parsed.Description.message = parsed.Description.message.slice(0, 129) + "...";
+                        }
+                    }
+
+                    return Buffer.from(JSON.stringify(parsed));
+                }
+
+                return content;
+            }
+        }
+    ];
+
+    if (isChromiumMv3 && ortDistDir) {
+        copyPatterns.push(
+            {
+                from: path.join(ortDistDir, 'ort-wasm-simd-threaded.asyncify.mjs'),
+                to: '../ort/ort-wasm-simd-threaded.asyncify.mjs',
+            },
+            {
+                from: path.join(ortDistDir, 'ort-wasm-simd-threaded.asyncify.wasm'),
+                to: '../ort/ort-wasm-simd-threaded.asyncify.wasm',
+            }
+        );
+    }
+
     return {
-        entry: {
-            contributions: path.join(__dirname, srcDir + "contributions/index.tsx"),
-            wrapped: path.join(__dirname, srcDir + "wrapped/index.tsx"),
-            popup: path.join(__dirname, srcDir + 'popup/popupRender.tsx'),
-            background: path.join(__dirname, srcDir + 'background.ts'),
-            content: path.join(__dirname, srcDir + 'content.ts'),
-            options: path.join(__dirname, srcDir + 'options.ts'),
-            help: path.join(__dirname, srcDir + 'help.ts'),
-            permissions: path.join(__dirname, srcDir + 'permissions.ts'),
-        },
+        entry,
         output: {
             path: path.join(__dirname, '../dist/js'),
             environment: {
@@ -136,6 +222,18 @@ module.exports = env => {
                     }
                 },
                 {
+                    test: /@huggingface[\\/]transformers[\\/]dist[\\/]transformers(\.web)?\.js$/,
+                    use: [path.join(__dirname, 'stripCdnLoader.js')],
+                },
+                {
+                    // Prevent Webpack from emitting duplicate 26MB ORT wasm/mjs copies into dist/js/;
+                    // explicit files live in dist/ort/ and are passed via env.backends.onnx.wasm.wasmPaths.
+                    test: /node_modules[\\/].*onnxruntime-web[\\/]/,
+                    parser: {
+                        url: false,
+                    },
+                },
+                {
                     test: /js(\/|\\)document\.js$/,
                     type: 'asset/source'
                 },
@@ -150,64 +248,16 @@ module.exports = env => {
             symlinks: false
         },
         plugins: [
+            new webpack.DefinePlugin({
+                __BSB_LOCAL_AI_SUPPORTED__: JSON.stringify(isChromiumMv3),
+            }),
             // Prehook to start building document script before normal build
             new DocumentScriptCompiler(),
             // fork TS checker
             new ForkTsCheckerWebpackPlugin(),
             // exclude locale files in moment
             new CopyPlugin({
-                patterns: [
-                    {
-                        from: '.',
-                        to: '../',
-                        globOptions: {
-                            ignore: ['manifest.json', '**/.git/**', '**/crowdin.yml'],
-                        },
-                        context: './public',
-                        filter: async (path) => {
-                            if (path.match(/(\/|\\)_locales(\/|\\).+/)) {
-                                if (env.browser.toLowerCase() === "edge"
-                                    && !edgeLanguages.includes(path.match(/(?<=\/_locales\/)[^/]+(?=\/[^/]+$)/)[0])) {
-                                    return false;
-                                }
-
-                                const data = await fs.promises.readFile(path);
-                                const parsed = JSON.parse(data.toString());
-
-                                return parsed.fullName && parsed.Description;
-                            } else {
-                                return true;
-                            }
-                        },
-                        transform(content, path) {
-                            if (path.match(/(\/|\\)_locales(\/|\\).+/)) {
-                                const parsed = JSON.parse(content.toString());
-                                if (env.browser.toLowerCase() === "safari") {
-                                    parsed.fullName.message = parsed.fullName.message.match(/^.+(?= [-–])/)?.[0] || parsed.fullName.message;
-                                    if (parsed.fullName.message.length > 50) {
-                                        parsed.fullName.message = parsed.fullName.message.slice(0, 47) + "...";
-                                    }
-
-                                    parsed.Description.message = parsed.Description.message.match(/^.+(?=\. )/)?.[0] || parsed.Description.message;
-                                    if (parsed.Description.message.length > 80) {
-                                        parsed.Description.message = parsed.Description.message.slice(0, 77) + "...";
-                                    }
-                                }
-
-                                if (env.browser.toLowerCase() === "edge") {
-                                    parsed.Description.message = parsed.Description.message.match(/^.+(?=\. )/)?.[0] || parsed.Description.message;
-                                    if (parsed.Description.message.length > 132) {
-                                        parsed.Description.message = parsed.Description.message.slice(0, 129) + "...";
-                                    }
-                                }
-
-                                return Buffer.from(JSON.stringify(parsed));
-                            }
-
-                            return content;
-                        }
-                    }
-                ]
+                patterns: copyPatterns
             }),
             new webpack.DefinePlugin({
                 __STORE_BUILD__: JSON.stringify(Boolean(env.store)),

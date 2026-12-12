@@ -3782,5 +3782,437 @@
     },
     "wrappedBannerDismiss": {
         "message": "关闭年度回顾提示"
+    },
+    "localAi_previewBarTooltip": {
+        "message": "AI 推断 · $1"
+    },
+    "localAi_previewBarTooltipConfidence": {
+        "message": "AI 推断 · $1 ($2%)"
+    },
+    "localAi_dismissSegment": {
+        "message": "忽略此段"
+    },
+    "localAi_convertToSubmitting": {
+        "message": "转为待提交"
+    },
+    "localAi_addedToSubmitting": {
+        "message": "已加入待提交列表"
+    },
+    "localAi_statusSkippedHasServer": {
+        "message": "端侧 AI：已有社区恰饭片段，已跳过本地推理"
+    },
+    "localAi_statusFetchingSubtitle": {
+        "message": "端侧 AI：正在获取字幕…"
+    },
+    "localAi_statusInferring": {
+        "message": "端侧 AI：正在本地分析字幕…"
+    },
+    "localAi_statusNoSubtitle": {
+        "message": "端侧 AI：当前视频无可用中文字幕"
+    },
+    "localAi_statusLoginRequired": {
+        "message": "端侧 AI：未登录 B 站，无法读取 AI 字幕"
+    },
+    "localAi_statusModelMissing": {
+        "message": "端侧 AI：尚未安装模型（请前往设置页导入或下载）"
+    },
+    "localAi_statusIncompatibleVariant": {
+        "message": "端侧 AI：当前已装权重与所选设备不兼容（请安装 int8 / fp16 或启用 WebGPU）"
+    },
+    "localAi_statusError": {
+        "message": "端侧 AI：检测失败"
+    },
+    "localAi_statusErrorWithDetail": {
+        "message": "端侧 AI：检测失败（$1）"
+    },
+    "localAi_statusDone": {
+        "message": "端侧 AI：检测到 $1 段"
+    },
+    "localAi_statusDoneWithMeta": {
+        "message": "端侧 AI：检测到 $1 段（$2）"
+    },
+    "localAi_cachedTag": {
+        "message": "缓存"
+    },
+    "localAi_redetectButton": {
+        "message": "AI 重测"
+    },
+    "localAi_unsupportedTitle": {
+        "message": "端侧 AI 字幕恰饭检测（实验性）"
+    },
+    "localAi_unsupportedDesc": {
+        "message": "当前浏览器构建暂不支持 MV3 Offscreen WebGPU/WASM 推理，请在 Chrome / Edge 113+ 中使用此功能。"
+    },
+    "localAi_title": {
+        "message": "端侧 AI 字幕恰饭检测（mmBERT-base · 实验性）"
+    },
+    "localAi_description": {
+        "message": "完全在本地浏览器运行，分析 B 站官方/AI 字幕自动识别恰饭广告区间，不上传观看记录，不依赖外部社区服务器。端侧推断结果与社区数据严格隔离，可单独控制跳过方式。"
+    },
+    "localAi_badgeModelReady": {
+        "message": "模型已就绪"
+    },
+    "localAi_badgeModelMissing": {
+        "message": "未安装模型"
+    },
+    "localAi_badgeWebGpuReady": {
+        "message": "WebGPU 可用"
+    },
+    "localAi_badgeWebGpuReadyWithName": {
+        "message": "WebGPU 可用 ($1)"
+    },
+    "localAi_badgeWebGpuUnavailable": {
+        "message": "WebGPU 不可用"
+    },
+    "localAi_badgeWasmMulti": {
+        "message": "WASM 多线程 SIMD ($1 线程)"
+    },
+    "localAi_badgeWasmSingle": {
+        "message": "WASM 单线程 SIMD"
+    },
+    "localAi_cacheUsage": {
+        "message": "已占用缓存：$1"
+    },
+    "localAi_installedVariantsLabel": {
+        "message": "已安装权重："
+    },
+    "localAi_deleteVariantTitle": {
+        "message": "删除 $1"
+    },
+    "localAi_clearCacheBtn": {
+        "message": "清空模型缓存"
+    },
+    "localAi_sectionImportTitle": {
+        "message": "1. 本地导入模型文件（离线 / 开发调试推荐）"
+    },
+    "localAi_sectionImportDesc": {
+        "message": "直接选择导出的 export/ 文件夹，或多选 config.json、tokenizer.json、tokenizer_config.json 与 model_*.onnx / .onnx_data。流式写入浏览器 Cache Storage，不占用高内存。"
+    },
+    "localAi_importFolderBtn": {
+        "message": "选择模型文件夹导入"
+    },
+    "localAi_importFilesBtn": {
+        "message": "多选模型文件导入"
+    },
+    "localAi_importSuccess": {
+        "message": "已导入 $1 个文件（$2），可用权重：$3"
+    },
+    "localAi_importCancelled": {
+        "message": "已取消本地导入"
+    },
+    "localAi_sectionDownloadTitle": {
+        "message": "2. 在线 / 本地 HTTP 服务下载"
+    },
+    "localAi_sectionDownloadDevHint": {
+        "message": "开发测试可先在导出目录执行 python3 -m http.server 8780 -d export，选择「自定义 HTTP 地址」并填 http://127.0.0.1:8780。"
+    },
+    "localAi_gpuHintApple": {
+        "message": "检测到 Apple GPU：推荐 fp16（WebGPU 速度比 q4f16 快约 8 倍，且同时支持 WASM 回退）。"
+    },
+    "localAi_gpuHintDiscrete": {
+        "message": "独显 WebGPU 推荐 q4f16（232 MB 省流量）；需要兼容 CPU/WASM 可选 int8 / fp16。"
+    },
+    "localAi_gpuHintNoWebGpu": {
+        "message": "当前无 WebGPU，请使用 int8 / fp16 / fp32（q4f16 仅支持 WebGPU）。"
+    },
+    "localAi_downloadHostLabel": {
+        "message": "下载源："
+    },
+    "localAi_hostAuto": {
+        "message": "自动（ModelScope / HF-Mirror / HF）"
+    },
+    "localAi_hostModelScope": {
+        "message": "ModelScope（魔搭）"
+    },
+    "localAi_hostHfMirror": {
+        "message": "HF-Mirror"
+    },
+    "localAi_hostHuggingFace": {
+        "message": "Hugging Face"
+    },
+    "localAi_hostCustom": {
+        "message": "自定义 HTTP 地址（本地调试/自建镜像）"
+    },
+    "localAi_variantLabel": {
+        "message": "权重变体："
+    },
+    "localAi_customUrlLabel": {
+        "message": "自定义 URL："
+    },
+    "localAi_invalidCustomUrl": {
+        "message": "自定义镜像 URL 格式无效，请输入 http:// 或 https:// 开头的地址（如 http://127.0.0.1:8780）"
+    },
+    "localAi_insufficientStorage": {
+        "message": "可用浏览器存储空间不足（剩余约 $1，需要约 $2）"
+    },
+    "localAi_downloadBtn": {
+        "message": "下载 $1 模型"
+    },
+    "localAi_cancelBtn": {
+        "message": "取消"
+    },
+    "localAi_selfTestBtn": {
+        "message": "一键内置样本自检"
+    },
+    "localAi_selfTestRunning": {
+        "message": "正在推理自检…"
+    },
+    "localAi_downloadDone": {
+        "message": "下载完成（$1，写入 $2 个文件，$3）"
+    },
+    "localAi_downloadAlreadyCached": {
+        "message": "权重 $1 已在本地缓存中，无需重复下载"
+    },
+    "localAi_downloadCancelled": {
+        "message": "已取消下载"
+    },
+    "localAi_deletedVariant": {
+        "message": "已删除权重变体 $1"
+    },
+    "localAi_clearedAllCache": {
+        "message": "已清空全部本地 AI 模型缓存"
+    },
+    "localAi_phaseImporting": {
+        "message": "正在导入"
+    },
+    "localAi_phaseDownloading": {
+        "message": "正在下载"
+    },
+    "localAi_errorPrefix": {
+        "message": "错误：$1"
+    },
+    "localAi_selfTestPassed": {
+        "message": "自检通过：后端 $1（权重 $2），加载 $3 ms，推理 $4 ms，检测到 $5 个恰饭区间$6"
+    },
+    "localAi_threadsSuffix": {
+        "message": " · $1 线程"
+    },
+    "localAi_sectionBenchTitle": {
+        "message": "3. 设备性能 Benchmark（横向对比已安装权重 × 推理后端）"
+    },
+    "localAi_sectionBenchDesc": {
+        "message": "对本机已安装的每个权重变体在 WebGPU 与 WASM SIMD 多线程下分别实测冷加载、短窗（~200 tok）与标准满窗（1024 tok）推理耗时，并估算中位 B 站视频（约 3 个窗）总耗时，自动标出最优组合。"
+    },
+    "localAi_sectionBenchMultiHint": {
+        "message": "可在上方同时导入或下载多个变体（如 q4f16 / fp16 / int8）一起对比。"
+    },
+    "localAi_benchRunAll": {
+        "message": "运行全部可测组合 ($1)"
+    },
+    "localAi_benchRunning": {
+        "message": "Benchmark 运行中…"
+    },
+    "localAi_benchStopBtn": {
+        "message": "停止测速"
+    },
+    "localAi_benchApplyRecommended": {
+        "message": "一键应用推荐：$1 × $2"
+    },
+    "localAi_benchStopped": {
+        "message": "Benchmark 已手动停止"
+    },
+    "localAi_benchProgress": {
+        "message": "正在测速 ($1/$2)：$3 × $4…"
+    },
+    "localAi_benchComplete": {
+        "message": "Benchmark 完成，可根据下方实测耗时一键应用最适合当前设备的配置"
+    },
+    "localAi_benchApplied": {
+        "message": "已应用配置：推理设备=$1，优先权重=$2"
+    },
+    "localAi_benchColVariant": {
+        "message": "权重变体"
+    },
+    "localAi_benchColBackend": {
+        "message": "推理后端"
+    },
+    "localAi_benchColLoad": {
+        "message": "冷加载"
+    },
+    "localAi_benchColShort": {
+        "message": "短窗"
+    },
+    "localAi_benchColFull": {
+        "message": "满窗 (1024 tok)"
+    },
+    "localAi_benchColMedian": {
+        "message": "中位视频估算 (3 窗)"
+    },
+    "localAi_benchColCheck": {
+        "message": "校验"
+    },
+    "localAi_benchColActions": {
+        "message": "操作"
+    },
+    "localAi_benchBadgeRecommended": {
+        "message": "推荐"
+    },
+    "localAi_benchBadgeCurrent": {
+        "message": "当前"
+    },
+    "localAi_benchUnavailable": {
+        "message": "不可用：$1"
+    },
+    "localAi_benchSkipNoWebGpu": {
+        "message": "当前设备不支持 WebGPU"
+    },
+    "localAi_benchSkipQ4f16Wasm": {
+        "message": "q4f16 含 GatherBlockQuantized 算子，WASM 暂不支持"
+    },
+    "localAi_benchSkipUnsupportedDevice": {
+        "message": "$1 不支持 $2"
+    },
+    "localAi_benchNotRun": {
+        "message": "未测"
+    },
+    "localAi_benchRunSingleBtn": {
+        "message": "单测"
+    },
+    "localAi_benchFailed": {
+        "message": "失败：$1"
+    },
+    "localAi_benchRetryBtn": {
+        "message": "重试"
+    },
+    "localAi_benchSanityPass": {
+        "message": "✓ $1 段 ($2%)"
+    },
+    "localAi_benchSanityMiss": {
+        "message": "✗ 未检出"
+    },
+    "localAi_benchApplyBtn": {
+        "message": "应用"
+    },
+    "localAi_benchRerunBtn": {
+        "message": "重测"
+    },
+    "localAi_backendWasmThreads": {
+        "message": "WASM SIMD ($1 线程)"
+    },
+    "localAi_sectionBehaviorTitle": {
+        "message": "4. 检测与跳过行为"
+    },
+    "localAi_enableToggleLabel": {
+        "message": "启用端侧 AI 字幕恰饭检测"
+    },
+    "localAi_triggerModeLabel": {
+        "message": "触发时机："
+    },
+    "localAi_triggerFallback": {
+        "message": "仅无社区恰饭片段或服务器不可用时（推荐）"
+    },
+    "localAi_triggerAlways": {
+        "message": "始终并行检测（与社区共存，重叠区间自动去重）"
+    },
+    "localAi_triggerOfflineOnly": {
+        "message": "纯离线模式（仅端侧 AI，跳过社区接口）"
+    },
+    "localAi_skipOptionLabel": {
+        "message": "跳过方式："
+    },
+    "localAi_skipManual": {
+        "message": "手动点击跳过（前几秒弹窗点一下，推荐）"
+    },
+    "localAi_skipAuto": {
+        "message": "自动跳过（支持撤销）"
+    },
+    "localAi_skipOverlay": {
+        "message": "仅在进度条标记，不弹窗"
+    },
+    "localAi_sensitivityLabel": {
+        "message": "判定灵敏度："
+    },
+    "localAi_sensitivityConservative": {
+        "message": "保守（阈值 0.95 · 干净视频误报 <1%）"
+    },
+    "localAi_sensitivityBalanced": {
+        "message": "推荐均衡（阈值 0.90）"
+    },
+    "localAi_sensitivityAggressive": {
+        "message": "积极召回（阈值 0.85）"
+    },
+    "localAi_devicePrefLabel": {
+        "message": "推理设备："
+    },
+    "localAi_deviceAuto": {
+        "message": "自动（优先 WebGPU，回退 WASM）"
+    },
+    "localAi_deviceWebGpu": {
+        "message": "仅 WebGPU"
+    },
+    "localAi_deviceWasm": {
+        "message": "仅 WASM CPU（SIMD 多线程）"
+    },
+    "localAi_preferredVariantLabel": {
+        "message": "优先权重："
+    },
+    "localAi_preferredVariantAuto": {
+        "message": "自动匹配最优权重"
+    },
+    "localAi_heading": {
+        "message": "端侧 AI 字幕恰饭检测"
+    },
+    "localAi_tagExperimental": {
+        "message": "mmBERT-base · 实验性"
+    },
+    "localAi_masterSwitchOn": {
+        "message": "已启用"
+    },
+    "localAi_masterSwitchOff": {
+        "message": "未启用"
+    },
+    "localAi_sectionBehaviorCleanTitle": {
+        "message": "检测与跳过策略"
+    },
+    "localAi_behaviorNeedModelHint": {
+        "message": "安装下方模型后生效，可提前配置偏好"
+    },
+    "localAi_sectionModelTitle": {
+        "message": "模型与缓存管理"
+    },
+    "localAi_noWeightsInstalled": {
+        "message": "尚未安装本地模型权重"
+    },
+    "localAi_tabDownload": {
+        "message": "在线 / HTTP 下载"
+    },
+    "localAi_tabImport": {
+        "message": "本地文件导入"
+    },
+    "localAi_variantOption_q4f16": {
+        "message": "q4f16 · 约 232 MB（仅 WebGPU）"
+    },
+    "localAi_variantOption_fp16": {
+        "message": "fp16 · 约 616 MB（Apple GPU / WASM）"
+    },
+    "localAi_variantOption_int8": {
+        "message": "int8 · 约 350 MB（WASM 友好）"
+    },
+    "localAi_variantOption_fp32": {
+        "message": "fp32 · 约 1.23 GB（完整精度）"
+    },
+    "localAi_sectionAdvancedTitle": {
+        "message": "推理硬件高级选项与性能测速"
+    },
+    "localAi_sectionAdvancedSummary": {
+        "message": "设备：$1 · 权重：$2"
+    },
+    "localAi_summaryAuto": {
+        "message": "自动"
+    },
+    "localAi_backendWebGpu": {
+        "message": "WebGPU"
+    },
+    "localAi_backendWasm": {
+        "message": "WASM"
+    },
+    "localAi_backendWasmShort": {
+        "message": "WASM ($1 线程)"
+    },
+    "localAi_benchSubheading": {
+        "message": "设备性能横向测速"
+    },
+    "localAi_benchEmptyHint": {
+        "message": "请先在上方安装至少一个模型权重变体，即可实测对比当前设备的 WebGPU 与 WASM 推理耗时。"
     }
 }

@@ -97,6 +97,18 @@
 	transform: scaleY(1.5);
 }
 
+.previewbar.sbAiSegment {
+	background-image: repeating-linear-gradient(
+		-45deg,
+		rgba(255, 255, 255, 0.35),
+		rgba(255, 255, 255, 0.35) 3px,
+		transparent 3px,
+		transparent 6px
+	);
+	box-sizing: border-box;
+	border-top: 1px dashed rgba(255, 255, 255, 0.7);
+}
+
 /* Preview Bar page hacks */
 
 #sponsorTooltip.sponsorCategoryTooltip {

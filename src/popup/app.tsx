@@ -1,6 +1,7 @@
 import { ConfigProvider, message, theme } from "antd";
 import * as React from "react";
 import ExtensionUpdate from "../components/ExtensionUpdate";
+import type { LocalAiVideoState } from "../ai/types";
 import Config from "../config";
 import { StorageChangesObject } from "../config/config";
 import { getEffectiveServers } from "../config/serverPreferences";
@@ -168,7 +169,7 @@ function app() {
         submitBoxRef.current?.showSubmitBox();
         controlMenuRef.current.setState({ hasVideo: true });
 
-        displayDownloadedSponsorTimes(request.sponsorTimes ?? [], request.time);
+        displayDownloadedSponsorTimes(request.sponsorTimes ?? [], request.time, request.localAiState);
         displayPortVideo(request.portVideo);
         if (request.found) {
             videoInfoRef.current.displayVideoWithMessage();
@@ -192,8 +193,8 @@ function app() {
     }
 
     //display the video times from the array at the top, in a different section
-    function displayDownloadedSponsorTimes(sponsorTimes: SponsorTime[], time: number) {
-        videoInfoRef.current.displayDownloadedSponsorTimes(sponsorTimes, time);
+    function displayDownloadedSponsorTimes(sponsorTimes: SponsorTime[], time: number, localAiState?: LocalAiVideoState) {
+        videoInfoRef.current.displayDownloadedSponsorTimes(sponsorTimes, time, localAiState);
     }
 
     function displayPortVideo(portVideo: PortVideo) {

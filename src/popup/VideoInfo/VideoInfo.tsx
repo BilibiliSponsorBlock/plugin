@@ -1,6 +1,8 @@
 import { Button } from "antd";
 import { MessageInstance } from "antd/es/message/interface";
 import * as React from "react";
+import { tLocalAi } from "../../ai/i18n";
+import type { LocalAiVideoState } from "../../ai/types";
 import { RefreshIcon } from "../../components/icon/refresh";
 import Config from "../../config";
 import { Message, RefreshSegmentsResponse } from "../../messageTypes";
@@ -24,6 +26,7 @@ interface VideoInfoState {
     importInputOpen: boolean;
     downloadedTimes: SponsorTime[];
     currentTime: number;
+    localAiState?: LocalAiVideoState;
 }
 
 class VideoInfo extends React.Component<VideoInfoProps, VideoInfoState> {
@@ -37,6 +40,7 @@ class VideoInfo extends React.Component<VideoInfoProps, VideoInfoState> {
 
             downloadedTimes: [],
             currentTime: 0,
+            localAiState: undefined,
         };
     }
 
@@ -130,13 +134,60 @@ class VideoInfo extends React.Component<VideoInfoProps, VideoInfoState> {
     }
 
     //display the video times from the array at the top, in a different section
-    displayDownloadedSponsorTimes(sponsorTimes: SponsorTime[], time: number) {
+    displayDownloadedSponsorTimes(sponsorTimes: SponsorTime[], time: number, localAiState?: LocalAiVideoState) {
         // Sort list by start time
         const downloadedTimes = sponsorTimes
             .sort((a, b) => a.segment[1] - b.segment[1])
             .sort((a, b) => a.segment[0] - b.segment[0]);
 
-        this.setState(prev => ({...prev, downloadedTimes: downloadedTimes, currentTime: time}));
+        this.setState(prev => ({ ...prev, downloadedTimes: downloadedTimes, currentTime: time, localAiState }));
+    }
+
+    private formatLocalAiStatus(): string | null {
+        const st = this.state.localAiState;
+        if (!st || st.status === "idle" || st.status === "disabled") return null;
+        switch (st.status) {
+            case "skipped-has-server":
+                return tLocalAi("statusSkippedHasServer");
+            case "fetching-subtitle":
+                return tLocalAi("statusFetchingSubtitle");
+            case "inferring":
+                return tLocalAi("statusInferring");
+            case "no-subtitle":
+                return tLocalAi("statusNoSubtitle");
+            case "login-required":
+                return tLocalAi("statusLoginRequired");
+            case "model-missing":
+                return tLocalAi("statusModelMissing");
+            case "incompatible-variant":
+                return tLocalAi("statusIncompatibleVariant");
+            case "error":
+                return st.errorMessage
+                    ? tLocalAi("statusErrorWithDetail", st.errorMessage)
+                    : tLocalAi("statusError");
+            case "done": {
+                const metaParts: string[] = [];
+                if (st.device) {
+                    metaParts.push(`${st.device}/${st.variant ?? ""}`);
+                }
+                if (typeof st.latencyMs === "number") {
+                    metaParts.push(`${st.latencyMs}ms`);
+                }
+                if (st.cached) {
+                    metaParts.push(tLocalAi("cachedTag"));
+                }
+                const count = String(st.spanCount ?? 0);
+                return metaParts.length > 0
+                    ? tLocalAi("statusDoneWithMeta", [count, metaParts.join(" · ")])
+                    : tLocalAi("statusDone", count);
+            }
+            default:
+                return null;
+        }
+    }
+
+    private redetectLocalAi() {
+        this.props.sendTabMessage({ message: "redetectLocalAi" });
     }
 
     private SegmentList(): React.ReactNode[] {
@@ -160,6 +211,33 @@ class VideoInfo extends React.Component<VideoInfoProps, VideoInfoState> {
                 <div className="sbVideoCardHeader">
                     <div className="sbVideoStatusCopy">
                         <p className="u-mZ sbVideoStatusText">{this.computeIndicatorText()}</p>
+                        {this.formatLocalAiStatus() && (
+                            <p
+                                className="u-mZ grey-text"
+                                style={{ fontSize: "11px", marginTop: "3px", display: "flex", justifyContent: "center", gap: "6px", alignItems: "center" }}
+                            >
+                                <span>{this.formatLocalAiStatus()}</span>
+                                {this.state.videoFound &&
+                                    this.state.localAiState?.status !== "fetching-subtitle" &&
+                                    this.state.localAiState?.status !== "inferring" && (
+                                        <button
+                                            type="button"
+                                            onClick={() => this.redetectLocalAi()}
+                                            style={{
+                                                fontSize: "11px",
+                                                padding: "0 5px",
+                                                cursor: "pointer",
+                                                borderRadius: "3px",
+                                                border: "1px solid currentColor",
+                                                background: "transparent",
+                                                color: "inherit",
+                                            }}
+                                        >
+                                            {tLocalAi("redetectButton")}
+                                        </button>
+                                    )}
+                            </p>
+                        )}
                         <p className="videoListDisclaimer">{chrome.i18n.getMessage("disclaimer")}</p>
                     </div>
                     <Button

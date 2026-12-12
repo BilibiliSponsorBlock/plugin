@@ -22,6 +22,7 @@ const initialContentState: ContentAppState = {
     pageLoaded: false,
     pageType: PageType.Unknown,
     pageUrl: "",
+    localAiState: { status: "idle" },
 };
 
 export interface ContentApp {

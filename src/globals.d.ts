@@ -10,6 +10,7 @@ declare global {
     // Injected by webpack DefinePlugin when building store packages (--env store=true).
     const __STORE_BUILD__: boolean | undefined;
     const __BROWSER_TARGET__: string | undefined;
+    const __BSB_LOCAL_AI_SUPPORTED__: boolean;
 
     interface SponsorBlockLifecycleLogEntry {
         time: string;

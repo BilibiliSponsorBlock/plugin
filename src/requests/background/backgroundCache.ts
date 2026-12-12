@@ -1,3 +1,4 @@
+import { LocalAiDetectSuccess } from "../../ai/types";
 import Config from "../../config";
 import { logLocalStorageError } from "../../utils/storage";
 import { PersistentTTLCache } from "../apiCache";
@@ -72,8 +73,20 @@ export const rawVideoLabelCache = new PersistentTTLCache<string, LabelBlock>(
 export const videoLabelCache = new ConfigAwareCacheWrapper(rawVideoLabelCache);
 
 /**
- * Clear all caches (segments and video labels)
+ * Local AI Detection Result Cache (24h TTL)
+ */
+const LOCAL_AI_RESULT_CACHE_KEY = "local_ai_results";
+export const rawLocalAiResultCache = new PersistentTTLCache<string, LocalAiDetectSuccess>(
+    LOCAL_AI_RESULT_CACHE_KEY,
+    24 * HOUR_MS,
+    500,
+    256 * 1024
+);
+export const localAiResultCache = new ConfigAwareCacheWrapper(rawLocalAiResultCache);
+
+/**
+ * Clear all caches (segments, video labels, and local AI results)
  */
 export async function clearAllCacheBackground(): Promise<void> {
-    await Promise.all([segmentsCache.clear(), videoLabelCache.clear()]);
+    await Promise.all([segmentsCache.clear(), videoLabelCache.clear(), localAiResultCache.clear()]);
 }

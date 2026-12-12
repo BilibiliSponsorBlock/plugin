@@ -1,0 +1,412 @@
+/** @jest-environment jsdom */
+import {
+    buildWbiSignedQuery,
+    cleanBilibiliSubtitleBody,
+    md5Hex,
+    pickSubtitleTrack,
+} from "../src/ai/subtitleFetcher";
+import { ActionType, Category, CategorySkipOption, CID, SegmentUUID, SponsorHideType, SponsorSourceType, SponsorTime } from "../src/types";
+import { installChromeMock, installCoreModuleMocks, makeVideo } from "./helpers/contentHarness";
+
+describe("localAi subtitleFetcher", () => {
+    test("md5Hex matches RFC 1321 standard test vectors", () => {
+        expect(md5Hex("")).toBe("d41d8cd98f00b204e9800998ecf8427e");
+        expect(md5Hex("a")).toBe("0cc175b9c0f1b6a831c399e269772661");
+        expect(md5Hex("abc")).toBe("900150983cd24fb0d6963f7d28e17f72");
+        expect(md5Hex("message digest")).toBe("f96b697d7cb7938d525a2f31aaf161d0");
+    });
+
+    test("buildWbiSignedQuery produces deterministic sorted query with wts and w_rid", () => {
+        const imgKey = "7cd084941338484aae1ad9425b84077c";
+        const subKey = "4932caff0ff746eab6f01bf08b70ac45";
+        const query = buildWbiSignedQuery({ bvid: "BV1xx411c7mD", cid: "123456" }, imgKey, subKey, 1700000000);
+        expect(query).toMatch(/^bvid=BV1xx411c7mD&cid=123456&wts=1700000000&w_rid=[0-9a-f]{32}$/);
+    });
+
+    test("pickSubtitleTrack prefers human zh-CN/zh-Hans over ai-zh and ignores other languages", () => {
+        const tracks = [
+            { lan: "en-US", type: 0, subtitle_url: "//aisubtitle.hdslb.com/en.json" },
+            { lan: "ai-zh", type: 1, subtitle_url: "//aisubtitle.hdslb.com/ai.json" },
+            { lan: "zh-CN", type: 0, subtitle_url: "//i0.hdslb.com/zh.json" },
+        ];
+        expect(pickSubtitleTrack(tracks)).toMatchObject({
+            source: "bili_cc",
+            url: "https://i0.hdslb.com/zh.json",
+        });
+
+        expect(pickSubtitleTrack(tracks.slice(0, 2))).toMatchObject({
+            source: "ai_zh",
+            url: "https://aisubtitle.hdslb.com/ai.json",
+        });
+
+        expect(pickSubtitleTrack([tracks[0]])).toBeNull();
+    });
+
+    test("cleanBilibiliSubtitleBody trims, normalizes newlines, and fixes zero-duration cues", () => {
+        const cleaned = cleanBilibiliSubtitleBody([
+            { from: 1.2345, to: 1.2345, content: "第一句\n换行" },
+            { from: 2.0, to: 4.0, content: "   " },
+            { from: 5.0, to: 8.5, content: "  恰饭时间到  " },
+        ]);
+        expect(cleaned).toEqual([
+            { from: 1.235, to: 1.335, text: "第一句 换行" },
+            { from: 5, to: 8.5, text: "恰饭时间到" },
+        ]);
+    });
+});
+
+describe("localAi skip engine independence", () => {
+    const aiSeg: SponsorTime = {
+        cid: "123" as CID,
+        segment: [30, 60],
+        UUID: "local-ai-BV1-123-0" as SegmentUUID,
+        category: "sponsor" as Category,
+        actionType: ActionType.Skip,
+        source: SponsorSourceType.LocalAI,
+        confidence: 0.94,
+    };
+
+    test("legacy skipScheduler & speedUpManager honor localAiSkipOption independently of community sponsor config", async () => {
+        jest.resetModules();
+        installChromeMock();
+        const video = makeVideo();
+        installCoreModuleMocks(video, {
+            configOverrides: {
+                disableSkipping: false,
+                enableSpeedUp: true,
+                localAiEnabled: false,
+                localAiSkipOption: CategorySkipOption.AutoSkip,
+            },
+        });
+        const { default: Config } = await import("../src/config");
+        const { shouldAutoSkip, shouldSkip } = await import("../src/content/skipScheduler");
+        const { shouldUseSpeedUp } = await import("../src/content/speedUpManager");
+
+        expect(shouldSkip(aiSeg)).toBe(false);
+        expect(shouldAutoSkip(aiSeg)).toBe(false);
+        expect(shouldUseSpeedUp(aiSeg)).toBe(false);
+
+        Config.config.localAiEnabled = true;
+        Config.config.localAiSkipOption = CategorySkipOption.ShowOverlay;
+        expect(shouldSkip(aiSeg)).toBe(false);
+        expect(shouldAutoSkip(aiSeg)).toBe(false);
+        expect(shouldUseSpeedUp(aiSeg)).toBe(false);
+
+        Config.config.localAiSkipOption = CategorySkipOption.ManualSkip;
+        expect(shouldSkip(aiSeg)).toBe(true);
+        expect(shouldAutoSkip(aiSeg)).toBe(false);
+        expect(shouldUseSpeedUp(aiSeg)).toBe(false);
+
+        Config.config.localAiSkipOption = CategorySkipOption.AutoSkip;
+        expect(shouldSkip(aiSeg)).toBe(true);
+        expect(shouldAutoSkip(aiSeg)).toBe(true);
+        expect(shouldUseSpeedUp(aiSeg)).toBe(true);
+    });
+
+    test("SkipRulesRuntime maps LocalAI segments via localAiSkipOption independently of sponsor policy", async () => {
+        jest.resetModules();
+        jest.useFakeTimers();
+        installChromeMock();
+        const video = makeVideo();
+        video.currentTime = 29;
+        installCoreModuleMocks(video, {
+            configOverrides: {
+                skipEngineMode: "rules",
+                enableSpeedUp: false,
+                localAiEnabled: true,
+                localAiSkipOption: CategorySkipOption.ManualSkip,
+            },
+        });
+        const { default: Config } = await import("../src/config");
+        Object.assign(Config, { isReady: () => true });
+        const { createContentApp } = await import("../src/content/app");
+        createContentApp();
+        const { contentState } = await import("../src/content/state");
+        contentState.sponsorTimes = [aiSeg];
+        const { SkipRulesRuntime } = await import("../src/content/skipRules/runtime");
+        const runtime = new SkipRulesRuntime({
+            stopLegacy: jest.fn(),
+            startLegacy: jest.fn(),
+            record: jest.fn(),
+        });
+
+        // Under ManualSkip, entering [30, 60] during playback must NOT auto-seek past 60.
+        runtime.attach();
+        video.currentTime = 30.5;
+        video.dispatchEvent(new Event("timeupdate"));
+        expect(video.currentTime).toBe(30.5);
+
+        // Reset, switch localAiSkipOption to AutoSkip, and re-enter [30, 60] -> immediately skips to 60.
+        runtime.reset();
+        video.currentTime = 29;
+        Config.config.localAiSkipOption = CategorySkipOption.AutoSkip;
+        runtime.attach();
+        video.currentTime = 30.5;
+        video.dispatchEvent(new Event("timeupdate"));
+        expect(video.currentTime).toBe(60);
+        runtime.reset();
+        jest.useRealTimers();
+    });
+});
+
+describe("localAiManager lifecycle & offscreen resilience", () => {
+    test("clears stale LocalAI segments on detection failure and preserves server segments", async () => {
+        jest.resetModules();
+        installChromeMock();
+        const video = makeVideo();
+        installCoreModuleMocks(video, {
+            configOverrides: {
+                localAiEnabled: true,
+                localAiTriggerMode: "offlineOnly",
+            },
+        });
+        jest.doMock("../src/ai/subtitleFetcher", () => ({
+            fetchSubtitleCuesForVideo: jest.fn(async () => ({
+                status: "ok",
+                source: "bili_cc",
+                cues: [{ from: 10, to: 25, text: "恰饭广告" }],
+            })),
+        }));
+        chrome.runtime.sendMessage = jest.fn((msg, cb) => {
+            if (msg?.message === "localAiDetect" && typeof cb === "function") {
+                cb({ ok: false, code: "incompatible-variant", message: "q4f16 requires WebGPU" });
+            }
+        }) as unknown as typeof chrome.runtime.sendMessage;
+
+        const { createContentApp } = await import("../src/content/app");
+        createContentApp();
+        const { contentState } = await import("../src/content/state");
+        const { triggerLocalAiDetection } = await import("../src/content/localAiManager");
+
+        const serverSeg: SponsorTime = {
+            cid: "1001" as CID,
+            segment: [5, 10],
+            UUID: "server-1" as SegmentUUID,
+            category: "intro" as Category,
+            actionType: ActionType.Skip,
+            source: SponsorSourceType.Server,
+        };
+        const staleAiSeg: SponsorTime = {
+            cid: "1001" as CID,
+            segment: [30, 60],
+            UUID: "local-ai-old" as SegmentUUID,
+            category: "sponsor" as Category,
+            actionType: ActionType.Skip,
+            source: SponsorSourceType.LocalAI,
+        };
+        contentState.sponsorTimes = [serverSeg, staleAiSeg];
+        contentState.sponsorDataFound = true;
+
+        await triggerLocalAiDetection({
+            videoID: "BV1test" as unknown as import("../src/types").NewVideoID,
+            cid: "1001" as CID,
+            hasServerSponsorSegments: false,
+            serverFailed: false,
+        });
+
+        expect(contentState.localAiState.status).toBe("incompatible-variant");
+        expect(contentState.sponsorTimes).toEqual([serverSeg]);
+    });
+
+    test("drops stale in-flight AI result when resetLocalAiState fires mid-inference (SPA navigation)", async () => {
+        jest.resetModules();
+        installChromeMock();
+        const video = makeVideo();
+        installCoreModuleMocks(video, {
+            configOverrides: {
+                localAiEnabled: true,
+                localAiTriggerMode: "always",
+            },
+        });
+        jest.doMock("../src/ai/subtitleFetcher", () => ({
+            fetchSubtitleCuesForVideo: jest.fn(async () => ({
+                status: "ok",
+                source: "bili_cc",
+                cues: [{ from: 10, to: 25, text: "恰饭" }],
+            })),
+        }));
+
+        let resolveDetect: ((res: unknown) => void) | null = null;
+        chrome.runtime.sendMessage = jest.fn((msg, cb) => {
+            if (msg?.message === "localAiDetect" && typeof cb === "function") {
+                resolveDetect = cb;
+            }
+        }) as unknown as typeof chrome.runtime.sendMessage;
+
+        const { createContentApp } = await import("../src/content/app");
+        createContentApp();
+        const { contentState } = await import("../src/content/state");
+        const { resetLocalAiState, triggerLocalAiDetection } = await import("../src/content/localAiManager");
+        contentState.sponsorTimes = [];
+
+        const inflight = triggerLocalAiDetection({
+            videoID: "BV1test" as unknown as import("../src/types").NewVideoID,
+            cid: "2001" as CID,
+            hasServerSponsorSegments: false,
+            serverFailed: false,
+        });
+
+        // Wait until the detect message is in flight.
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(resolveDetect).not.toBeNull();
+
+        // Simulate SPA navigation resetting state before the worker finishes.
+        resetLocalAiState();
+        resolveDetect!({
+            ok: true,
+            spans: [{ start: 10, end: 25, confidence: 0.99, cueCount: 3 }],
+            device: "wasm",
+            variant: "int8",
+            threads: 4,
+            latencyMs: 300,
+            loadMs: 500,
+            windowCount: 1,
+        });
+        await inflight;
+
+        expect(contentState.localAiState.status).toBe("idle");
+        expect(contentState.sponsorTimes).toEqual([]);
+    });
+
+    test("always mode still deduplicates against verified server sponsor segments when ignoreCache=true", async () => {
+        jest.resetModules();
+        installChromeMock();
+        const video = makeVideo();
+        installCoreModuleMocks(video, {
+            configOverrides: {
+                localAiEnabled: true,
+                localAiTriggerMode: "always",
+            },
+        });
+        jest.doMock("../src/ai/subtitleFetcher", () => ({
+            fetchSubtitleCuesForVideo: jest.fn(async () => ({
+                status: "ok",
+                source: "bili_cc",
+                cues: [{ from: 10, to: 40, text: "恰饭" }],
+            })),
+        }));
+        chrome.runtime.sendMessage = jest.fn((msg, cb) => {
+            if (msg?.message === "localAiDetect" && typeof cb === "function") {
+                cb({
+                    ok: true,
+                    spans: [
+                        { start: 10, end: 40, confidence: 0.98, cueCount: 5 },
+                        { start: 100, end: 130, confidence: 0.95, cueCount: 4 },
+                    ],
+                    device: "wasm",
+                    variant: "int8",
+                    threads: 4,
+                    latencyMs: 250,
+                    loadMs: 0,
+                    windowCount: 1,
+                });
+            }
+        }) as unknown as typeof chrome.runtime.sendMessage;
+
+        const { createContentApp } = await import("../src/content/app");
+        createContentApp();
+        const { contentState } = await import("../src/content/state");
+        const { triggerLocalAiDetection } = await import("../src/content/localAiManager");
+        contentState.sponsorTimes = [
+            {
+                cid: "3001" as CID,
+                segment: [10, 40],
+                UUID: "server-sponsor-1" as SegmentUUID,
+                category: "sponsor" as Category,
+                actionType: ActionType.Skip,
+                hidden: SponsorHideType.Visible,
+                source: SponsorSourceType.Server,
+            },
+        ];
+
+        await triggerLocalAiDetection({
+            videoID: "BV1test" as unknown as import("../src/types").NewVideoID,
+            cid: "3001" as CID,
+            hasServerSponsorSegments: true,
+            serverFailed: false,
+            ignoreCache: true,
+        });
+
+        const aiSegs = contentState.sponsorTimes.filter((s) => s.source === SponsorSourceType.LocalAI);
+        expect(aiSegs).toHaveLength(1);
+        expect(aiSegs[0].segment).toEqual([100, 130]);
+    });
+
+    test("LocalAiOffscreenManager times out hung detect calls and force-closes document without retrying", async () => {
+        jest.resetModules();
+        jest.useFakeTimers();
+        installChromeMock();
+        const closeDocument = jest.fn(async () => undefined);
+        const createDocument = jest.fn(async () => undefined);
+        (chrome as unknown as { offscreen: unknown }).offscreen = {
+            hasDocument: jest.fn(async () => false),
+            createDocument,
+            closeDocument,
+        };
+        let detectCalls = 0;
+        chrome.runtime.sendMessage = jest.fn((msg, cb) => {
+            if (msg?.command === "detect") {
+                detectCalls += 1;
+                // Deliberately never invoke cb to simulate a hung WebGPU/WASM worker.
+                return;
+            }
+            if (msg?.command === "dispose" && typeof cb === "function") {
+                cb({ ok: true });
+            }
+        }) as unknown as typeof chrome.runtime.sendMessage;
+
+        const { LocalAiOffscreenManager } = await import("../src/ai/offscreenManager");
+        const mgr = new LocalAiOffscreenManager();
+        const promise = mgr.detect({
+            cues: [{ from: 0, to: 5, text: "test" }],
+            sensitivity: "balanced",
+            devicePreference: "auto",
+            preferredVariant: "auto",
+        });
+
+        await jest.advanceTimersByTimeAsync(125_000);
+        const res = await promise;
+        expect(res.ok).toBe(false);
+        if (res.ok === false) {
+            expect(res.code).toBe("worker-error");
+            expect(res.message).toMatch(/timed out/i);
+        }
+        expect(detectCalls).toBe(1);
+        expect(closeDocument).toHaveBeenCalledTimes(1);
+        jest.useRealTimers();
+    });
+
+    test("LocalAiOffscreenManager recovers on Chrome 113-115 when createDocument throws non-standard existing-doc error", async () => {
+        jest.resetModules();
+        installChromeMock();
+        const createDocument = jest.fn(async () => {
+            throw new Error("Offscreen document already active (localized)");
+        });
+        (chrome as unknown as { offscreen: unknown }).offscreen = {
+            // Neither hasDocument nor chrome.runtime.getContexts is present on Chrome 113-115.
+            createDocument,
+            closeDocument: jest.fn(async () => undefined),
+        };
+        chrome.runtime.sendMessage = jest.fn((msg, cb) => {
+            if (msg?.command === "probe" && typeof cb === "function") {
+                cb({
+                    ok: true,
+                    caps: {
+                        webgpu: false,
+                        isAppleGpu: false,
+                        wasmMultiThread: true,
+                        hardwareConcurrency: 4,
+                        recommendedWasmThreads: 4,
+                    },
+                });
+            }
+        }) as unknown as typeof chrome.runtime.sendMessage;
+
+        const { LocalAiOffscreenManager } = await import("../src/ai/offscreenManager");
+        const mgr = new LocalAiOffscreenManager();
+        const reply = await mgr.probe();
+        expect(reply.ok).toBe(true);
+        await mgr.disposeAndClose();
+    });
+});

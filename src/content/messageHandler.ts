@@ -53,6 +53,7 @@ export function handleContentMessage(
                 ),
                 portVideo: contentState.portVideo,
                 time: getVideo()?.currentTime ?? 0,
+                localAiState: contentState.localAiState,
             });
 
             handlePopupInfoRequest(request.updating);
@@ -129,6 +130,10 @@ export function handleContentMessage(
             sendResponse({ hasVideo: getVideoID() != null });
             void app.commands.execute("segments/lookup", { keepOldSubmissions: false, ignoreServerCache: true });
 
+            return;
+        case "redetectLocalAi":
+            void app.commands.execute("localAi/redetect", undefined);
+            sendResponse({});
             return;
         case "getLogs": {
             const logs = getLogsSnapshot();
@@ -253,6 +258,11 @@ function contentConfigUpdateListener(changes: StorageChangesObject) {
                 break;
             case "categorySelections":
             case "muteSegments":
+            case "localAiEnabled":
+            case "localAiTriggerMode":
+            case "localAiSensitivity":
+            case "localAiDevicePreference":
+            case "localAiPreferredVariant":
                 void app.commands.execute("segments/lookup", {});
                 checkPageForNewThumbnails(true);
                 break;

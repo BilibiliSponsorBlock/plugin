@@ -3781,5 +3781,437 @@
     },
     "wrappedBannerDismiss": {
         "message": "Dismiss the Year in Review banner"
+    },
+    "localAi_previewBarTooltip": {
+        "message": "AI inferred · $1"
+    },
+    "localAi_previewBarTooltipConfidence": {
+        "message": "AI inferred · $1 ($2%)"
+    },
+    "localAi_dismissSegment": {
+        "message": "Dismiss"
+    },
+    "localAi_convertToSubmitting": {
+        "message": "Convert to draft"
+    },
+    "localAi_addedToSubmitting": {
+        "message": "Added to submission draft"
+    },
+    "localAi_statusSkippedHasServer": {
+        "message": "Local AI: Skipped (community sponsor segments present)"
+    },
+    "localAi_statusFetchingSubtitle": {
+        "message": "Local AI: Fetching subtitles…"
+    },
+    "localAi_statusInferring": {
+        "message": "Local AI: Analyzing subtitles locally…"
+    },
+    "localAi_statusNoSubtitle": {
+        "message": "Local AI: No Chinese subtitles available"
+    },
+    "localAi_statusLoginRequired": {
+        "message": "Local AI: Sign in to Bilibili to read AI subtitles"
+    },
+    "localAi_statusModelMissing": {
+        "message": "Local AI: Model not installed (import or download in Options)"
+    },
+    "localAi_statusIncompatibleVariant": {
+        "message": "Local AI: Installed weights are incompatible with selected backend (install int8/fp16 or enable WebGPU)"
+    },
+    "localAi_statusError": {
+        "message": "Local AI: Detection failed"
+    },
+    "localAi_statusErrorWithDetail": {
+        "message": "Local AI: Detection failed ($1)"
+    },
+    "localAi_statusDone": {
+        "message": "Local AI: $1 segment(s) detected"
+    },
+    "localAi_statusDoneWithMeta": {
+        "message": "Local AI: $1 segment(s) detected ($2)"
+    },
+    "localAi_cachedTag": {
+        "message": "cached"
+    },
+    "localAi_redetectButton": {
+        "message": "Re-run AI"
+    },
+    "localAi_unsupportedTitle": {
+        "message": "Local AI Subtitle Sponsor Detection (Experimental)"
+    },
+    "localAi_unsupportedDesc": {
+        "message": "This browser build does not support MV3 Offscreen WebGPU/WASM inference. Please use Chrome / Edge 113+."
+    },
+    "localAi_title": {
+        "message": "Local AI Subtitle Sponsor Detection (mmBERT-base · Experimental)"
+    },
+    "localAi_description": {
+        "message": "Runs entirely inside your browser to analyze Bilibili official/AI subtitles and detect sponsor segments without uploading viewing history or relying on community servers. AI predictions are strictly isolated from community segments with independent skip policies."
+    },
+    "localAi_badgeModelReady": {
+        "message": "Model Ready"
+    },
+    "localAi_badgeModelMissing": {
+        "message": "Model Not Installed"
+    },
+    "localAi_badgeWebGpuReady": {
+        "message": "WebGPU Available"
+    },
+    "localAi_badgeWebGpuReadyWithName": {
+        "message": "WebGPU Available ($1)"
+    },
+    "localAi_badgeWebGpuUnavailable": {
+        "message": "WebGPU Unavailable"
+    },
+    "localAi_badgeWasmMulti": {
+        "message": "WASM Multi-thread SIMD ($1 threads)"
+    },
+    "localAi_badgeWasmSingle": {
+        "message": "WASM Single-thread SIMD"
+    },
+    "localAi_cacheUsage": {
+        "message": "Cache used: $1"
+    },
+    "localAi_installedVariantsLabel": {
+        "message": "Installed weights:"
+    },
+    "localAi_deleteVariantTitle": {
+        "message": "Delete $1"
+    },
+    "localAi_clearCacheBtn": {
+        "message": "Clear Model Cache"
+    },
+    "localAi_sectionImportTitle": {
+        "message": "1. Import Local Model Files (Offline / Dev Recommended)"
+    },
+    "localAi_sectionImportDesc": {
+        "message": "Select the exported export/ folder, or multi-select config.json, tokenizer.json, tokenizer_config.json and model_*.onnx / .onnx_data. Files stream directly into browser Cache Storage with low memory overhead."
+    },
+    "localAi_importFolderBtn": {
+        "message": "Import Model Folder"
+    },
+    "localAi_importFilesBtn": {
+        "message": "Import Model Files"
+    },
+    "localAi_importSuccess": {
+        "message": "Imported $1 files ($2); available weights: $3"
+    },
+    "localAi_importCancelled": {
+        "message": "Local import cancelled"
+    },
+    "localAi_sectionDownloadTitle": {
+        "message": "2. Online / Local HTTP Download"
+    },
+    "localAi_sectionDownloadDevHint": {
+        "message": "For local testing, run `python3 -m http.server 8780 -d export`, pick Custom HTTP URL, and enter http://127.0.0.1:8780."
+    },
+    "localAi_gpuHintApple": {
+        "message": "Apple GPU detected: fp16 is recommended (~8x faster than q4f16 on Apple WebGPU and supports WASM fallback)."
+    },
+    "localAi_gpuHintDiscrete": {
+        "message": "Discrete WebGPU detected: q4f16 is recommended (232 MB); pick int8/fp16 if you also want WASM CPU support."
+    },
+    "localAi_gpuHintNoWebGpu": {
+        "message": "WebGPU unavailable: use int8 / fp16 / fp32 (q4f16 requires WebGPU)."
+    },
+    "localAi_downloadHostLabel": {
+        "message": "Download source:"
+    },
+    "localAi_hostAuto": {
+        "message": "Auto (ModelScope / HF-Mirror / HF)"
+    },
+    "localAi_hostModelScope": {
+        "message": "ModelScope"
+    },
+    "localAi_hostHfMirror": {
+        "message": "HF-Mirror"
+    },
+    "localAi_hostHuggingFace": {
+        "message": "Hugging Face"
+    },
+    "localAi_hostCustom": {
+        "message": "Custom HTTP URL (Local dev / self-hosted mirror)"
+    },
+    "localAi_variantLabel": {
+        "message": "Weight variant:"
+    },
+    "localAi_customUrlLabel": {
+        "message": "Custom URL:"
+    },
+    "localAi_invalidCustomUrl": {
+        "message": "Invalid custom mirror URL. Enter an http:// or https:// URL (e.g. http://127.0.0.1:8780)."
+    },
+    "localAi_insufficientStorage": {
+        "message": "Insufficient browser storage (~$1 free, ~$2 required)"
+    },
+    "localAi_downloadBtn": {
+        "message": "Download $1 Model"
+    },
+    "localAi_cancelBtn": {
+        "message": "Cancel"
+    },
+    "localAi_selfTestBtn": {
+        "message": "Run Built-in Self-Test"
+    },
+    "localAi_selfTestRunning": {
+        "message": "Running self-test…"
+    },
+    "localAi_downloadDone": {
+        "message": "Download complete ($1, wrote $2 file(s), $3)"
+    },
+    "localAi_downloadAlreadyCached": {
+        "message": "Weights $1 are already cached locally"
+    },
+    "localAi_downloadCancelled": {
+        "message": "Download cancelled"
+    },
+    "localAi_deletedVariant": {
+        "message": "Deleted weight variant $1"
+    },
+    "localAi_clearedAllCache": {
+        "message": "Cleared all local AI model cache"
+    },
+    "localAi_phaseImporting": {
+        "message": "Importing"
+    },
+    "localAi_phaseDownloading": {
+        "message": "Downloading"
+    },
+    "localAi_errorPrefix": {
+        "message": "Error: $1"
+    },
+    "localAi_selfTestPassed": {
+        "message": "Self-test passed: backend $1 (weights $2), load $3 ms, inference $4 ms, detected $5 sponsor segment(s)$6"
+    },
+    "localAi_threadsSuffix": {
+        "message": " · $1 threads"
+    },
+    "localAi_sectionBenchTitle": {
+        "message": "3. Hardware Benchmark (Installed Weights × Inference Backends)"
+    },
+    "localAi_sectionBenchDesc": {
+        "message": "Measures cold load, short window (~200 tok), and full window (1024 tok) latency across WebGPU and WASM SIMD for every installed variant, estimates a 3-window median Bilibili video, and highlights the fastest configuration."
+    },
+    "localAi_sectionBenchMultiHint": {
+        "message": "Import or download multiple variants (e.g. q4f16 / fp16 / int8) above to compare them side by side."
+    },
+    "localAi_benchRunAll": {
+        "message": "Run All Combinations ($1)"
+    },
+    "localAi_benchRunning": {
+        "message": "Benchmark running…"
+    },
+    "localAi_benchStopBtn": {
+        "message": "Stop"
+    },
+    "localAi_benchApplyRecommended": {
+        "message": "Apply Recommended: $1 × $2"
+    },
+    "localAi_benchStopped": {
+        "message": "Benchmark stopped"
+    },
+    "localAi_benchProgress": {
+        "message": "Benchmarking ($1/$2): $3 × $4…"
+    },
+    "localAi_benchComplete": {
+        "message": "Benchmark complete. Apply the fastest configuration for your hardware below."
+    },
+    "localAi_benchApplied": {
+        "message": "Applied settings: device=$1, preferred weights=$2"
+    },
+    "localAi_benchColVariant": {
+        "message": "Weights"
+    },
+    "localAi_benchColBackend": {
+        "message": "Backend"
+    },
+    "localAi_benchColLoad": {
+        "message": "Cold Load"
+    },
+    "localAi_benchColShort": {
+        "message": "Short Window"
+    },
+    "localAi_benchColFull": {
+        "message": "Full (1024 tok)"
+    },
+    "localAi_benchColMedian": {
+        "message": "Est. Median Video (3 win)"
+    },
+    "localAi_benchColCheck": {
+        "message": "Sanity"
+    },
+    "localAi_benchColActions": {
+        "message": "Actions"
+    },
+    "localAi_benchBadgeRecommended": {
+        "message": "Recommended"
+    },
+    "localAi_benchBadgeCurrent": {
+        "message": "Current"
+    },
+    "localAi_benchUnavailable": {
+        "message": "Unavailable: $1"
+    },
+    "localAi_benchSkipNoWebGpu": {
+        "message": "WebGPU is unavailable on this device"
+    },
+    "localAi_benchSkipQ4f16Wasm": {
+        "message": "q4f16 uses GatherBlockQuantized, unsupported on WASM"
+    },
+    "localAi_benchSkipUnsupportedDevice": {
+        "message": "$1 does not support $2"
+    },
+    "localAi_benchNotRun": {
+        "message": "Not run"
+    },
+    "localAi_benchRunSingleBtn": {
+        "message": "Test"
+    },
+    "localAi_benchFailed": {
+        "message": "Failed: $1"
+    },
+    "localAi_benchRetryBtn": {
+        "message": "Retry"
+    },
+    "localAi_benchSanityPass": {
+        "message": "✓ $1 seg ($2%)"
+    },
+    "localAi_benchSanityMiss": {
+        "message": "✗ Missed"
+    },
+    "localAi_benchApplyBtn": {
+        "message": "Apply"
+    },
+    "localAi_benchRerunBtn": {
+        "message": "Re-test"
+    },
+    "localAi_backendWasmThreads": {
+        "message": "WASM SIMD ($1 threads)"
+    },
+    "localAi_sectionBehaviorTitle": {
+        "message": "4. Detection & Skip Behavior"
+    },
+    "localAi_enableToggleLabel": {
+        "message": "Enable Local AI Subtitle Sponsor Detection"
+    },
+    "localAi_triggerModeLabel": {
+        "message": "Trigger mode:"
+    },
+    "localAi_triggerFallback": {
+        "message": "Only when no community sponsor segments or server fails (Recommended)"
+    },
+    "localAi_triggerAlways": {
+        "message": "Always run alongside community segments (auto-deduplicate overlaps)"
+    },
+    "localAi_triggerOfflineOnly": {
+        "message": "Offline only (Local AI only, skip community server)"
+    },
+    "localAi_skipOptionLabel": {
+        "message": "Skip action:"
+    },
+    "localAi_skipManual": {
+        "message": "Manual skip prompt (click to skip, Recommended)"
+    },
+    "localAi_skipAuto": {
+        "message": "Auto skip (with undo)"
+    },
+    "localAi_skipOverlay": {
+        "message": "Show on progress bar only (no prompt)"
+    },
+    "localAi_sensitivityLabel": {
+        "message": "Sensitivity:"
+    },
+    "localAi_sensitivityConservative": {
+        "message": "Conservative (thr 0.95 · <1% clean-video FP)"
+    },
+    "localAi_sensitivityBalanced": {
+        "message": "Balanced (thr 0.90, Recommended)"
+    },
+    "localAi_sensitivityAggressive": {
+        "message": "Aggressive recall (thr 0.85)"
+    },
+    "localAi_devicePrefLabel": {
+        "message": "Inference backend:"
+    },
+    "localAi_deviceAuto": {
+        "message": "Auto (WebGPU, fallback WASM)"
+    },
+    "localAi_deviceWebGpu": {
+        "message": "WebGPU only"
+    },
+    "localAi_deviceWasm": {
+        "message": "WASM CPU only (SIMD multi-thread)"
+    },
+    "localAi_preferredVariantLabel": {
+        "message": "Preferred weights:"
+    },
+    "localAi_preferredVariantAuto": {
+        "message": "Auto-select optimal weights"
+    },
+    "localAi_heading": {
+        "message": "Local AI Subtitle Sponsor Detection"
+    },
+    "localAi_tagExperimental": {
+        "message": "mmBERT-base · Experimental"
+    },
+    "localAi_masterSwitchOn": {
+        "message": "Enabled"
+    },
+    "localAi_masterSwitchOff": {
+        "message": "Disabled"
+    },
+    "localAi_sectionBehaviorCleanTitle": {
+        "message": "Detection & Skip Policy"
+    },
+    "localAi_behaviorNeedModelHint": {
+        "message": "Install a model below to activate; preferences can be set in advance"
+    },
+    "localAi_sectionModelTitle": {
+        "message": "Model & Cache Management"
+    },
+    "localAi_noWeightsInstalled": {
+        "message": "No model weights installed yet"
+    },
+    "localAi_tabDownload": {
+        "message": "Online / HTTP Download"
+    },
+    "localAi_tabImport": {
+        "message": "Local File Import"
+    },
+    "localAi_variantOption_q4f16": {
+        "message": "q4f16 · ~232 MB (WebGPU only)"
+    },
+    "localAi_variantOption_fp16": {
+        "message": "fp16 · ~616 MB (Apple GPU & WASM)"
+    },
+    "localAi_variantOption_int8": {
+        "message": "int8 · ~350 MB (CPU/WASM friendly)"
+    },
+    "localAi_variantOption_fp32": {
+        "message": "fp32 · ~1.23 GB (Full precision)"
+    },
+    "localAi_sectionAdvancedTitle": {
+        "message": "Hardware Overrides & Performance Benchmark"
+    },
+    "localAi_sectionAdvancedSummary": {
+        "message": "Backend: $1 · Weights: $2"
+    },
+    "localAi_summaryAuto": {
+        "message": "Auto"
+    },
+    "localAi_backendWebGpu": {
+        "message": "WebGPU"
+    },
+    "localAi_backendWasm": {
+        "message": "WASM"
+    },
+    "localAi_backendWasmShort": {
+        "message": "WASM ($1T)"
+    },
+    "localAi_benchSubheading": {
+        "message": "Hardware Benchmark"
+    },
+    "localAi_benchEmptyHint": {
+        "message": "Install at least one weight variant above to benchmark WebGPU and WASM latency on this device."
     }
 }

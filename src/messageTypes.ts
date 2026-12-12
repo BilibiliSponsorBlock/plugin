@@ -2,6 +2,7 @@
 // Message and Response Types
 //
 
+import type { LocalAiVideoState } from "./ai/types";
 import { BVID, NewVideoID, PortVideo, SegmentUUID, SponsorHideType, SponsorTime, YTID } from "./types";
 
 interface BaseMessage {
@@ -18,6 +19,7 @@ interface DefaultMessage {
     | "isChannelWhitelisted"
     | "submitTimes"
     | "refreshSegments"
+    | "redetectLocalAi"
     | "getLogs"
     | "closePopup";
 }
@@ -115,6 +117,7 @@ export interface IsInfoFoundMessageResponse {
     sponsorTimes: SponsorTime[];
     portVideo: PortVideo;
     time: number;
+    localAiState?: LocalAiVideoState;
 }
 
 interface GetVideoIdResponse {

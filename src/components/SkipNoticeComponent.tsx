@@ -1,3 +1,4 @@
+import { tLocalAi } from "../ai/i18n";
 import type { NoticeClock } from "../notices/NoticeClock";
 import { getRuleRuntime } from "../content/skipRules/bridge";
 import type { RuleCard } from "../content/skipRules/types";
@@ -5,7 +6,7 @@ import * as React from "react";
 import { getPlayerSurface } from "../player/PlayerSurface";
 import Config from "../config";
 import { getCategoryList, getCategorySupport, getCategoryWikiLink } from "../config/categoryGroups";
-import { ActionType, Category, SegmentUUID, SponsorSourceType, SponsorTime } from "../types";
+import { ActionType, Category, SegmentUUID, SponsorHideType, SponsorSourceType, SponsorTime } from "../types";
 import Utils from "../utils";
 import { categoryDisplayName, getAdvanceSkipText, getSkippingText } from "../utils/categoryUtils";
 import StackNoticeComponent from "./StackNoticeComponent";
@@ -21,7 +22,9 @@ import ThumbsUpSvg from "../svg-icons/thumbs_up_svg";
 import { getFormattedTime } from "../utils/formating";
 import { downvoteButtonColor, SkipNoticeAction } from "../utils/noticeUtils";
 import { generateUserID } from "../utils/setup";
-import { getCid, getVideo } from "../utils/video";
+import { getCid, getVideo, getVideoID } from "../utils/video";
+import { getContentApp } from "../content/app";
+import { CONTENT_EVENTS } from "../content/app/events";
 
 import { SegmentPlaybackState, initialPlayback, isAutoSkipCard, isUpcomingCard, noticePresentation } from "../notices/SkipNoticeModel";
 
@@ -124,17 +127,59 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
             : Config.config.skipNoticeDuration;
     };
 
+    private isLocalAiOnly(): boolean {
+        return this.segments.length > 0 && this.segments.every((s) => s.source === SponsorSourceType.LocalAI);
+    }
+
+    private dismissLocalAiSegments(): void {
+        const app = getContentApp();
+        for (const seg of this.segments) {
+            getRuleRuntime()?.action({ kind: "dismiss", id: seg.UUID });
+            seg.hidden = SponsorHideType.Hidden;
+            app.bus.emit(
+                CONTENT_EVENTS.SEGMENT_UPDATED,
+                {
+                    videoID: getVideoID(),
+                    UUID: seg.UUID,
+                    segment: seg,
+                    reason: "popupHide",
+                },
+                { source: "skipNotice.dismissLocalAi" }
+            );
+        }
+        this.closeListener();
+    }
+
+    private copyLocalAiToSubmitting(): void {
+        for (const seg of this.segments) {
+            this.props.contentContainer().addSubmittingSegment({
+                cid: getCid(),
+                segment: [...seg.segment] as SponsorTime["segment"],
+                UUID: generateUserID() as SegmentUUID,
+                category: seg.category,
+                actionType: seg.actionType,
+                source: SponsorSourceType.Local,
+            });
+        }
+        this.props.contentContainer().resetSponsorSubmissionNotice();
+        this.setState({
+            thanksForVotingText: tLocalAi("addedToSubmitting"),
+        });
+    }
     render(): React.ReactElement {
         const firstColumn = <>
             {this.getSkipButton(0)}
             {(this.isSpeedUpForCurrentSegment() || this.speedUpPaused) && this.getSpeedUpControlButton()}
         </>;
 
+        const baseTitle = this.upcoming
+            ? getAdvanceSkipText(this.segments, this.playback[0] === SegmentPlaybackState.Skipped)
+            : getSkippingText(this.segments, this.hasSkipped());
+        const noticeTitle = this.isLocalAiOnly() ? `[AI] ${baseTitle}` : baseTitle;
+
         return (
             <StackNoticeComponent
-                noticeTitle={this.upcoming
-                    ? getAdvanceSkipText(this.segments, this.playback[0] === SegmentPlaybackState.Skipped)
-                    : getSkippingText(this.segments, this.hasSkipped())}
+                noticeTitle={noticeTitle}
                 idSuffix={this.idSuffix}
                 startFaded={this.isFadedNotice()}
                 maxCountdownTime={this.getMaxCountdownTime}
@@ -196,6 +241,39 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
     }
 
     getBottomRow(): JSX.Element[] {
+        if (this.isLocalAiOnly()) {
+            return [
+                <tr id={"sponsorSkipNoticeSecondRow" + this.idSuffix} key={0}>
+                    <td
+                        id={"sponsorTimesVoteButtonsContainer" + this.idSuffix}
+                        className="sponsorTimesVoteButtonsContainer"
+                    >
+                        {!this.state.thanksForVotingText ? (
+                            <>
+                                <button
+                                    type="button"
+                                    className="sponsorSkipObject sponsorSkipNoticeButton"
+                                    style={{ marginRight: "6px" }}
+                                    onClick={() => this.dismissLocalAiSegments()}
+                                >
+                                    {tLocalAi("dismissSegment")}
+                                </button>
+                                <button
+                                    type="button"
+                                    className="sponsorSkipObject sponsorSkipNoticeButton"
+                                    onClick={() => this.copyLocalAiToSubmitting()}
+                                >
+                                    {tLocalAi("convertToSubmitting")}
+                                </button>
+                            </>
+                        ) : (
+                            <span className="sponsorTimesInfoMessage">{this.state.thanksForVotingText}</span>
+                        )}
+                    </td>
+                </tr>,
+            ];
+        }
+
         return [
             /* Bottom Row */
             <tr id={"sponsorSkipNoticeSecondRow" + this.idSuffix} key={0}>

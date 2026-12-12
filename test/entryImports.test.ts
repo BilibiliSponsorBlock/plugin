@@ -43,3 +43,11 @@ test("content 不引入后台 OTA 执行模块", () => {
     expect(dependencies.has("background.ts")).toBe(false);
     expect([...dependencies].filter((file) => file.startsWith("requests/background/"))).toEqual([]);
 });
+
+test("常规入口绝不引入端侧 AI ONNX 推理 worker", () => {
+    for (const entry of ["content.ts", "background.ts", "options.ts", "popup/popupRender.tsx"]) {
+        const dependencies = runtimeDependencies(entry);
+        expect(dependencies.has("ai/offscreen/inference.worker.ts")).toBe(false);
+        expect(dependencies.has("ai/offscreen/offscreen.ts")).toBe(false);
+    }
+});

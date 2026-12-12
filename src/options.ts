@@ -54,6 +54,7 @@ import { setupWebDavBackup } from "./options/webdavBackup";
 import { omitCloudBackupSecrets } from "./backup/webdav";
 import { PURIFY_CONFIG_KEYS, PurifyConfigKey, RECOMMENDED_PURIFY_CONFIG_KEYS } from "./content/pagePurify";
 import { requestServerPermissions } from "./options/serverPermissions";
+import { mountLocalAiSettings } from "./options/localAi/LocalAiSettings";
 
 let embed = false;
 
@@ -384,6 +385,9 @@ async function init() {
                 break;
             case "react-UploaderSkipRulesComponent":
                 uploaderSkipRulesEditors.push(new UploaderSkipRules(optionsElements[i]));
+                break;
+            case "react-LocalAiSettingsComponent":
+                mountLocalAiSettings(optionsElements[i]);
                 break;
             case "cache-stats": {
                 setupCacheManagement(optionsElements[i] as HTMLElement);

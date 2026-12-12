@@ -154,6 +154,7 @@ export function updatePreviewBar(): void {
                 selectedSegment: selectedSegment && segment.UUID === selectedSegment,
                 UUID: segment.UUID,
                 description: (segment as SponsorTime & { description?: string }).description,
+                confidence: segment.confidence,
             });
         });
     }

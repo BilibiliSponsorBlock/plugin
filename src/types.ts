@@ -68,6 +68,7 @@ export enum SponsorSourceType {
     Local = 1,
     YouTube = 2,
     Danmaku = 3,
+    LocalAI = 4,
 }
 export interface SponsorTime {
     segment: [number] | [number, number];
@@ -81,6 +82,8 @@ export interface SponsorTime {
     hidden?: SponsorHideType;
     source: SponsorSourceType;
     videoDuration?: number;
+    /** Optional mean cue probability (0..1) populated for SponsorSourceType.LocalAI segments. */
+    confidence?: number;
 }
 
 export interface SponsorTimeHashedID {

@@ -1,6 +1,6 @@
 import Config from "../config";
 import { asyncRequestToServer } from "../requests/requests";
-import { SponsorTime } from "../types";
+import { SponsorSourceType, SponsorTime } from "../types";
 import { logDebug } from "../utils/logger";
 import { contentState } from "./state";
 
@@ -54,6 +54,6 @@ export function recordSkippedSegments(
             counted = true;
         }
 
-        reportViewedSponsorTime(segment.UUID);
+        if (segment.source !== SponsorSourceType.LocalAI) reportViewedSponsorTime(segment.UUID);
     }
 }

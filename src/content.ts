@@ -25,6 +25,7 @@ import {
     getPageLoaded,
     syncContentStateStore,
 } from "./content/state";
+import { registerLocalAiManager, resetLocalAiState } from "./content/localAiManager";
 import { setupMessageListener } from "./content/messageHandler";
 import { addHotkeyListener } from "./content/hotkeyHandler";
 import { registerVideoListeners } from "./content/videoListeners";
@@ -112,6 +113,7 @@ function init(): void {
     registerPopupManager();
     registerSkipUIManager();
     registerSkipRules({ record: recordSkippedSegments });
+    registerLocalAiManager();
     app.commands.register("config/applyCategoryColors", () => setCategoryColorCSSVariables());
 
     setCategoryColorCSSVariables();
@@ -145,6 +147,7 @@ function init(): void {
 
 function resetValues() {
     resetSubmissionState();
+    resetLocalAiState();
 
     contentState.previewedSegment = false;
     contentState.sponsorTimes = [];

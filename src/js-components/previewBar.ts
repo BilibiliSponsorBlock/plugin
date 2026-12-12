@@ -1,3 +1,4 @@
+import { tLocalAi } from "../ai/i18n";
 import Config from "../config";
 import { ChapterVote } from "../render/ChapterVote";
 import { ActionType, SponsorHideType, SponsorSourceType, SponsorTime } from "../types";
@@ -146,7 +147,15 @@ class PreviewBar {
         const unsubmittedPrefix = segment.unsubmitted ? this.getMessage("unsubmitted") : "";
         const categoryEl = doc.createElement("span");
         categoryEl.className = "sponsorTooltipCategory";
-        categoryEl.textContent = unsubmittedPrefix ? `${unsubmittedPrefix} ${name}` : name;
+        if (segment.source === SponsorSourceType.LocalAI) {
+            // Local AI segments carry a confidence score instead of a submitted/unsubmitted state.
+            categoryEl.textContent =
+                typeof segment.confidence === "number" && Number.isFinite(segment.confidence)
+                    ? tLocalAi("previewBarTooltipConfidence", [name, String(Math.round(segment.confidence * 100))])
+                    : tLocalAi("previewBarTooltip", name);
+        } else {
+            categoryEl.textContent = unsubmittedPrefix ? `${unsubmittedPrefix} ${name}` : name;
+        }
         header.append(categoryEl);
 
         const [start, end] = segment.segment;

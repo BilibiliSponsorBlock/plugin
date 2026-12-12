@@ -50,6 +50,7 @@ import { seekFrameByKeyPressListener } from "./hotkeyHandler";
 import type { PlayerUIReadySnapshot } from "./playerUi";
 import { getSkipNoticeContentContainer } from "./skipNoticeContentContainer";
 import { isSponsorCounted, unmarkSponsorCounted } from "./skipStats";
+import { triggerLocalAiDetection } from "./localAiManager";
 import { contentState, syncContentStateStore } from "./state";
 
 const utils = new Utils();
@@ -259,6 +260,7 @@ function sendInfoUpdatedMessage(portVideo = contentState.portVideo): void {
         sponsorTimes: contentState.sponsorTimes,
         portVideo,
         time: getVideo()?.currentTime ?? 0,
+        localAiState: contentState.localAiState,
     });
 }
 
@@ -489,6 +491,27 @@ export async function sponsorsLookup(keepOldSubmissions = true, ignoreServerCach
         return;
     }
 
+    if (Config.config.localAiEnabled && Config.config.localAiTriggerMode === "offlineOnly") {
+        const preservedLocal = (contentState.sponsorTimes ?? []).filter(
+            (s) =>
+                s.source === SponsorSourceType.Local ||
+                (keepOldSubmissions && !ignoreServerCache && s.source === SponsorSourceType.LocalAI)
+        );
+        contentState.lastResponseStatus = 200;
+        contentState.rawSegments = [];
+        contentState.sponsorTimes = preservedLocal;
+        contentState.sponsorDataFound = preservedLocal.length > 0;
+        emitSegmentsLoaded("segmentSubmission.sponsorsLookup.offlineOnly");
+        void triggerLocalAiDetection({
+            videoID,
+            cid,
+            hasServerSponsorSegments: false,
+            serverFailed: false,
+            ignoreCache: ignoreServerCache,
+        });
+        return;
+    }
+
     const hashPrefix = (await getVideoIDHash(videoID)).slice(0, 4) as BVID & HashedValue;
     const segmentResponse = await getSegmentsByVideoID(videoID, ignoreServerCache);
 
@@ -506,7 +529,10 @@ export async function sponsorsLookup(keepOldSubmissions = true, ignoreServerCach
 
             if (contentState.sponsorTimes !== null && keepOldSubmissions) {
                 for (let i = 0; i < contentState.sponsorTimes.length; i++) {
-                    if (contentState.sponsorTimes[i].source === SponsorSourceType.Local) {
+                    if (
+                        contentState.sponsorTimes[i].source === SponsorSourceType.Local ||
+                        (!ignoreServerCache && contentState.sponsorTimes[i].source === SponsorSourceType.LocalAI)
+                    ) {
                         receivedSegments.push(contentState.sponsorTimes[i]);
                     }
                 }
@@ -544,6 +570,22 @@ export async function sponsorsLookup(keepOldSubmissions = true, ignoreServerCach
         }
     }
     emitSegmentsLoaded("segmentSubmission.sponsorsLookup");
+    if (videoID === getVideoID()) {
+        const hasServerSponsorSegments = (contentState.sponsorTimes ?? []).some(
+            (s) =>
+                s.source === SponsorSourceType.Server &&
+                s.category === ("sponsor" as Category) &&
+                s.hidden === SponsorHideType.Visible
+        );
+        const serverFailed = segmentResponse?.status !== 200 && segmentResponse?.status !== 404;
+        void triggerLocalAiDetection({
+            videoID,
+            cid,
+            hasServerSponsorSegments,
+            serverFailed,
+            ignoreCache: ignoreServerCache,
+        });
+    }
     if (segmentResponse.status === 200 && videoID === getVideoID()) {
         void checkCidReplacement(videoID, segmentResponse.rawSegments ?? segmentResponse.segments ?? [],
             () => sponsorsLookup(true, true, true)).catch(() => { /* Best effort; retain current playback. */ });

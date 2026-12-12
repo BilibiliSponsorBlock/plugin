@@ -7,7 +7,19 @@ import { reportCidReplacement } from "./requests/background/cidReplacement";
 import { checkExtensionUpdate, setupExtensionUpdates } from "./requests/background/extensionUpdate";
 import { checkSponsorRegexConfigUpdate } from "./requests/background/sponsorRegexConfigUpdate";
 import { callAPI, serverRouter } from "./requests/background-request-proxy";
-import { clearAllCacheBackground, segmentsCache, videoLabelCache } from "./requests/background/backgroundCache";
+import { localAiOffscreenManager } from "./ai/offscreenManager";
+import { LOCAL_AI_SELF_TEST_CUES } from "./ai/offscreen/protocol";
+import {
+    DEFAULT_LOCAL_AI_REPO,
+    LOCAL_AI_MODEL_VERSION,
+    LocalAiDetectResult,
+    LocalAiDevice,
+    LocalAiDevicePreference,
+    LocalAiSensitivity,
+    ModelVariant,
+    SubtitleCue,
+} from "./ai/types";
+import { clearAllCacheBackground, localAiResultCache, segmentsCache, videoLabelCache } from "./requests/background/backgroundCache";
 import { getSegmentsBackground } from "./requests/background/segmentRequest";
 import { getVideoLabelBackground } from "./requests/background/videoLabelRequest";
 import { submitVote } from "./requests/background/voteRequest";
@@ -352,6 +364,78 @@ function setupBackgroundRequestProxy() {
             return true;
         }
 
+        // ============ Local AI Inference Handlers ============
+        if (request.message === "localAiDetect") {
+            handleLocalAiDetectBackground({
+                videoID: String(request.videoID || ""),
+                cid: String(request.cid || ""),
+                cues: Array.isArray(request.cues) ? (request.cues as SubtitleCue[]) : [],
+                sensitivity: (request.sensitivity || Config.config.localAiSensitivity) as LocalAiSensitivity,
+                devicePreference: (request.devicePreference || Config.config.localAiDevicePreference) as LocalAiDevicePreference,
+                preferredVariant: (request.preferredVariant || Config.config.localAiPreferredVariant) as ModelVariant | "auto",
+                repo: String(request.repo || Config.config.localAiModelRepo || DEFAULT_LOCAL_AI_REPO),
+                ignoreCache: Boolean(request.ignoreCache),
+            })
+                .then(callback)
+                .catch((error: Error) =>
+                    callback({ ok: false, code: "worker-error", message: error?.message || String(error) })
+                );
+            return true;
+        }
+
+        if (request.message === "localAiProbe") {
+            localAiOffscreenManager
+                .probe(String(request.repo || Config.config.localAiModelRepo || DEFAULT_LOCAL_AI_REPO))
+                .then(callback)
+                .catch((error: Error) => callback({ ok: false, message: error?.message || String(error) }));
+            return true;
+        }
+
+        if (request.message === "localAiSelfTest") {
+            localAiOffscreenManager
+                .detect({
+                    cues: [...LOCAL_AI_SELF_TEST_CUES],
+                    sensitivity: (request.sensitivity || Config.config.localAiSensitivity) as LocalAiSensitivity,
+                    devicePreference: (request.devicePreference || Config.config.localAiDevicePreference) as LocalAiDevicePreference,
+                    preferredVariant: (request.preferredVariant || Config.config.localAiPreferredVariant) as ModelVariant | "auto",
+                    repo: String(request.repo || Config.config.localAiModelRepo || DEFAULT_LOCAL_AI_REPO),
+                })
+                .then(callback)
+                .catch((error: Error) =>
+                    callback({ ok: false, code: "worker-error", message: error?.message || String(error) })
+                );
+            return true;
+        }
+
+        if (request.message === "localAiBenchmark") {
+            localAiOffscreenManager
+                .benchmark({
+                    variant: request.variant as ModelVariant,
+                    device: request.device as LocalAiDevice,
+                    sensitivity: (request.sensitivity || Config.config.localAiSensitivity) as LocalAiSensitivity,
+                    repo: String(request.repo || Config.config.localAiModelRepo || DEFAULT_LOCAL_AI_REPO),
+                })
+                .then(callback)
+                .catch((error: Error) =>
+                    callback({
+                        key: `${request.variant}:${request.device}`,
+                        ok: false,
+                        variant: request.variant,
+                        device: request.device,
+                        threads: 1,
+                        error: error?.message || String(error),
+                    })
+                );
+            return true;
+        }
+
+        if (request.message === "localAiInvalidate") {
+            Promise.all([localAiResultCache.clear(), localAiOffscreenManager.disposeAndClose()])
+                .then(() => callback({ ok: true }))
+                .catch((error: Error) => callback({ ok: false, error: error?.message || String(error) }));
+            return true;
+        }
+
         return false;
     });
 }
@@ -367,4 +451,63 @@ async function getCacheStatsBackground(): Promise<{ segments: CacheStats; videoL
         segments: segmentStats,
         videoLabels: videoLabelStats,
     };
+}
+
+function quickSubtitleFingerprint(cues: readonly SubtitleCue[]): string {
+    let hash = 2166136261;
+    for (let i = 0; i < cues.length; i++) {
+        const line = `${cues[i].from}:${cues[i].to}:${cues[i].text}`;
+        for (let j = 0; j < line.length; j++) {
+            hash ^= line.charCodeAt(j);
+            hash = Math.imul(hash, 16777619);
+        }
+    }
+    return `${cues.length}_${(hash >>> 0).toString(16)}`;
+}
+
+async function handleLocalAiDetectBackground(params: {
+    videoID: string;
+    cid: string;
+    cues: SubtitleCue[];
+    sensitivity: LocalAiSensitivity;
+    devicePreference: LocalAiDevicePreference;
+    preferredVariant: ModelVariant | "auto";
+    repo: string;
+    ignoreCache: boolean;
+}): Promise<LocalAiDetectResult> {
+    if (!params.cues.length) {
+        return { ok: false, code: "invalid-input", message: "No subtitle cues provided." };
+    }
+    // Exclude `devicePreference` from the cache key because WebGPU vs WASM produce equivalent
+    // detections for the same weights, while keeping `preferredVariant` since quantization
+    // levels (q4f16/int8/fp16/fp32) have distinct probabilities.
+    const cacheKey = [
+        LOCAL_AI_MODEL_VERSION,
+        params.repo,
+        params.videoID,
+        params.cid,
+        params.sensitivity,
+        params.preferredVariant,
+        quickSubtitleFingerprint(params.cues),
+    ].join("|");
+
+    if (!params.ignoreCache) {
+        const cached = await localAiResultCache.get(cacheKey, true);
+        if (cached) {
+            return { ...cached, cached: true };
+        }
+    }
+
+    const result = await localAiOffscreenManager.detect({
+        cues: params.cues,
+        sensitivity: params.sensitivity,
+        devicePreference: params.devicePreference,
+        preferredVariant: params.preferredVariant,
+        repo: params.repo,
+    });
+
+    if (result.ok) {
+        await localAiResultCache.set(cacheKey, result);
+    }
+    return result;
 }

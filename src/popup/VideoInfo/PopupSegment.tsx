@@ -3,7 +3,7 @@ import * as React from "react";
 import Config from "../../config";
 import { getCategoryRecordKey } from "../../config/categoryGroups";
 import { Message, VoteResponse } from "../../messageTypes";
-import { ActionType, SegmentUUID, SponsorHideType, SponsorTime } from "../../types";
+import { ActionType, SegmentUUID, SponsorHideType, SponsorSourceType, SponsorTime } from "../../types";
 import { shortCategoryName } from "../../utils/categoryUtils";
 import { getErrorMessage, getFormattedTime } from "../../utils/formating";
 import { MessageInstance } from "antd/es/message/interface";
@@ -127,6 +127,11 @@ class PopupSegment extends React.Component<PopupSegmentProps, PopupSegmentState>
         const locked = this.props.segment.locked;
         const category = this.props.segment.category;
         const segment = this.props.segment.segment;
+        const isLocalAi = this.props.segment.source === SponsorSourceType.LocalAI;
+        const confidencePct =
+            isLocalAi && typeof this.props.segment.confidence === "number" && Number.isFinite(this.props.segment.confidence)
+                ? ` ${Math.round(this.props.segment.confidence * 100)}%`
+                : "";
 
         return (
             <Spin spinning={this.state.isVoting} delay={10}>
@@ -151,27 +156,48 @@ class PopupSegment extends React.Component<PopupSegmentProps, PopupSegmentState>
                                 className="dot sponsorTimesCategoryColorCircle"
                                 style={{ backgroundColor: Config.config.barTypes[getCategoryRecordKey(category)]?.color }}
                             ></span>
-                            <span className="summaryLabel">{shortCategoryName(category) + this.extraInfo()}</span>
+                            {isLocalAi && (
+                                <span
+                                    className="sbAiSegmentBadge"
+                                    style={{
+                                        display: "inline-block",
+                                        marginRight: "4px",
+                                        padding: "0 4px",
+                                        borderRadius: "3px",
+                                        fontSize: "10px",
+                                        fontWeight: 700,
+                                        background: "rgba(0, 212, 0, 0.2)",
+                                        border: "1px solid rgba(0, 212, 0, 0.55)",
+                                    }}
+                                >
+                                    AI
+                                </span>
+                            )}
+                            <span className="summaryLabel">{shortCategoryName(category) + confidencePct + this.extraInfo()}</span>
                         </div>
                         <div style={{ margin: "5px" }}>{this.segmentFromToTime()}</div>
                     </summary>
 
                     <div className="sbVoteButtonsContainer">
-                        <img
-                            className="voteButton"
-                            title={chrome.i18n.getMessage("upvote")}
-                            src="/icons/thumbs_up.svg"
-                            onClick={() => this.vote.bind(this)(1, UUID)}
-                        ></img>
+                        {!isLocalAi && (
+                            <>
+                                <img
+                                    className="voteButton"
+                                    title={chrome.i18n.getMessage("upvote")}
+                                    src="/icons/thumbs_up.svg"
+                                    onClick={() => this.vote.bind(this)(1, UUID)}
+                                ></img>
 
-                        <img
-                            className="voteButton"
-                            title={chrome.i18n.getMessage("downvote")}
-                            src={
-                                locked && Config.config.isVip ? "icons/thumbs_down_locked.svg" : "icons/thumbs_down.svg"
-                            }
-                            onClick={() => this.vote.bind(this)(0, UUID)}
-                        ></img>
+                                <img
+                                    className="voteButton"
+                                    title={chrome.i18n.getMessage("downvote")}
+                                    src={
+                                        locked && Config.config.isVip ? "icons/thumbs_down_locked.svg" : "icons/thumbs_down.svg"
+                                    }
+                                    onClick={() => this.vote.bind(this)(0, UUID)}
+                                ></img>
+                            </>
+                        )}
 
                         <img
                             className="voteButton"
