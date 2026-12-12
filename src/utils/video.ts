@@ -12,7 +12,7 @@ import { getPropertyFromWindow } from "./injectedScriptMessageUtils";
 import { logUiLifecycle } from "./logger";
 import { getBilibiliVideoID } from "./parseVideoID";
 import { injectScript } from "./scriptInjector";
-import { parseBvidAndCidFromVideoId } from "./videoIdUtils";
+import { getVideoRouteKey, parseBvidAndCidFromVideoId } from "./videoIdUtils";
 
 export type ChannelID = string & { __channelID: never };
 export enum ChannelIDStatus {
@@ -32,6 +32,8 @@ let videoMutationObserver: MutationObserver | null = null;
 let videoMutationListenerElement: HTMLElement | null = null;
 
 let videoID: NewVideoID | null = null;
+let videoRouteKey: string | null = null;
+let routeGeneration = 0;
 let pageType: PageType = PageType.Unknown;
 let pageUrl = "";
 let channelIDInfo: ChannelIDInfo;
@@ -43,6 +45,8 @@ interface VideoIDChangeOptions {
     url?: string;
     clearVideoOnNull?: boolean;
     source?: string;
+    routeKey?: string | null;
+    generation?: number;
 }
 
 const videoIDPageTypes = [PageType.Video, PageType.List, PageType.Festival, PageType.Anime, PageType.Embed];
@@ -107,32 +111,50 @@ export function setupVideoModule() {
 }
 
 export async function checkIfNewVideoID(): Promise<boolean> {
+    const generation = routeGeneration;
     const id = await getBilibiliVideoID();
+    if (generation !== routeGeneration) return false;
 
     if (id === videoID) return false;
-    return await videoIDChange(id, { source: "utils/video.checkIfNewVideoID" });
+    return await videoIDChange(id, { source: "utils/video.checkIfNewVideoID", generation });
+}
+
+async function resolveRouteVideoID(url: string, source: string): Promise<boolean> {
+    const generation = ++routeGeneration;
+    const nextPageType = updatePageContext(url, source);
+    const nextRouteKey = getVideoRouteKey(url);
+    const previousVideoID = videoID;
+    const routeChangedVideo = Boolean(previousVideoID && videoRouteKey && nextRouteKey && nextRouteKey !== videoRouteKey);
+
+    if (routeChangedVideo) {
+        resetValues();
+    }
+
+    const id = await getBilibiliVideoID(url, routeChangedVideo ? { excludeVideoID: previousVideoID } : undefined);
+    if (generation !== routeGeneration) return false;
+
+    return await videoIDChange(id, {
+        url,
+        clearVideoOnNull: !pageTypeSupportsVideoID(nextPageType) || routeChangedVideo,
+        source,
+        routeKey: nextRouteKey,
+        generation,
+    });
 }
 
 export async function checkVideoIDChange(): Promise<boolean> {
-    const id = await getBilibiliVideoID();
-
-    return await videoIDChange(id, { source: "utils/video.checkVideoIDChange" });
+    return await resolveRouteVideoID(document.URL, "utils/video.checkVideoIDChange");
 }
 
 async function handleRouteChange(url: string, source: string): Promise<boolean> {
-    const nextPageType = updatePageContext(url, source);
-
-    return await videoIDChange(
-        await getBilibiliVideoID(url),
-        {
-            url,
-            clearVideoOnNull: !pageTypeSupportsVideoID(nextPageType),
-            source,
-        }
-    );
+    return await resolveRouteVideoID(url, source);
 }
 
 async function videoIDChange(id: NewVideoID | null, options: VideoIDChangeOptions = {}): Promise<boolean> {
+    if (options.generation !== undefined && options.generation !== routeGeneration) {
+        return false;
+    }
+
     const nextPageType = updatePageContext(options.url ?? document.URL, options.source ?? "utils/video.videoIDChange");
     const clearVideoOnNull = options.clearVideoOnNull ?? !pageTypeSupportsVideoID(nextPageType);
     logUiLifecycle("video", "state", {
@@ -155,12 +177,12 @@ async function videoIDChange(id: NewVideoID | null, options: VideoIDChangeOption
         return false;
     }
 
-    // Refresh content even when ID didn't change (e.g. URL params removed) so segments/UI update
-    if ([PageType.Festival, PageType.Anime].includes(getPageType())) {
-        getContentApp().bus.emit(CONTENT_EVENTS.VIDEO_ID_CHANGED, { videoID: id }, { source: "utils/video.videoIDChange.refresh" });
-    }
     // Element replacement/visibility is handled separately from video identity.
     if (videoID === id) {
+        // Refresh content even when ID didn't change (e.g. URL params removed) so segments/UI update
+        if (id && [PageType.Festival, PageType.Anime].includes(getPageType())) {
+            getContentApp().bus.emit(CONTENT_EVENTS.VIDEO_ID_CHANGED, { videoID: id }, { source: "utils/video.videoIDChange.refresh" });
+        }
         logUiLifecycle("video", "state", {
             action: "videoIDChangeIgnoredSameId",
             videoID: id,
@@ -183,13 +205,14 @@ async function videoIDChange(id: NewVideoID | null, options: VideoIDChangeOption
 
     resetValues();
     videoID = id;
+    videoRouteKey = id ? (options.routeKey ?? getVideoRouteKey(options.url ?? document.URL)) : null;
 
     //id is not valid
     if (!id) return true;
 
     // Wait for options to be ready
     await Config.ready;
-    if (videoID !== id) return true;
+    if (videoID !== id || (options.generation !== undefined && options.generation !== routeGeneration)) return true;
 
     // Update whitelist data when the video data is loaded
     void whitelistCheck();
@@ -208,6 +231,7 @@ function resetValues() {
     getContentApp().bus.emit(CONTENT_EVENTS.VIDEO_RESET_REQUESTED, { reason: "videoIDChange" }, { source: "utils/video.resetValues" });
 
     videoID = null;
+    videoRouteKey = null;
     ++channelRequestGeneration;
     waitingForChannelID = false;
     channelIDInfo = {
@@ -457,7 +481,10 @@ async function refreshVideoAttachments(trigger = "unknown"): Promise<void> {
             .then(() => getBilibiliVideoID())
             .then((id) => videoIDChange(id, { source: "utils/video.refreshVideoAttachments.embed" }));
     } else {
-        void videoIDChange(await getBilibiliVideoID(), { source: "utils/video.refreshVideoAttachments" });
+        const generation = routeGeneration;
+        const id = await getBilibiliVideoID();
+        if (generation !== routeGeneration) return;
+        void videoIDChange(id, { source: "utils/video.refreshVideoAttachments", generation });
     }
 }
 
