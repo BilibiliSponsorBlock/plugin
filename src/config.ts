@@ -41,6 +41,7 @@ import {
     LocalAiModelHost,
     LocalAiSensitivity,
     LocalAiTriggerMode,
+    LocalAiWindowOverlap,
     ModelVariant,
 } from "./ai/types";
 
@@ -82,6 +83,7 @@ interface SBConfig {
     localAiTriggerMode: LocalAiTriggerMode;
     localAiSkipOption: CategorySkipOption;
     localAiSensitivity: LocalAiSensitivity;
+    localAiWindowOverlap: LocalAiWindowOverlap;
     localAiDevicePreference: LocalAiDevicePreference;
     localAiPreferredVariant: ModelVariant | "auto";
     localAiModelHost: LocalAiModelHost;
@@ -487,6 +489,7 @@ const syncDefaults = {
     localAiTriggerMode: "fallback" as LocalAiTriggerMode,
     localAiSkipOption: CategorySkipOption.ManualSkip,
     localAiSensitivity: "balanced" as LocalAiSensitivity,
+    localAiWindowOverlap: 128 as LocalAiWindowOverlap,
     localAiDevicePreference: "auto" as LocalAiDevicePreference,
     localAiPreferredVariant: "auto" as ModelVariant | "auto",
     localAiModelHost: "auto" as LocalAiModelHost,

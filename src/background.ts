@@ -9,6 +9,7 @@ import { checkSponsorRegexConfigUpdate } from "./requests/background/sponsorRege
 import { callAPI, serverRouter } from "./requests/background-request-proxy";
 import { localAiOffscreenManager } from "./ai/offscreenManager";
 import { LOCAL_AI_SELF_TEST_CUES } from "./ai/offscreen/protocol";
+import { normalizeWindowOverlap } from "./ai/postprocess";
 import {
     DEFAULT_LOCAL_AI_REPO,
     LOCAL_AI_MODEL_VERSION,
@@ -16,6 +17,7 @@ import {
     LocalAiDevice,
     LocalAiDevicePreference,
     LocalAiSensitivity,
+    LocalAiWindowOverlap,
     ModelVariant,
     SubtitleCue,
 } from "./ai/types";
@@ -371,6 +373,7 @@ function setupBackgroundRequestProxy() {
                 cid: String(request.cid || ""),
                 cues: Array.isArray(request.cues) ? (request.cues as SubtitleCue[]) : [],
                 sensitivity: (request.sensitivity || Config.config.localAiSensitivity) as LocalAiSensitivity,
+                windowOverlap: normalizeWindowOverlap(request.windowOverlap ?? Config.config.localAiWindowOverlap),
                 devicePreference: (request.devicePreference || Config.config.localAiDevicePreference) as LocalAiDevicePreference,
                 preferredVariant: (request.preferredVariant || Config.config.localAiPreferredVariant) as ModelVariant | "auto",
                 repo: String(request.repo || Config.config.localAiModelRepo || DEFAULT_LOCAL_AI_REPO),
@@ -396,6 +399,7 @@ function setupBackgroundRequestProxy() {
                 .detect({
                     cues: [...LOCAL_AI_SELF_TEST_CUES],
                     sensitivity: (request.sensitivity || Config.config.localAiSensitivity) as LocalAiSensitivity,
+                    windowOverlap: normalizeWindowOverlap(request.windowOverlap ?? Config.config.localAiWindowOverlap),
                     devicePreference: (request.devicePreference || Config.config.localAiDevicePreference) as LocalAiDevicePreference,
                     preferredVariant: (request.preferredVariant || Config.config.localAiPreferredVariant) as ModelVariant | "auto",
                     repo: String(request.repo || Config.config.localAiModelRepo || DEFAULT_LOCAL_AI_REPO),
@@ -470,6 +474,7 @@ async function handleLocalAiDetectBackground(params: {
     cid: string;
     cues: SubtitleCue[];
     sensitivity: LocalAiSensitivity;
+    windowOverlap: LocalAiWindowOverlap;
     devicePreference: LocalAiDevicePreference;
     preferredVariant: ModelVariant | "auto";
     repo: string;
@@ -479,14 +484,15 @@ async function handleLocalAiDetectBackground(params: {
         return { ok: false, code: "invalid-input", message: "No subtitle cues provided." };
     }
     // Exclude `devicePreference` from the cache key because WebGPU vs WASM produce equivalent
-    // detections for the same weights, while keeping `preferredVariant` since quantization
-    // levels (q4f16/int8/fp16/fp32) have distinct probabilities.
+    // detections for the same weights, while keeping `preferredVariant` and `windowOverlap` since
+    // quantization levels and window overlap directly alter boundary probabilities.
     const cacheKey = [
         LOCAL_AI_MODEL_VERSION,
         params.repo,
         params.videoID,
         params.cid,
         params.sensitivity,
+        `ov${params.windowOverlap}`,
         params.preferredVariant,
         quickSubtitleFingerprint(params.cues),
     ].join("|");
@@ -501,6 +507,7 @@ async function handleLocalAiDetectBackground(params: {
     const result = await localAiOffscreenManager.detect({
         cues: params.cues,
         sensitivity: params.sensitivity,
+        windowOverlap: params.windowOverlap,
         devicePreference: params.devicePreference,
         preferredVariant: params.preferredVariant,
         repo: params.repo,

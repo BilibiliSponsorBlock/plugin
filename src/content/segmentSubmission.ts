@@ -500,7 +500,7 @@ export async function sponsorsLookup(keepOldSubmissions = true, ignoreServerCach
         contentState.lastResponseStatus = 200;
         contentState.rawSegments = [];
         contentState.sponsorTimes = preservedLocal;
-        contentState.sponsorDataFound = preservedLocal.length > 0;
+        contentState.sponsorDataFound = preservedLocal.some((s) => s.source !== SponsorSourceType.LocalAI);
         emitSegmentsLoaded("segmentSubmission.sponsorsLookup.offlineOnly");
         void triggerLocalAiDetection({
             videoID,
@@ -508,6 +508,7 @@ export async function sponsorsLookup(keepOldSubmissions = true, ignoreServerCach
             hasServerSponsorSegments: false,
             serverFailed: false,
             ignoreCache: ignoreServerCache,
+            forceRedetect: false,
         });
         return;
     }
@@ -520,54 +521,61 @@ export async function sponsorsLookup(keepOldSubmissions = true, ignoreServerCach
     contentState.lastResponseStatus = segmentResponse?.status;
 
     if (segmentResponse.status === 200) {
-        let receivedSegments: SponsorTime[] = segmentResponse.segments?.filter(segment => segment.cid === cid);
+        let receivedSegments: SponsorTime[] = segmentResponse.segments?.filter(segment => segment.cid === cid) ?? [];
         const raw = (segmentResponse.rawSegments ?? segmentResponse.segments ?? []).filter(segment => segment.cid === cid);
 
-        if (receivedSegments) {
-            const rawById = new Map(raw.map(segment => [segment.UUID, segment]));
-            receivedSegments = receivedSegments.map(segment => rawById.get(segment.UUID) ?? segment);
+        const rawById = new Map(raw.map(segment => [segment.UUID, segment]));
+        receivedSegments = receivedSegments.map(segment => rawById.get(segment.UUID) ?? segment);
 
-            if (contentState.sponsorTimes !== null && keepOldSubmissions) {
-                for (let i = 0; i < contentState.sponsorTimes.length; i++) {
-                    if (
-                        contentState.sponsorTimes[i].source === SponsorSourceType.Local ||
-                        (!ignoreServerCache && contentState.sponsorTimes[i].source === SponsorSourceType.LocalAI)
-                    ) {
-                        receivedSegments.push(contentState.sponsorTimes[i]);
-                    }
+        if (contentState.sponsorTimes !== null && keepOldSubmissions) {
+            for (let i = 0; i < contentState.sponsorTimes.length; i++) {
+                if (
+                    contentState.sponsorTimes[i].source === SponsorSourceType.Local ||
+                    (!ignoreServerCache && contentState.sponsorTimes[i].source === SponsorSourceType.LocalAI)
+                ) {
+                    receivedSegments.push(contentState.sponsorTimes[i]);
                 }
             }
-
-            const oldSegments = new Map([...(contentState.rawSegments ?? []), ...(contentState.sponsorTimes ?? [])].map(segment => [segment.UUID, segment]));
-            const candidates = new Map([...raw, ...receivedSegments].map(segment => [segment.UUID, segment]));
-
-            if (keepOldSubmissions) {
-                for (const segment of candidates.values()) {
-                    const previous = oldSegments.get(segment.UUID);
-                    if (previous) {
-                        segment.hidden = previous.hidden;
-                        segment.category = previous.category;
-                    }
-                }
-            }
-
-            const downvotedData = Config.local.downvotedSegments[hashPrefix];
-            if (downvotedData) {
-                for (const segment of candidates.values()) {
-                    const hashedUUID = await getHash(segment.UUID, 1);
-                    const segmentDownvoteData = downvotedData.segments.find((downvote) => downvote.uuid === hashedUUID);
-                    if (segmentDownvoteData) {
-                        segment.hidden = segmentDownvoteData.hidden;
-                    }
-                }
-            }
-            refreshMinimumDuration(receivedSegments, Config.config.minDuration);
-            if (videoID !== getVideoID()) return;
-            // Publish only after all candidates have inherited user exclusions.
-            contentState.rawSegments = raw;
-            contentState.sponsorTimes = receivedSegments;
-            contentState.sponsorDataFound = receivedSegments.length > 0;
         }
+
+        const oldSegments = new Map([...(contentState.rawSegments ?? []), ...(contentState.sponsorTimes ?? [])].map(segment => [segment.UUID, segment]));
+        const candidates = new Map([...raw, ...receivedSegments].map(segment => [segment.UUID, segment]));
+
+        if (keepOldSubmissions) {
+            for (const segment of candidates.values()) {
+                const previous = oldSegments.get(segment.UUID);
+                if (previous) {
+                    segment.hidden = previous.hidden;
+                    segment.category = previous.category;
+                }
+            }
+        }
+
+        const downvotedData = Config.local.downvotedSegments[hashPrefix];
+        if (downvotedData) {
+            for (const segment of candidates.values()) {
+                const hashedUUID = await getHash(segment.UUID, 1);
+                const segmentDownvoteData = downvotedData.segments.find((downvote) => downvote.uuid === hashedUUID);
+                if (segmentDownvoteData) {
+                    segment.hidden = segmentDownvoteData.hidden;
+                }
+            }
+        }
+        refreshMinimumDuration(receivedSegments, Config.config.minDuration);
+        if (videoID !== getVideoID()) return;
+        // Publish only after all candidates have inherited user exclusions.
+        contentState.rawSegments = raw;
+        contentState.sponsorTimes = receivedSegments;
+        contentState.sponsorDataFound = receivedSegments.some((s) => s.source !== SponsorSourceType.LocalAI);
+    } else if (segmentResponse.status === 404) {
+        const preserved = (contentState.sponsorTimes ?? []).filter(
+            (s) =>
+                (keepOldSubmissions && s.source === SponsorSourceType.Local) ||
+                (keepOldSubmissions && !ignoreServerCache && s.source === SponsorSourceType.LocalAI)
+        );
+        contentState.rawSegments = [];
+        contentState.sponsorTimes = preserved;
+        contentState.sponsorDataFound = preserved.some((s) => s.source !== SponsorSourceType.LocalAI);
     }
     emitSegmentsLoaded("segmentSubmission.sponsorsLookup");
     if (videoID === getVideoID()) {
@@ -584,6 +592,7 @@ export async function sponsorsLookup(keepOldSubmissions = true, ignoreServerCach
             hasServerSponsorSegments,
             serverFailed,
             ignoreCache: ignoreServerCache,
+            forceRedetect: false,
         });
     }
     if (segmentResponse.status === 200 && videoID === getVideoID()) {

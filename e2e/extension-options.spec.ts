@@ -627,3 +627,30 @@ test('persists independent rule-engine resume preferences', async ({ extensionId
     await expect(extensionPage.locator('[data-rule-setting="skipResumeAction"]')).toHaveValue('manual');
     await expect(extensionPage.locator('[data-rule-setting="speedUpResumeAction"]')).toHaveValue('manual');
 });
+
+test('configures local AI window overlap and toggles help explanation', async ({ extensionId, extensionPage, extensionServiceWorker }) => {
+    await openOptions(extensionPage, extensionId, '#experiment');
+
+    const select = extensionPage.locator('#localAiWindowOverlap');
+    const helpBtn = extensionPage.locator('#localAiWindowOverlapHelpBtn');
+    const helpBox = extensionPage.locator('#localAiWindowOverlapHelp');
+
+    await expect(select).toHaveValue('128');
+    await expect(helpBtn).toHaveAttribute('aria-expanded', 'false');
+    await expect(helpBox).toHaveCount(0);
+
+    await helpBtn.click();
+    await expect(helpBtn).toHaveAttribute('aria-expanded', 'true');
+    await expect(helpBox).toBeVisible();
+    await expect(helpBox).toContainText('384');
+
+    await helpBtn.click();
+    await expect(helpBtn).toHaveAttribute('aria-expanded', 'false');
+    await expect(helpBox).toHaveCount(0);
+
+    await select.selectOption('384');
+    await expectSyncStorage(extensionServiceWorker, 'localAiWindowOverlap', 384);
+
+    await extensionPage.reload();
+    await expect(extensionPage.locator('#localAiWindowOverlap')).toHaveValue('384');
+});

@@ -1,7 +1,9 @@
 import {
     DEFAULT_POSTPROCESS_CONFIG,
     DetectedSponsorSpan,
+    LOCAL_AI_WINDOW_OVERLAPS,
     LocalAiSensitivity,
+    LocalAiWindowOverlap,
     PostprocessConfig,
     SubtitleCue,
 } from "./types";
@@ -25,6 +27,17 @@ export interface TokenizedCues {
  */
 export function sanitizeCueText(raw: string): string {
     return raw.replace(/\r?\n+/g, " ").trim();
+}
+
+export function normalizeWindowOverlap(
+    value: unknown,
+    fallback: LocalAiWindowOverlap = 128
+): LocalAiWindowOverlap {
+    const num = typeof value === "number" ? value : Number(value);
+    if (LOCAL_AI_WINDOW_OVERLAPS.includes(num as LocalAiWindowOverlap)) {
+        return num as LocalAiWindowOverlap;
+    }
+    return fallback;
 }
 
 export function sensitivityToThreshold(

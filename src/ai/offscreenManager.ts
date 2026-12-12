@@ -231,6 +231,7 @@ export class LocalAiOffscreenManager {
     async detect(params: {
         cues: SubtitleCue[];
         sensitivity: LocalAiSensitivity;
+        windowOverlap?: number;
         devicePreference: LocalAiDevicePreference;
         preferredVariant: ModelVariant | "auto";
         repo?: string;
@@ -251,6 +252,7 @@ export class LocalAiOffscreenManager {
                     repo: params.repo || DEFAULT_LOCAL_AI_REPO,
                     cues: params.cues,
                     sensitivity: params.sensitivity,
+                    windowOverlap: params.windowOverlap,
                     devicePreference: params.devicePreference,
                     preferredVariant: params.preferredVariant,
                     ortMjsUrl: chrome.runtime.getURL("ort/ort-wasm-simd-threaded.asyncify.mjs"),

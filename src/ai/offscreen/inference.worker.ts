@@ -12,6 +12,7 @@ import {
     buildSlidingWindows,
     logitsToSponsorProbs,
     mergeAndFilterCues,
+    normalizeWindowOverlap,
     sensitivityToThreshold,
     stitchBidirectionalTokenProbs,
     tokenizeCuesWithSpans,
@@ -192,11 +193,15 @@ async function handleDetect(req: Extract<WorkerRequest, { type: "detect" }>): Pr
             };
         }
 
+        const windowOverlap =
+            typeof req.windowOverlap === "number" && Number.isFinite(req.windowOverlap)
+                ? normalizeWindowOverlap(req.windowOverlap, 128)
+                : rt.postprocessConfig.window_overlap;
         // Dynamic tail window (`padToWindowSize: false`) avoids padding overhead (60-75% faster
         // on WASM & Metal WebGPU with <0.0002 probability drift vs padded 1024).
         const windows = buildSlidingWindows(tokenIds, {
             windowSize: rt.postprocessConfig.window_size,
-            overlap: rt.postprocessConfig.window_overlap,
+            overlap: windowOverlap,
             padTokenId: rt.padTokenId,
             padToWindowSize: false,
         });

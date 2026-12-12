@@ -4214,5 +4214,29 @@
     },
     "localAi_benchEmptyHint": {
         "message": "请先在上方安装至少一个模型权重变体，即可实测对比当前设备的 WebGPU 与 WASM 推理耗时。"
+    },
+    "localAi_windowOverlapLabel": {
+        "message": "切窗重叠长度："
+    },
+    "localAi_windowOverlap128": {
+        "message": "标准 128 tokens（默认 · 速度最快）"
+    },
+    "localAi_windowOverlap256": {
+        "message": "中等 256 tokens（轻度增强接缝边界）"
+    },
+    "localAi_windowOverlap384": {
+        "message": "高重叠 384 tokens（推荐 WebGPU · 边界更准）"
+    },
+    "localAi_windowOverlap512": {
+        "message": "半窗重叠 512 tokens（最强覆盖 · 窗口数约 +45%）"
+    },
+    "localAi_windowOverlapHelpBtnAria": {
+        "message": "查看切窗重叠长度说明与推荐值"
+    },
+    "localAi_windowOverlapHelpPurpose": {
+        "message": "用途：模型单次最多读取 1024 tokens 字幕，长视频会分段滑窗并在相邻窗口之间保留一段重叠上下文。若恰饭开头的软过渡刚好落在两窗接缝处，增大重叠可让窗口同时看到前后文，减少开头漏判或识别偏窄。"
+    },
+    "localAi_windowOverlapHelpRecommend": {
+        "message": "推荐值：WebGPU 用户建议选 384（仅比默认多约 1 窗、耗时增加百毫秒左右，边界明显更稳）；仅用 CPU/WASM 建议保持 128 或 256 以兼顾响应速度；512 为半窗重叠，适合对边缘召回要求极高且不介意更高耗时的场景。"
     }
 }

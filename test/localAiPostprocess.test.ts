@@ -6,6 +6,7 @@ import {
     filterNonOverlappingAiSpans,
     logitsToSponsorProbs,
     mergeAndFilterCues,
+    normalizeWindowOverlap,
     sanitizeCueText,
     sensitivityToThreshold,
     stitchBidirectionalTokenProbs,
@@ -147,5 +148,13 @@ describe("localAi postprocess", () => {
         const kept = filterNonOverlappingAiSpans(aiSpans, serverRanges, 0.5);
         expect(kept).toHaveLength(1);
         expect(kept[0].start).toBe(200);
+    });
+
+    test("normalizeWindowOverlap accepts allowed presets and falls back safely", () => {
+        expect(normalizeWindowOverlap(128)).toBe(128);
+        expect(normalizeWindowOverlap("384")).toBe(384);
+        expect(normalizeWindowOverlap(512)).toBe(512);
+        expect(normalizeWindowOverlap(200)).toBe(128);
+        expect(normalizeWindowOverlap(undefined, 384)).toBe(384);
     });
 });

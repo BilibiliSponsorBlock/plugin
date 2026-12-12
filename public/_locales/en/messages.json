@@ -4213,5 +4213,29 @@
     },
     "localAi_benchEmptyHint": {
         "message": "Install at least one weight variant above to benchmark WebGPU and WASM latency on this device."
+    },
+    "localAi_windowOverlapLabel": {
+        "message": "Sliding window overlap:"
+    },
+    "localAi_windowOverlap128": {
+        "message": "Standard 128 tokens (Default · Fastest)"
+    },
+    "localAi_windowOverlap256": {
+        "message": "Medium 256 tokens (Mild seam boost)"
+    },
+    "localAi_windowOverlap384": {
+        "message": "High 384 tokens (Recommended for WebGPU)"
+    },
+    "localAi_windowOverlap512": {
+        "message": "Half-window 512 tokens (Max coverage · ~45% more windows)"
+    },
+    "localAi_windowOverlapHelpBtnAria": {
+        "message": "Explain sliding window overlap and recommended values"
+    },
+    "localAi_windowOverlapHelpPurpose": {
+        "message": "Purpose: The model reads up to 1024 tokens per window, splitting longer videos into overlapping sliding windows. When a soft sponsor intro lands near a seam between windows, larger overlap gives wider left/right context and reduces clipped boundaries."
+    },
+    "localAi_windowOverlapHelpRecommend": {
+        "message": "Recommended: 384 for WebGPU (typically ~1 extra window / ~150 ms with noticeably steadier boundaries). Keep 128 or 256 on CPU/WASM for faster response; 512 (half-window) maximizes seam coverage at ~45% higher compute cost."
     }
 }

@@ -24,6 +24,7 @@ import {
     LocalAiModelHost,
     LocalAiSensitivity,
     LocalAiTriggerMode,
+    LocalAiWindowOverlap,
     MODEL_VARIANT_ORDER,
     MODEL_VARIANTS,
     ModelVariant,
@@ -78,6 +79,10 @@ export const LocalAiSettings: React.FC = () => {
     const [triggerMode, setTriggerMode] = React.useState<LocalAiTriggerMode>(() => Config.config.localAiTriggerMode);
     const [skipOption, setSkipOption] = React.useState<CategorySkipOption>(() => Config.config.localAiSkipOption);
     const [sensitivity, setSensitivity] = React.useState<LocalAiSensitivity>(() => Config.config.localAiSensitivity);
+    const [windowOverlap, setWindowOverlap] = React.useState<LocalAiWindowOverlap>(
+        () => Config.config.localAiWindowOverlap
+    );
+    const [overlapHelpOpen, setOverlapHelpOpen] = React.useState<boolean>(false);
     const [devicePref, setDevicePref] = React.useState<LocalAiDevicePreference>(() => Config.config.localAiDevicePreference);
     const [preferredVariant, setPreferredVariant] = React.useState<ModelVariant | "auto">(
         () => Config.config.localAiPreferredVariant
@@ -312,6 +317,7 @@ export const LocalAiSettings: React.FC = () => {
             const res = await sendRuntimeMessage<LocalAiDetectResult>({
                 message: "localAiSelfTest",
                 sensitivity,
+                windowOverlap,
                 devicePreference: devicePref,
                 preferredVariant,
                 repo,
@@ -605,6 +611,53 @@ export const LocalAiSettings: React.FC = () => {
                             <option value="aggressive">{tLocalAi("sensitivityAggressive")}</option>
                         </select>
                     </label>
+
+                    <div className="local-ai-field is-wide">
+                        <div className="local-ai-field-label-row">
+                            <label className="local-ai-field-label" htmlFor="localAiWindowOverlap">
+                                {tLocalAi("windowOverlapLabel")}
+                            </label>
+                            <button
+                                type="button"
+                                id="localAiWindowOverlapHelpBtn"
+                                className="local-ai-help-btn"
+                                aria-expanded={overlapHelpOpen}
+                                aria-controls="localAiWindowOverlapHelp"
+                                aria-label={tLocalAi("windowOverlapHelpBtnAria")}
+                                title={tLocalAi("windowOverlapHelpBtnAria")}
+                                onClick={() => setOverlapHelpOpen((prev) => !prev)}
+                            >
+                                ?
+                            </button>
+                        </div>
+                        <select
+                            id="localAiWindowOverlap"
+                            className="optionsSelector"
+                            value={String(windowOverlap)}
+                            onChange={(e) => {
+                                const next = Number(e.target.value) as LocalAiWindowOverlap;
+                                setWindowOverlap(next);
+                                Config.config.localAiWindowOverlap = next;
+                            }}
+                        >
+                            <option value="128">{tLocalAi("windowOverlap128")}</option>
+                            <option value="256">{tLocalAi("windowOverlap256")}</option>
+                            <option value="384">{tLocalAi("windowOverlap384")}</option>
+                            <option value="512">{tLocalAi("windowOverlap512")}</option>
+                        </select>
+                        {overlapHelpOpen && (
+                            <div
+                                id="localAiWindowOverlapHelp"
+                                className="local-ai-hint-box local-ai-field-help"
+                                role="note"
+                            >
+                                <div className="local-ai-hint-primary">
+                                    {tLocalAi("windowOverlapHelpPurpose")}
+                                </div>
+                                <div>{tLocalAi("windowOverlapHelpRecommend")}</div>
+                            </div>
+                        )}
+                    </div>
                 </div>
             </section>
 

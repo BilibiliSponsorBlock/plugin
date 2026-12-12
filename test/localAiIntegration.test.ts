@@ -409,4 +409,329 @@ describe("localAiManager lifecycle & offscreen resilience", () => {
         expect(reply.ok).toBe(true);
         await mgr.disposeAndClose();
     });
+
+    test("fallback mode skips AI, clears stale LocalAI segments, and cancels in-flight AI when ignoreCache=true (refresh)", async () => {
+        jest.resetModules();
+        installChromeMock();
+        const video = makeVideo();
+        installCoreModuleMocks(video, {
+            configOverrides: {
+                localAiEnabled: true,
+                localAiTriggerMode: "fallback",
+            },
+        });
+        let resolveFirstSubtitle: ((v: unknown) => void) | null = null;
+        const fetchMock = jest.fn(
+            () =>
+                new Promise((resolve) => {
+                    resolveFirstSubtitle = resolve;
+                })
+        );
+        jest.doMock("../src/ai/subtitleFetcher", () => ({
+            fetchSubtitleCuesForVideo: fetchMock,
+        }));
+        const sendMock = jest.fn((msg, cb) => {
+            if (msg?.message === "localAiDetect" && typeof cb === "function") {
+                cb({
+                    ok: true,
+                    spans: [{ start: 20, end: 50, confidence: 0.96, cueCount: 3 }],
+                    device: "webgpu",
+                    variant: "fp16",
+                    threads: 1,
+                    latencyMs: 120,
+                    loadMs: 0,
+                    windowCount: 1,
+                });
+            }
+        });
+        chrome.runtime.sendMessage = sendMock as unknown as typeof chrome.runtime.sendMessage;
+
+        jest.doMock("../src/utils/video", () => ({
+            checkIfNewVideoID: jest.fn(async () => false),
+            checkVideoIDChange: jest.fn(),
+            getChannelIDInfo: jest.fn(() => ({ status: 1 })),
+            getVideo: jest.fn(() => video),
+            getVideoID: jest.fn(() => "BV1test+4001"),
+            getCid: jest.fn(() => "4001"),
+        }));
+        const { createContentApp, getContentApp } = await import("../src/content/app");
+        createContentApp();
+        const { contentState } = await import("../src/content/state");
+        const { registerLocalAiManager, triggerLocalAiDetection } = await import("../src/content/localAiManager");
+        registerLocalAiManager();
+
+        const staleAiSeg: SponsorTime = {
+            cid: "4001" as CID,
+            segment: [20, 50],
+            UUID: "local-ai-stale" as SegmentUUID,
+            category: "sponsor" as Category,
+            actionType: ActionType.Skip,
+            source: SponsorSourceType.LocalAI,
+        };
+        const serverSponsorSeg: SponsorTime = {
+            cid: "4001" as CID,
+            segment: [15, 45],
+            UUID: "server-sponsor-fresh" as SegmentUUID,
+            category: "sponsor" as Category,
+            actionType: ActionType.Skip,
+            hidden: SponsorHideType.Visible,
+            source: SponsorSourceType.Server,
+        };
+
+        // Start an earlier detection while server was absent, then simulate refresh returning server segments.
+        contentState.sponsorTimes = [staleAiSeg];
+        const inflight = triggerLocalAiDetection({
+            videoID: "BV1test+4001" as unknown as import("../src/types").NewVideoID,
+            cid: "4001" as CID,
+            hasServerSponsorSegments: false,
+            serverFailed: false,
+        });
+
+        contentState.sponsorTimes = [serverSponsorSeg, staleAiSeg];
+        await triggerLocalAiDetection({
+            videoID: "BV1test+4001" as unknown as import("../src/types").NewVideoID,
+            cid: "4001" as CID,
+            hasServerSponsorSegments: true,
+            serverFailed: false,
+            ignoreCache: true,
+            forceRedetect: false,
+        });
+
+        expect(contentState.localAiState.status).toBe("skipped-has-server");
+        expect(contentState.sponsorTimes).toEqual([serverSponsorSeg]);
+        expect(contentState.sponsorDataFound).toBe(true);
+        expect(sendMock.mock.calls.some((c) => c[0]?.message === "localAiDetect")).toBe(false);
+
+        // Even after the earlier subtitle fetch resolves, its stale result must not overwrite skipped-has-server.
+        resolveFirstSubtitle!({
+            status: "ok",
+            source: "bili_cc",
+            cues: [{ from: 20, to: 50, text: "恰饭广告" }],
+        });
+        await inflight;
+        expect(contentState.localAiState.status).toBe("skipped-has-server");
+        expect(contentState.sponsorTimes).toEqual([serverSponsorSeg]);
+
+        // Manual [AI 重测] (localAi/redetect) uses forceRedetect=true and still executes when requested.
+        getContentApp().commands.execute("localAi/redetect", undefined);
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    test("sponsorDataFound stays false when only LocalAI segments exist (no server segments)", async () => {
+        jest.resetModules();
+        installChromeMock();
+        const video = makeVideo();
+        installCoreModuleMocks(video, {
+            configOverrides: {
+                localAiEnabled: true,
+                localAiTriggerMode: "fallback",
+                localAiWindowOverlap: 384,
+            },
+        });
+        jest.doMock("../src/ai/subtitleFetcher", () => ({
+            fetchSubtitleCuesForVideo: jest.fn(async () => ({
+                status: "ok",
+                source: "bili_cc",
+                cues: [{ from: 30, to: 60, text: "本期视频由某某赞助" }],
+            })),
+        }));
+        const sendMock = jest.fn((msg, cb) => {
+            if (msg?.message === "localAiDetect" && typeof cb === "function") {
+                cb({
+                    ok: true,
+                    spans: [{ start: 30, end: 60, confidence: 0.99, cueCount: 4 }],
+                    device: "webgpu",
+                    variant: "fp16",
+                    threads: 1,
+                    latencyMs: 200,
+                    loadMs: 0,
+                    windowCount: 1,
+                });
+            }
+        });
+        chrome.runtime.sendMessage = sendMock as unknown as typeof chrome.runtime.sendMessage;
+
+        const { createContentApp } = await import("../src/content/app");
+        createContentApp();
+        const { contentState } = await import("../src/content/state");
+        const { triggerLocalAiDetection } = await import("../src/content/localAiManager");
+        contentState.lastResponseStatus = 404;
+        contentState.sponsorTimes = [];
+        contentState.sponsorDataFound = false;
+
+        await triggerLocalAiDetection({
+            videoID: "BV1test" as unknown as import("../src/types").NewVideoID,
+            cid: "5001" as CID,
+            hasServerSponsorSegments: false,
+            serverFailed: false,
+        });
+
+        expect(sendMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                message: "localAiDetect",
+                windowOverlap: 384,
+            }),
+            expect.any(Function)
+        );
+        expect(contentState.localAiState.status).toBe("done");
+        expect(contentState.sponsorTimes).toHaveLength(1);
+        expect(contentState.sponsorTimes[0].source).toBe(SponsorSourceType.LocalAI);
+        expect(contentState.sponsorDataFound).toBe(false);
+        expect(contentState.lastResponseStatus).toBe(404);
+    });
+
+    test("sponsorsLookup refresh (keepOldSubmissions=false, ignoreServerCache=true) prefers online data per triggerMode and clears stale segments on 404", async () => {
+        jest.resetModules();
+        installChromeMock();
+        (chrome as unknown as { i18n: unknown }).i18n = {
+            getMessage: jest.fn(() => "sponsor"),
+        };
+        const video = makeVideo();
+        installCoreModuleMocks(video, {
+            configOverrides: {
+                minDuration: 0,
+                localAiEnabled: true,
+                localAiTriggerMode: "fallback",
+            },
+        });
+        jest.doMock("../src/config", () => ({
+            __esModule: true,
+            default: {
+                config: {
+                    minDuration: 0,
+                    localAiEnabled: true,
+                    localAiTriggerMode: "fallback",
+                },
+                local: {
+                    downvotedSegments: {},
+                    unsubmittedSegments: {},
+                },
+            },
+        }));
+        jest.doMock("../src/utils/video", () => ({
+            checkIfNewVideoID: jest.fn(async () => false),
+            checkVideoIDChange: jest.fn(),
+            getChannelIDInfo: jest.fn(() => ({ status: 1 })),
+            getVideo: jest.fn(() => video),
+            getVideoID: jest.fn(() => "BV1test+6001"),
+            getCid: jest.fn(() => "6001"),
+            waitForVideo: jest.fn(async () => video),
+        }));
+        jest.doMock("../src/utils/videoIdUtils", () => ({
+            parseBvidAndCidFromVideoId: jest.fn(() => ({ bvId: "BV1test", cid: "6001" })),
+        }));
+        jest.doMock("../src/utils/hash", () => ({
+            getHash: jest.fn(async (v: string) => `hash-${v}`),
+            getVideoIDHash: jest.fn(async () => "abcd1234"),
+        }));
+        const getSegmentsMock = jest.fn();
+        jest.doMock("../src/requests/segments", () => ({
+            getSegmentsByVideoID: getSegmentsMock,
+        }));
+        const fetchSubMock = jest.fn(async () => ({
+            status: "ok",
+            source: "bili_cc",
+            cues: [{ from: 40, to: 80, text: "赞助广告" }],
+        }));
+        jest.doMock("../src/ai/subtitleFetcher", () => ({
+            fetchSubtitleCuesForVideo: fetchSubMock,
+        }));
+        jest.doMock("../src/requests/background/cidReplacement", () => ({
+            checkCidReplacement: jest.fn(async () => undefined),
+        }));
+        jest.doMock("../src/render/CategoryPill", () => ({
+            CategoryPill: class {
+                attachToPage = jest.fn(async () => {});
+                setSegment = jest.fn(async () => {});
+                resetSegment = jest.fn();
+            },
+        }));
+        jest.doMock("../src/render/DescriptionPortPill", () => ({
+            DescriptionPortPill: class {},
+        }));
+        jest.doMock("../src/render/PlayerButton", () => ({
+            PlayerButton: class {
+                createButtons = jest.fn(async () => ({}));
+                updateSegmentSubmitting = jest.fn();
+            },
+        }));
+        jest.doMock("../src/render/SubmissionNotice", () => ({
+            __esModule: true,
+            default: class {},
+        }));
+        jest.doMock("../src/render/SkipNotice", () => ({
+            __esModule: true,
+            default: class {},
+        }));
+        jest.doMock("../src/components/SkipNoticeComponent", () => ({
+            __esModule: true,
+            default: class {},
+        }));
+
+        const { createContentApp } = await import("../src/content/app");
+        createContentApp();
+        const { contentState } = await import("../src/content/state");
+        const { sponsorsLookup } = await import("../src/content/segmentSubmission");
+
+        const staleAiSeg: SponsorTime = {
+            cid: "6001" as CID,
+            segment: [40, 80],
+            UUID: "local-ai-old" as SegmentUUID,
+            category: "sponsor" as Category,
+            actionType: ActionType.Skip,
+            source: SponsorSourceType.LocalAI,
+        };
+        const serverSponsorSeg: SponsorTime = {
+            cid: "6001" as CID,
+            segment: [42, 78],
+            UUID: "server-1" as SegmentUUID,
+            category: "sponsor" as Category,
+            actionType: ActionType.Skip,
+            hidden: SponsorHideType.Visible,
+            source: SponsorSourceType.Server,
+        };
+
+        // 1. Refresh gets 200 with server sponsor segment -> fallback mode skips AI and drops stale AI segment.
+        contentState.sponsorTimes = [staleAiSeg];
+        getSegmentsMock.mockResolvedValueOnce({
+            status: 200,
+            segments: [serverSponsorSeg],
+            rawSegments: [serverSponsorSeg],
+        });
+        await sponsorsLookup(false, true);
+        await Promise.resolve();
+        expect(contentState.sponsorTimes).toEqual([serverSponsorSeg]);
+        expect(contentState.sponsorDataFound).toBe(true);
+        expect(contentState.localAiState.status).toBe("skipped-has-server");
+        expect(fetchSubMock).not.toHaveBeenCalled();
+
+        // 2. Refresh gets 404 -> stale server segment is cleared before fallback triggers AI.
+        chrome.runtime.sendMessage = jest.fn((msg, cb) => {
+            if (msg?.message === "localAiDetect" && typeof cb === "function") {
+                cb({
+                    ok: true,
+                    spans: [{ start: 40, end: 80, confidence: 0.95, cueCount: 3 }],
+                    device: "wasm",
+                    variant: "int8",
+                    threads: 4,
+                    latencyMs: 300,
+                    loadMs: 0,
+                    windowCount: 1,
+                });
+            }
+        }) as unknown as typeof chrome.runtime.sendMessage;
+        getSegmentsMock.mockResolvedValueOnce({
+            status: 404,
+            segments: null,
+        });
+        await sponsorsLookup(false, true);
+        await new Promise((r) => setTimeout(r, 0));
+        expect(contentState.lastResponseStatus).toBe(404);
+        expect(contentState.sponsorDataFound).toBe(false);
+        expect(contentState.sponsorTimes).toHaveLength(1);
+        expect(contentState.sponsorTimes[0].source).toBe(SponsorSourceType.LocalAI);
+        expect(fetchSubMock).toHaveBeenCalledTimes(1);
+    });
 });

@@ -112,6 +112,7 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
                 repo: message.repo,
                 cues: message.cues,
                 sensitivity: message.sensitivity,
+                windowOverlap: message.windowOverlap,
                 devicePreference: message.devicePreference,
                 preferredVariant: message.preferredVariant,
                 ortMjsUrl: message.ortMjsUrl,

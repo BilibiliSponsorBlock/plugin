@@ -50,7 +50,7 @@ function clearStaleLocalAiSegments(videoID: NewVideoID): void {
     const remaining = current.filter((s) => s.source !== SponsorSourceType.LocalAI);
     if (remaining.length === current.length) return;
     contentState.sponsorTimes = remaining;
-    contentState.sponsorDataFound = remaining.length > 0;
+    contentState.sponsorDataFound = remaining.some((s) => s.source !== SponsorSourceType.LocalAI);
     syncContentStateStore("localAiManager.clearStale");
     getContentApp().bus.emit(
         CONTENT_EVENTS.SEGMENTS_LOADED,
@@ -85,6 +85,7 @@ export function registerLocalAiManager(): void {
             hasServerSponsorSegments: false,
             serverFailed: false,
             ignoreCache: true,
+            forceRedetect: true,
         });
     });
 }
@@ -120,9 +121,14 @@ export interface TriggerLocalAiOptions {
     hasServerSponsorSegments: boolean;
     serverFailed: boolean;
     ignoreCache?: boolean;
+    /** Explicit manual re-detect from popup (`[AI 重测]`); bypasses `fallback` skip gate. */
+    forceRedetect?: boolean;
 }
 
 export async function triggerLocalAiDetection(options: TriggerLocalAiOptions): Promise<void> {
+    const mySeq = ++runSeq;
+    const isStale = () => mySeq !== runSeq || getVideoID() !== options.videoID;
+
     if (!isLocalAiCompiled() || !Config.config.localAiEnabled) {
         clearStaleLocalAiSegments(options.videoID);
         setLocalAiState({ status: "disabled" });
@@ -131,7 +137,7 @@ export async function triggerLocalAiDetection(options: TriggerLocalAiOptions): P
 
     const triggerMode = Config.config.localAiTriggerMode;
     if (
-        !options.ignoreCache &&
+        !options.forceRedetect &&
         triggerMode === "fallback" &&
         options.hasServerSponsorSegments &&
         !options.serverFailed
@@ -148,9 +154,6 @@ export async function triggerLocalAiDetection(options: TriggerLocalAiOptions): P
         setLocalAiState({ status: "no-subtitle" });
         return;
     }
-
-    const mySeq = ++runSeq;
-    const isStale = () => mySeq !== runSeq || getVideoID() !== options.videoID;
 
     setLocalAiState({ status: "fetching-subtitle" });
     const subOutcome = await fetchSubtitleCuesForVideo(bvId, String(effectiveCid));
@@ -180,6 +183,7 @@ export async function triggerLocalAiDetection(options: TriggerLocalAiOptions): P
         cid: String(effectiveCid),
         cues: subOutcome.cues,
         sensitivity: Config.config.localAiSensitivity,
+        windowOverlap: Config.config.localAiWindowOverlap,
         devicePreference: Config.config.localAiDevicePreference,
         preferredVariant: Config.config.localAiPreferredVariant,
         repo: Config.config.localAiModelRepo || DEFAULT_LOCAL_AI_REPO,
@@ -237,7 +241,7 @@ export async function triggerLocalAiDetection(options: TriggerLocalAiOptions): P
     const merged = existingNonAi.concat(aiSegments);
 
     contentState.sponsorTimes = merged;
-    contentState.sponsorDataFound = merged.length > 0;
+    contentState.sponsorDataFound = merged.some((s) => s.source !== SponsorSourceType.LocalAI);
     if (!contentState.lastResponseStatus) {
         contentState.lastResponseStatus = 200;
     }

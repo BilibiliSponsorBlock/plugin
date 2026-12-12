@@ -8,6 +8,9 @@ export type ConcreteLocalAiModelHost = Exclude<LocalAiModelHost, "auto">;
 
 export type LocalAiSensitivity = "conservative" | "balanced" | "aggressive";
 export type LocalAiTriggerMode = "fallback" | "always" | "offlineOnly";
+export type LocalAiWindowOverlap = 128 | 256 | 384 | 512;
+
+export const LOCAL_AI_WINDOW_OVERLAPS: readonly LocalAiWindowOverlap[] = [128, 256, 384, 512];
 
 export interface ModelSourceConfig {
     readonly host: ConcreteLocalAiModelHost;

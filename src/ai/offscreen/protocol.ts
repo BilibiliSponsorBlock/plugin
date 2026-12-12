@@ -20,6 +20,7 @@ export interface OffscreenDetectCommand {
     readonly repo: string;
     readonly cues: SubtitleCue[];
     readonly sensitivity: LocalAiSensitivity;
+    readonly windowOverlap?: number;
     readonly devicePreference: LocalAiDevicePreference;
     readonly preferredVariant: ModelVariant | "auto";
     readonly ortMjsUrl: string;
@@ -80,6 +81,7 @@ export type WorkerRequest =
         readonly repo: string;
         readonly cues: SubtitleCue[];
         readonly sensitivity: LocalAiSensitivity;
+        readonly windowOverlap?: number;
         readonly devicePreference: LocalAiDevicePreference;
         readonly preferredVariant: ModelVariant | "auto";
         readonly ortMjsUrl: string;
