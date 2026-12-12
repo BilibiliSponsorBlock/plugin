@@ -8,7 +8,7 @@ import { CONTENT_EVENTS } from '../app/events';
 import { contentState } from '../state';
 import { seekForSkip } from '../skipSeek';
 import { notifyAutomaticSkip } from '../skipNotification';
-import { EngineMode, installRuleRuntime, RuleRuntime } from './bridge';
+import { installRuleRuntime, RuleRuntime } from './bridge';
 import { evaluateRules } from './engine';
 import { transitionPlayback } from './playback';
 import { primaryAction } from './intents';
@@ -17,15 +17,10 @@ import { policyPreferences, rulePreferences } from './preferences';
 import { emptyRuleState, Policy, RuleCard, RuleEvent, RuleInput, RulePlan, RuleSegment, RuleState } from './types';
 
 interface RuntimePorts {
-    stopLegacy: () => void;
-    startLegacy: () => void;
     record: (segments: SponsorTime[], saved: number) => void;
 }
 
-/** The only side-effect owner in rules mode. The same evaluator is read-only in shadow mode. */
 export class SkipRulesRuntime implements RuleRuntime {
-    mode: EngineMode = 'legacy';
-    private selected = false;
     private failed = false;
     private video?: HTMLVideoElement;
     private identity = '';
@@ -49,22 +44,6 @@ export class SkipRulesRuntime implements RuleRuntime {
 
     attach(): void {
         if (!Config.isReady()) return;
-        const configured = Config.config.skipEngineMode;
-        const nextMode = configured === 'rules' || configured === 'shadow' ? configured : 'legacy';
-        if (!this.selected || this.mode !== nextMode) {
-            const wasRules = this.mode === 'rules';
-            if (this.selected) this.reset();
-            this.selected = true;
-            this.mode = nextMode;
-            if (wasRules || nextMode === 'rules') {
-                // Release timers, playback ownership and old cards before the next engine runs.
-                this.ports.stopLegacy();
-                for (const notice of [...contentState.skipNotices]) notice.close();
-                getContentApp().bus.emit(CONTENT_EVENTS.SKIP_BUTTON_STATE_CHANGED, { enabled: false, segment: null }, { source: 'skipRules.switch' });
-                if (nextMode !== 'rules') this.ports.startLegacy();
-            }
-        }
-        if (this.mode === 'legacy') return;
         const video = getVideo();
         const identity = `${getVideoID()}:${getCid()}`;
         if (video === this.video && identity === this.identity) return;
@@ -95,13 +74,13 @@ export class SkipRulesRuntime implements RuleRuntime {
         on('waiting', () => { this.waiting = true; this.run({ kind: 'pause' }); });
         on('playing', () => { this.waiting = false; this.run({ kind: 'resume' }); });
         on('ratechange', () => {
-            if (this.mode !== 'rules' || !this.rate || video.playbackRate === this.rate.target) return;
+            if (!this.rate || video.playbackRate === this.rate.target) return;
             this.rate = undefined; // The user's new rate becomes the next baseline.
             const ids = Object.entries(this.state.visits).filter(([, visit]) => visit.phase === 'speeding').map(([id]) => id);
             this.action({ kind: 'user-rate', ids });
         });
         on('volumechange', () => {
-            if (this.mode !== 'rules' || !this.muted || video.muted) return;
+            if (!this.muted || video.muted) return;
             this.muted = undefined;
             for (const [id, visit] of Object.entries(this.state.visits)) {
                 if (visit.phase === 'muted') this.action({ kind: 'deny', id });
@@ -144,7 +123,7 @@ export class SkipRulesRuntime implements RuleRuntime {
     }
 
     observe(): void { this.attach(); this.run({ kind: 'data' }); }
-    action(event: RuleEvent): void { if (this.mode === 'rules') this.run(event); }
+    action(event: RuleEvent): void { this.run(event); }
     setEditing(open: boolean): void {
         const endingIsolatedEdit = this.editing && !open && !Config.config.previewIncludeOtherSegments;
         this.editing = open;
@@ -153,7 +132,8 @@ export class SkipRulesRuntime implements RuleRuntime {
         else this.observe();
     }
     preview(time: number, unpause: boolean, id?: string): void {
-        if (!this.video || this.mode !== 'rules') return;
+        contentState.previewedSegment = true;
+        if (!this.video) return;
         this.previewId = unpause ? id : undefined;
         this.ownedSeek = Math.max(0, time);
         seekForSkip(this.video, this.ownedSeek);
@@ -162,13 +142,13 @@ export class SkipRulesRuntime implements RuleRuntime {
     }
 
     private run(event: RuleEvent): void {
-        if (!this.video || this.mode === 'legacy' || this.failed) return;
+        if (!this.video || this.failed) return;
         if (getVideo() !== this.video || `${getVideoID()}:${getCid()}` !== this.identity) { this.attach(); return; }
         clearTimeout(this.timer);
         try {
             const input = this.snapshot();
             const prior = this.plan;
-            if (this.mode === 'rules' && this.rate && event.kind === 'time' && !input.paused && !input.waiting && this.state.time !== undefined) {
+            if (this.rate && event.kind === 'time' && !input.paused && !input.waiting && this.state.time !== undefined) {
                 const end = Math.max(...(prior?.speed ?? []).map(id => prior.state.visits[id].end));
                 const elapsed = Math.max(0, Math.min(input.time, end) - this.state.time);
                 this.savings += elapsed * Math.max(0, 1 / this.rate.original - 1 / this.rate.target);
@@ -176,34 +156,32 @@ export class SkipRulesRuntime implements RuleRuntime {
             const plan = evaluateRules(this.state, input, event);
             this.state = plan.state;
             this.plan = plan;
-            const trace = JSON.stringify({ mode: this.mode, decisions: plan.trace, seek: plan.seek, speed: plan.speed, mute: plan.mute });
+            const trace = JSON.stringify({ decisions: plan.trace, seek: plan.seek, speed: plan.speed, mute: plan.mute });
             if (trace !== this.previousTrace) { this.previousTrace = trace; logDebug(`[SB Rules] ${trace}`); }
-            if (this.mode === 'rules') {
-                this.applyPlayback(plan, input);
-                const startedSpeed = plan.speed.some(id => !input.segments.find(s => s.id === id)?.draft &&
-                    (prior?.state.visits[id]?.phase !== 'speeding' || prior.state.visits[id].number !== plan.state.visits[id].number));
-                if (startedSpeed) notifyAutomaticSkip(this.video);
-                this.publish(plan);
-                const completed = Object.entries(plan.state.visits).filter(([id, visit]) => visit.phase === 'completed' &&
-                    (prior?.state.visits[id]?.phase !== 'completed' || prior.state.visits[id].number !== visit.number)).map(([id]) => id);
-                if (completed.length && this.savings > 0) {
-                    this.ports.record(this.segments().filter(s => completed.includes(s.UUID)), this.savings);
-                    this.savings = 0;
-                }
-                if (plan.seek) {
-                    const target = plan.seek.time;
-                    const from = this.video.currentTime;
-                    const original = this.originalRate();
-                    this.ownedSeek = target;
-                    seekForSkip(this.video, target);
-                    if (Math.abs(this.video.currentTime - target) < 0.25) {
-                        if (plan.seek.reason === 'skip') {
-                            if (event.kind !== 'skip' && plan.seek.ids.some(id => !input.segments.find(s => s.id === id)?.draft)) notifyAutomaticSkip(this.video);
-                            this.ports.record(this.segments().filter(s => plan.seek.ids.includes(s.UUID)), Math.max(0, target - from) / original);
-                            this.run({ kind: 'applied', ids: plan.seek.ids });
-                        } else this.run({ kind: 'handoff' });
-                        return;
-                    }
+            this.applyPlayback(plan, input);
+            const startedSpeed = plan.speed.some(id => !input.segments.find(s => s.id === id)?.draft &&
+                (prior?.state.visits[id]?.phase !== 'speeding' || prior.state.visits[id].number !== plan.state.visits[id].number));
+            if (startedSpeed) notifyAutomaticSkip(this.video);
+            this.publish(plan);
+            const completed = Object.entries(plan.state.visits).filter(([id, visit]) => visit.phase === 'completed' &&
+                (prior?.state.visits[id]?.phase !== 'completed' || prior.state.visits[id].number !== visit.number)).map(([id]) => id);
+            if (completed.length && this.savings > 0) {
+                this.ports.record(this.segments().filter(s => completed.includes(s.UUID)), this.savings);
+                this.savings = 0;
+            }
+            if (plan.seek) {
+                const target = plan.seek.time;
+                const from = this.video.currentTime;
+                const original = this.originalRate();
+                this.ownedSeek = target;
+                seekForSkip(this.video, target);
+                if (Math.abs(this.video.currentTime - target) < 0.25) {
+                    if (plan.seek.reason === 'skip') {
+                        if (event.kind !== 'skip' && plan.seek.ids.some(id => !input.segments.find(s => s.id === id)?.draft)) notifyAutomaticSkip(this.video);
+                        this.ports.record(this.segments().filter(s => plan.seek.ids.includes(s.UUID)), Math.max(0, target - from) / original);
+                        this.run({ kind: 'applied', ids: plan.seek.ids });
+                    } else this.run({ kind: 'handoff' });
+                    return;
                 }
             }
             const boundaries = input.segments.flatMap(s => [s.start, s.end]).filter(t => t > input.time);
@@ -211,7 +189,6 @@ export class SkipRulesRuntime implements RuleRuntime {
             const delay = input.paused || input.waiting ? 100 : Math.max(8, Math.min(100, (next - input.time) * 1000 / this.video.playbackRate));
             this.timer = setTimeout(() => this.run({ kind: 'time' }), delay);
         } catch (error) {
-            // A failed new engine is stopped, never followed by an immediate old-engine retry.
             logDebug(`[SB Rules] stopped: ${String(error)}`);
             this.failed = true;
             this.restore();
@@ -232,14 +209,14 @@ export class SkipRulesRuntime implements RuleRuntime {
     private publish(plan: RulePlan): void {
         const app = getContentApp();
         const segments = this.segments();
-        if (this.poiId !== plan.poi) {
-            this.poiId = plan.poi;
+        const poi = Config.config.hideSkipButtonPlayerControls ? undefined : plan.poi;
+        if (this.poiId !== poi) {
+            this.poiId = poi;
             app.bus.emit(CONTENT_EVENTS.SKIP_BUTTON_STATE_CHANGED, {
-                enabled: !!plan.poi, segment: segments.find(s => s.UUID === plan.poi) ?? null,
+                enabled: !!poi, segment: segments.find(s => s.UUID === poi) ?? null,
             }, { source: 'skipRules' });
         }
         for (const notice of [...contentState.skipNotices]) {
-            if (!notice.props.ruleCard) continue;
             const id = notice.segments[0].UUID;
             if (!plan.cards[id]?.show) notice.close();
         }
@@ -256,16 +233,15 @@ export class SkipRulesRuntime implements RuleRuntime {
             if (!segment) continue;
             app.bus.emit(CONTENT_EVENTS.SKIP_NOTICE_REQUESTED, {
                 noticeKind: card.phase === 'preview' ? 'advance' : 'skip', skippingSegments: [segment],
-                autoSkip: card.phase === 'completed' || card.phase === 'muted' || (card.phase === 'preview' && card.automatic), startReskip: false, ruleCard: card, noticeClock: clock,
+                autoSkip: card.phase === 'completed' || card.phase === 'muted' || (card.phase === 'preview' && card.automatic), ruleCard: card, noticeClock: clock,
             }, { source: 'skipRules' });
         }
         for (const id of this.published.keys()) if (!plan.cards[id]) this.published.delete(id);
-        app.bus.emit(CONTENT_EVENTS.SPEEDUP_STATE_CHANGED, { active: !!plan.speed.length, pausedContext: !!this.rate && this.video.paused }, { source: 'skipRules' });
     }
 
     /** Without a card, target the latest live interaction; completion expires in display time. */
     toggleSkip(id?: string, forceSeek = false): boolean {
-        if (this.mode !== 'rules' || this.failed || !this.video) return false;
+        if (this.failed || !this.video) return false;
         if (id === undefined) {
             if (!Config.config.dontShowNotice) return false;
             id = [...this.published].reverse().find(([, entry]) => !entry.clock || entry.clock.read() > 0)?.[0];
@@ -276,20 +252,12 @@ export class SkipRulesRuntime implements RuleRuntime {
         return true;
     }
 
-    speedInfo(): ReturnType<RuleRuntime['speedInfo']> {
-        const ids = this.plan?.speed ?? [];
-        const segments = this.segments().filter(s => ids.includes(s.UUID));
-        return segments.length ? { segments, start: Math.min(...segments.map(s => s.segment[0])), end: Math.max(...segments.map(s => s.segment[1])), rate: this.video.playbackRate } : null;
-    }
-    deadline(segments: SponsorTime[]): number | undefined {
-        return this.plan?.cards[segments[0]?.UUID]?.deadline;
-    }
     isExcluded(id: string): boolean { return this.state.visits[id]?.excluded === "dismiss"; }
-    originalRate(): number { return this.rate?.original ?? this.video?.playbackRate ?? 1; }
+    private originalRate(): number { return this.rate?.original ?? this.video?.playbackRate ?? 1; }
     private restore(): void { this.applyPlayback({ retain: { speed: false, mute: false }, speed: [], mute: [] }, { paused: false, waiting: false }); }
     private detachVideo(): void {
         clearTimeout(this.timer); this.disposeVideo?.(); this.disposeVideo = undefined;
-        if (this.mode === 'rules') this.restore();
+        this.restore();
         this.video = undefined; this.waiting = false; this.ownedSeek = undefined;
     }
     reset(): void {
@@ -304,6 +272,10 @@ export function registerSkipRules(ports: RuntimePorts): void {
     const runtime = new SkipRulesRuntime(ports);
     installRuleRuntime(runtime);
     const app = getContentApp();
+    app.commands.register("skip/observe", () => runtime.observe());
+    app.commands.register("skip/unskip", ({ segment, forceSeek }) => runtime.action({ kind: "undo", id: segment.UUID, forceSeek }));
+    app.commands.register("skip/reskip", ({ segment, forceSeek }) => runtime.action({ kind: "skip", id: segment.UUID, forceSeek }));
+    app.commands.register("skip/previewTime", ({ time, unpause = true, segmentId }) => runtime.preview(time, unpause, segmentId));
     app.bus.on(CONTENT_EVENTS.VIDEO_RESET_REQUESTED, () => runtime.reset());
     app.bus.on(CONTENT_EVENTS.SEGMENTS_LOADED, () => runtime.observe());
     app.bus.on(CONTENT_EVENTS.SEGMENTS_SUBMITTING_CHANGED, () => runtime.observe());

@@ -15,7 +15,11 @@ const shippedRuleCount = shippedRegexRules.length;
 /** 正则词条设置位于“动态主页/评论区屏蔽”开关之下，需先启用才会显示 */
 async function openBehaviorOptions(page: Page, extensionId: string, serviceWorker: Worker): Promise<void> {
     await writeSyncStorage(serviceWorker, { dynamicAndCommentSponsorBlocker: true });
-    await page.goto(`chrome-extension://${extensionId}/options/options.html#behavior`);
+    await openRegexOptions(page, extensionId);
+}
+
+async function openRegexOptions(page: Page, extensionId: string): Promise<void> {
+    await page.goto(`chrome-extension://${extensionId}/options/options.html?rulesTab=community#behavior`);
     await expect(page.locator("#DynamicSponsorRegex tbody tr").first()).toBeVisible();
 }
 
@@ -151,8 +155,7 @@ test("migrates a customized legacy regex into one custom entry and moves its fla
         dynamicAndCommentSponsorBlocker: true,
         dynamicAndCommentSponsorRegexPattern: "/我的广告词/gi",
     });
-    await extensionPage.goto(`chrome-extension://${extensionId}/options/options.html#behavior`);
-    await expect(extensionPage.locator("#DynamicSponsorRegex tbody tr").first()).toBeVisible();
+    await openRegexOptions(extensionPage, extensionId);
 
     const userRules = await readSyncStorage<RegexRule[]>(
         extensionServiceWorker,
@@ -183,8 +186,7 @@ test("migrates an unmodified legacy regex onto the built-in entries without writ
         dynamicAndCommentSponsorRegexPattern: legacyDefault,
     });
 
-    await extensionPage.goto(`chrome-extension://${extensionId}/options/options.html#behavior`);
-    await expect(extensionPage.locator("#DynamicSponsorRegex tbody tr").first()).toBeVisible();
+    await openRegexOptions(extensionPage, extensionId);
 
     await expect
         .poll(() => readSyncStorage(extensionServiceWorker, "dynamicAndCommentSponsorRegexPattern"))
@@ -206,8 +208,7 @@ test("drops a default regex shipped by an older release instead of keeping it as
         dynamicAndCommentSponsorRegexPattern: shippedLegacyDefaultRegex,
     });
 
-    await extensionPage.goto(`chrome-extension://${extensionId}/options/options.html#behavior`);
-    await expect(extensionPage.locator("#DynamicSponsorRegex tbody tr").first()).toBeVisible();
+    await openRegexOptions(extensionPage, extensionId);
 
     expect(
         await readSyncStorage<RegexRule[]>(extensionServiceWorker, "dynamicAndCommentSponsorRegexUserRules")
@@ -230,8 +231,7 @@ test("recognises a narrowed shipped default instead of duplicating it as a custo
         dynamicAndCommentSponsorRegexPattern: narrowed,
     });
 
-    await extensionPage.goto(`chrome-extension://${extensionId}/options/options.html#behavior`);
-    await expect(extensionPage.locator("#DynamicSponsorRegex tbody tr").first()).toBeVisible();
+    await openRegexOptions(extensionPage, extensionId);
 
     expect(
         await readSyncStorage<RegexRule[]>(extensionServiceWorker, "dynamicAndCommentSponsorRegexUserRules")
@@ -254,8 +254,7 @@ test("keeps only the user's own terms when a shipped default is extended", async
         ),
     });
 
-    await extensionPage.goto(`chrome-extension://${extensionId}/options/options.html#behavior`);
-    await expect(extensionPage.locator("#DynamicSponsorRegex tbody tr").first()).toBeVisible();
+    await openRegexOptions(extensionPage, extensionId);
 
     const userRules = await readSyncStorage<RegexRule[]>(
         extensionServiceWorker,
@@ -279,8 +278,7 @@ test("migrates a legacy regex with extra terms into one custom entry", async ({
         dynamicAndCommentSponsorRegexPattern: `/${shippedRegexRules.join("|")}|我的广告词/gi`,
     });
 
-    await extensionPage.goto(`chrome-extension://${extensionId}/options/options.html#behavior`);
-    await expect(extensionPage.locator("#DynamicSponsorRegex tbody tr").first()).toBeVisible();
+    await openRegexOptions(extensionPage, extensionId);
 
     const userRules = await readSyncStorage<RegexRule[]>(
         extensionServiceWorker,

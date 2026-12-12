@@ -8,15 +8,14 @@ async function setup(settings = {}) {
     installChromeMock();
     const video = makeVideo();
     video.currentTime = 12;
-    installCoreModuleMocks(video, { configOverrides: { skipEngineMode: 'rules', audioNotificationOnSkip: true, ...settings } });
+    installCoreModuleMocks(video, { configOverrides: { audioNotificationOnSkip: true, ...settings } });
     const { default: Config } = await import('../src/config');
-    Object.assign(Config, { isReady: () => true });
     const { createContentApp } = await import('../src/content/app');
     createContentApp();
     const { contentState } = await import('../src/content/state');
     contentState.sponsorTimes = [makeSegment('A', 10, 20), makeSegment('B', 20, 40)];
     const { SkipRulesRuntime } = await import('../src/content/skipRules/runtime');
-    const ports = { stopLegacy: jest.fn(), startLegacy: jest.fn(), record: jest.fn() };
+    const ports = { record: jest.fn() };
     const runtime = new SkipRulesRuntime(ports);
     const beep = document.createElement('audio');
     const play = jest.spyOn(beep, 'play').mockResolvedValue(undefined);
@@ -45,7 +44,7 @@ test.each([false, true])('custom sound, volume and fade apply to automatic playb
     runtime.reset();
 });
 
-test('shared sound used by the legacy scheduler falls back and releases fades on rejection', async () => {
+test('automatic skip sound falls back and releases fades on rejection', async () => {
     const { video, audio, beep, play, runtime } = await setup({ skipSoundVolume: NaN, skipSoundFadeStart: 0.5 });
     const { notifyAutomaticSkip } = await import('../src/content/skipNotification');
     play.mockRejectedValue(new Error('audio blocked'));
@@ -119,28 +118,23 @@ test('audio rejection does not prevent the next automatic skip', async () => {
     runtime.reset();
 });
 
-test('engine handoff releases owned rate while paused and preserves the user baseline', async () => {
-    const { video, runtime, Config, ports } = await setup();
+test('reset releases owned rate while paused and preserves the user baseline', async () => {
+    const { video, runtime } = await setup();
     video.playbackRate = 1.5;
     runtime.observe();
     expect(video.playbackRate).toBe(4);
     Object.defineProperty(video, 'paused', { configurable: true, value: true });
     video.dispatchEvent(new Event('pause'));
-    Config.config.skipEngineMode = 'legacy'; runtime.observe();
-    expect(runtime.mode).toBe('legacy');
+    runtime.reset();
     expect(video.playbackRate).toBe(1.5);
     expect(video.currentTime).toBe(12);
-    expect(ports.startLegacy).toHaveBeenCalledTimes(1);
-    Config.config.skipEngineMode = 'rules'; runtime.observe();
-    expect(runtime.mode).toBe('rules');
+    runtime.observe();
     expect(video.playbackRate).toBe(1.5);
     Object.defineProperty(video, 'paused', { configurable: true, value: false });
     video.dispatchEvent(new Event('playing'));
     expect(video.playbackRate).toBe(4);
-    Config.config.skipEngineMode = 'shadow'; runtime.observe();
-    expect(runtime.mode).toBe('shadow');
-    expect(video.playbackRate).toBe(1.5);
     runtime.reset();
+    expect(video.playbackRate).toBe(1.5);
 });
 
 test('a rejected seek neither plays a notification nor records a completed skip', async () => {
@@ -171,7 +165,7 @@ test('hidden completion remains undoable, without publishing a notice', async ()
     expect(runtime.toggleSkip()).toBe(false);
 });
 
-test.each(['expiry', 'seek', 'video', 'mode', 'dismiss'] as const)('hidden undo target is released on %s', async reason => {
+test.each(['expiry', 'seek', 'video', 'dismiss'] as const)('hidden undo target is released on %s', async reason => {
     const { video, runtime, contentState, Config } = await setup({ dontShowNotice: true, enableSpeedUp: false, skipNoticeDuration: 1 });
     contentState.sponsorTimes = [makeSegment('A', 10, 50)];
     runtime.observe();
@@ -184,8 +178,6 @@ test.each(['expiry', 'seek', 'video', 'mode', 'dismiss'] as const)('hidden undo 
     } else if (reason === 'seek') {
         video.currentTime = 70;
         video.dispatchEvent(new Event('seeking'));
-    } else if (reason === 'mode') {
-        Config.config.skipEngineMode = 'legacy'; runtime.observe();
     } else if (reason === 'video') {
         const { getVideoID } = await import('../src/utils/video');
         (getVideoID as jest.Mock).mockReturnValue('BV2test');
@@ -291,14 +283,11 @@ test('temporarily missing data preserves same-pass dismissal without keeping an 
 
 test('rules preview entry marks a draft as previewed and executes that draft', async () => {
     const { video, runtime, contentState } = await setup();
-    const { installRuleRuntime } = await import('../src/content/skipRules/bridge');
-    installRuleRuntime(runtime);
     contentState.sponsorTimesSubmitting = [makeSegment('draft', 10, 20)];
     contentState.sponsorTimes = [];
     runtime.observe();
     contentState.previewedSegment = false;
-    const { previewTime } = await import('../src/content/skipScheduler');
-    previewTime(8, true, 'draft');
+    runtime.preview(8, true, 'draft');
     expect(contentState.previewedSegment).toBe(true);
     expect(video.currentTime).toBe(8);
     video.currentTime = 10;

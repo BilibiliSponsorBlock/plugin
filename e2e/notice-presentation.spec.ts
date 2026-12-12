@@ -76,7 +76,7 @@ for (const mode of [0, 1, 2, 3, 4, 5, 6, 7, 8]) {
             // Undo/redo through the global shortcut, with no lingering pointer focus.
             await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
             await page.keyboard.press('Enter');
-            await expect.poll(() => page.locator('video').evaluate((v: HTMLVideoElement) => v.currentTime)).toBeCloseTo(5.001, 3);
+            await expect.poll(() => page.locator('video').evaluate((v: HTMLVideoElement) => v.currentTime)).toBeCloseTo(5, 3);
             await expect(card).toHaveAttribute('aria-expanded', String(![2, 3, 4].includes(mode)));
             await expect(panel).toHaveCSS('opacity', [4, 6, 8].includes(mode) ? '0.5' : '1');
             await page.keyboard.press('Enter');

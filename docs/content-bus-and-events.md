@@ -63,13 +63,11 @@ content 启动入口统一等待 `Config.ready`，页面 hydration 信号的监�
 
 [previewBarManager.ts](../src/content/previewBarManager.ts) 订阅片段变化并刷新进度条。`segmentSubmission` 的订阅方更新提交界面和相关查询。当前播放引擎也订阅这些事件并重新判断。
 
-[messageHandler.ts](../src/content/messageHandler.ts) 将配置同步通知发布为 `config/changed`。频道白名单通过 `channel/whitelistChanged` 发布。经典调度器、经典倍速管理、规则 runtime 和跳过 UI 各自处理相关字段。
+[messageHandler.ts](../src/content/messageHandler.ts) 将配置同步通知发布为 `config/changed`。频道白名单通过 `channel/whitelistChanged` 发布。
 
-## 两种播放引擎的事件入口
+## 播放规则的事件入口
 
-经典模式中，[skipScheduler.ts](../src/content/skipScheduler.ts) 订阅 `player/play`、`player/playing`、`player/seeking`、`player/pause`、`player/waiting`、`player/rateChanged` 及时间更新事件。[speedUpManager.ts](../src/content/speedUpManager.ts) 维护经典模式的倍速和恢复状态。
-
-规则模式中，[SkipRulesRuntime](../src/content/skipRules/runtime.ts) 直接监听当前 video 的媒体事件，并订阅配置、片段、白名单和视频生命周期事件。经典入口通过 `isRuleEngineEnabled()` 退出或转交。注册着两套监听器不代表两套引擎同时执行播放操作。
+[SkipRulesRuntime](../src/content/skipRules/runtime.ts) 直接监听当前 video 的媒体事件，并订阅配置、片段、白名单和视频生命周期事件。`skip/observe` 请求按当前位置重新判断。
 
 `player/videoReady` 和 `player/durationChanged` 是媒体事实，由播放器生命周期层派生出 UI 就绪和时间轴变化。它们继续保留播放引擎原有的语义；播放器 UI 的就绪不会替代规则 runtime 对当前位置的判断。
 
@@ -77,9 +75,9 @@ content 启动入口统一等待 `Config.ready`，页面 hydration 信号的监�
 
 `skip/noticeRequested` 请求展示或更新卡片。`skip/buttonStateChanged` 请求启用或停用播放器跳过按钮。两者由 [skipUIManager.ts](../src/content/skipUIManager.ts) 接收。
 
-经典调度器与规则 runtime 都使用上述 UI 事件。规则请求额外携带 `ruleCard`。`skipUIManager` 管理 notice 的创建、更新、移除和可见卡片的快捷键目标。
+卡片请求携带 `ruleCard`。`skipUIManager` 管理卡片的创建、更新、移除和快捷键目标。
 
-`speedup/stateChanged` 表达当前是否快进及是否存在暂停上下文，由经典倍速管理或规则 runtime 发布。`skip/executed` 由经典执行链发布。规则 runtime 使用 `applied` 反馈和注入的统计回调，不依赖该总线事件确认完成。
+规则引擎用 `applied` 反馈确认跳转成功，通过注入的统计回调记录跳转和倍速节省的时间。
 
 `skip/closeNotices` 是批量关闭展示的命令。用户主动排除片段的语义由操作入口传递给引擎，卡片自然到期和视频清理不等于用户取消。
 

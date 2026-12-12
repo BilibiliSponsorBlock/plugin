@@ -106,11 +106,6 @@ export const test = base.extend<ExtensionFixtures>({
             const serviceWorker =
                 context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
             await expect.poll(() => serviceWorker.evaluate(() => Boolean(globalThis.chrome?.storage?.local))).toBe(true);
-            // Wait for the fresh profile's migration before seeding a saved engine choice.
-            await expect.poll(() => serviceWorker.evaluate(async () => {
-                const { skipEngineMode, skipRulesRollout } = await chrome.storage.sync.get(["skipEngineMode", "skipRulesRollout"]);
-                return Boolean(skipEngineMode && skipRulesRollout);
-            })).toBe(true);
             await serviceWorker.evaluate(
                 async ({ liveApi, seededOfficialServers }) => {
                     const chromeApi = (globalThis as { chrome: typeof chrome }).chrome;
@@ -122,9 +117,6 @@ export const test = base.extend<ExtensionFixtures>({
                         chromeApi.storage.sync.set({
                             userID: "00000000-0000-4000-8000-000000000001",
                             language: "zh_CN",
-                            skipEngineMode: "legacy",
-                            skipRulesRollout: "existing",
-                            skipRulesNotice: "welcome-dismissed",
                         }),
                     ]);
                 },

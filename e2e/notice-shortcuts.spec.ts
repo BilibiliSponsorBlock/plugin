@@ -34,8 +34,13 @@ test('mouse skip leaves player shortcuts available and does not keep button focu
     await page.keyboard.press('ArrowRight');
     await expect.poll(() => getMockVideoTime(page)).toBe(20);
     expect(await page.evaluate(() => !!document.activeElement?.closest('.sponsorSkipStackCard button'))).toBe(false);
+    // A user seek ends the completion. Skip again to test Enter on a live undo target.
+    await expect(page.locator('.sponsorSkipStackCard')).toHaveCount(0);
+    await setMockVideoTime(page, 6, true);
+    await page.locator('[id^="sponsorSkipUnskipButton"]').first().click();
+    await expect.poll(() => getMockVideoTime(page)).toBe(20);
     await page.keyboard.press('Enter');
-    await expect.poll(() => getMockVideoTime(page)).toBeCloseTo(5.001, 3);
+    await expect.poll(() => getMockVideoTime(page)).toBeCloseTo(5, 3);
 });
 
 test('card does not swallow or cancel unrelated keydown and keyup events', async ({ extensionPage: page }) => {
@@ -72,7 +77,7 @@ test('only the configured extension binding is handled after a mouse action', as
     await page.locator('[id^="sponsorSkipUnskipButton"]').first().click();
     await expect.poll(() => getMockVideoTime(page)).toBe(20);
     await page.keyboard.press('k');
-    await expect.poll(() => getMockVideoTime(page)).toBeCloseTo(5.001, 3);
+    await expect.poll(() => getMockVideoTime(page)).toBeCloseTo(5, 3);
     await page.locator('.sponsorSkipNoticeTimeLeft').focus();
     const result = await page.evaluate(() => {
         let received = false;
@@ -84,7 +89,7 @@ test('only the configured extension binding is handled after a mouse action', as
         return { received, prevented };
     });
     expect(result).toEqual({ received: true, prevented: false });
-    expect(await getMockVideoTime(page)).toBeCloseTo(5.001, 3);
+    expect(await getMockVideoTime(page)).toBeCloseTo(5, 3);
     await page.keyboard.press('k');
     await expect.poll(() => getMockVideoTime(page)).toBe(20);
 });

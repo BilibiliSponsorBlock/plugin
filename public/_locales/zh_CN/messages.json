@@ -2015,21 +2015,6 @@
     "rules_title": {
         "message": "片段规则引擎"
     },
-    "rules_enableLegacy": {
-        "message": "启用老版片段规则引擎"
-    },
-    "rules_enableLegacyDescription": {
-        "message": "开启后使用老版片段处理逻辑和设置页面，关闭则使用新版。已有设置会保留。"
-    },
-    "rules_inactive": {
-        "message": "规则引擎未启用。以下设置仍会保存，对照与测试展示规则引擎启用后的行为。"
-    },
-    "rules_shadow": {
-        "message": "当前为仅对照模式，不接管视频播放。"
-    },
-    "rules_active": {
-        "message": "已启用"
-    },
     "rules_tab_segments": {
         "message": "片段设置"
     },
@@ -2043,7 +2028,7 @@
         "message": "规则说明"
     },
     "rules_segmentDescription": {
-        "message": "设置各类片段的处理方式及进度条颜色。切换新旧引擎时保留这些设置。"
+        "message": "设置各类片段的处理方式及进度条颜色。"
     },
     "rules_previewSwitch": {
         "message": "提前显示提醒弹窗"

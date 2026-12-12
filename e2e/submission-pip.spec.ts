@@ -75,7 +75,7 @@ test('the in-page mini player still opens the submission editor in the main docu
     expect(errors).toEqual([]);
 });
 
-for (const engine of ['legacy', 'rules']) test(`${engine}: document PiP still copies a card to drafts and sends its vote`, async ({
+test(`document PiP still copies a card to drafts and sends its vote`, async ({
     extensionContext: context, extensionPage: page, extensionServiceWorker: worker, sendContentMessage,
 }) => {
     const errors: string[] = [];
@@ -85,7 +85,7 @@ for (const engine of ['legacy', 'rules']) test(`${engine}: document PiP still co
         votes.push(route.request().url());
         await route.fulfill({ status: 200, body: '{}' });
     });
-    await writeSyncStorage(worker, { skipEngineMode: engine, skipOnSeekToSegment: true,
+    await writeSyncStorage(worker, { skipOnSeekToSegment: true,
         advanceSkipNotice: false, skipNoticeDuration: 60, categorySelections: [{ name: 'sponsor', option: 2 }] });
     await routeMockSponsorSegments(context, defaultMockBvid, [{
         segment: [20, 25], UUID: 'pip-copy', category: 'sponsor', actionType: 'skip', cid: defaultMockCid, videoDuration: 120,
@@ -123,7 +123,7 @@ for (const engine of ['legacy', 'rules']) test(`${engine}: document PiP still co
     }).toEqual([[20, 25]]);
     await expect.poll(() => votes.length).toBe(1);
     expect(new URL(votes[0]).searchParams.get('type')).toBe('0');
-    if (engine === 'rules') await expect(card).toHaveCount(0);
+    await expect(card).toHaveCount(0);
     await expect(pip.locator('#submissionNoticeContainer')).toHaveCount(0);
     expect(errors).toEqual([]);
 });

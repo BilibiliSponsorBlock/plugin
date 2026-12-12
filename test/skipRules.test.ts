@@ -14,6 +14,12 @@ function sequence(overrides: Partial<RuleInput> = {}) {
 }
 
 describe('skip rule contract', () => {
+    test.each([20, 21])('a paused seek past a preview to %s clears the card until the next approach', time => {
+        const step = sequence({ previewLead: 3, paused: true });
+        expect(step(8).cards.A?.phase).toBe('preview');
+        expect(step(time, { kind: 'seek' }).cards.A).toBeUndefined();
+        expect(step(8, { kind: 'seek' }).cards.A?.phase).toBe('preview');
+    });
     test.each([5, 25])('outside→inside from %s follows policy independent of direction', from => {
         const step = sequence(); step(from);
         expect(step(15, { kind: 'seek' }).seek?.time).toBe(20);

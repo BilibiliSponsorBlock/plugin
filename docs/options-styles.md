@@ -39,7 +39,7 @@
 运行 `npm run build:dev` 后，按 [Playwright 指南](playwright-e2e.md)检查设置页与引导流程：
 
 ```bash
-npx playwright test e2e/rule-settings.spec.ts e2e/rule-rollout.spec.ts
+npx playwright test e2e/rule-settings.spec.ts
 ```
 
 外观重构还应保存修改前后的截图，使用相同配置、滚动位置和交互状态，对比明暗主题与宽、中、窄三种窗口。动态与评论、声音等折叠设置需要展开；长页面要检查滚动后的内容。功能测试通过不能代替视觉对比。

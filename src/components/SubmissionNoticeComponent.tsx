@@ -1,4 +1,4 @@
-import { getRuleRuntime, isRuleEngineEnabled } from "../content/skipRules/bridge";
+import { getRuleRuntime } from "../content/skipRules/bridge";
 import * as React from "react";
 import CompileConfig from "../../config.json";
 import Config from "../config";
@@ -162,7 +162,7 @@ class SubmissionNoticeComponent extends React.Component<SubmissionNoticeProps, S
                 {/* Text Boxes */}
                 {this.getMessageBoxes()}
 
-                {isRuleEngineEnabled() && <tr><td>
+                <tr><td>
                     <label>
                         <input type="checkbox" id="previewIncludeOtherSegments"
                             checked={Config.config.previewIncludeOtherSegments}
@@ -173,7 +173,7 @@ class SubmissionNoticeComponent extends React.Component<SubmissionNoticeProps, S
                             }} />
                         {chrome.i18n.getMessage("previewIncludeOtherSegments")}
                     </label>
-                </td></tr>}
+                </td></tr>
 
                 {/* Sponsor Time List */}
                 <tr

@@ -17,7 +17,6 @@ export const CONFIG_DEFAULTS = {
     speedUpPlaybackRate: 4,
     trackViewCount: true,
     trackViewCountInPrivate: false,
-    useVirtualTime: false,
 };
 
 export function installChromeMock(): void {
@@ -67,12 +66,11 @@ export interface CoreMockOptions {
 /**
  * 注册 content 链路依赖的通用模块 mock（config/requests/utils/video 等）。
  * 必须在 jest.resetModules() 之后、import src 模块之前调用。
- * 特殊 mock（如替换 speedUpManager 本身）请在本函数之后自行 jest.doMock 覆盖。
  */
 export function installCoreModuleMocks(video: HTMLVideoElement, options: CoreMockOptions = {}): void {
     jest.doMock("../../src/config", () => ({
         __esModule: true,
-        default: { config: { ...CONFIG_DEFAULTS, ...options.configOverrides } },
+        default: { isReady: () => true, config: { ...CONFIG_DEFAULTS, ...options.configOverrides } },
     }));
     jest.doMock("../../src/requests/requests", () => ({
         asyncRequestToServer: options.asyncRequestToServerMock ?? jest.fn(),
@@ -117,21 +115,15 @@ export interface ContentHarness {
     CONTENT_EVENTS: typeof import("../../src/content/app/events").CONTENT_EVENTS;
 }
 
-/**
- * 一站式装配：createContentApp + 注册 ui/updateActiveSegment 空命令 + registerSkipScheduler + registerSpeedUpManager。
- * 前提：已 installCoreModuleMocks 且未替换 speedUpManager mock。
- */
 export async function setupFullContent(): Promise<ContentHarness> {
     const { createContentApp } = await import("../../src/content/app");
     const { CONTENT_EVENTS } = await import("../../src/content/app/events");
     const { contentState } = await import("../../src/content/state");
-    const { registerSkipScheduler } = await import("../../src/content/skipScheduler");
-    const { registerSpeedUpManager } = await import("../../src/content/speedUpManager");
+    const { registerSkipRules } = await import("../../src/content/skipRules/runtime");
 
     const app = createContentApp();
     app.commands.register("ui/updateActiveSegment", () => undefined);
-    registerSkipScheduler();
-    registerSpeedUpManager();
+    registerSkipRules({ record: jest.fn() });
 
     return { app, contentState, CONTENT_EVENTS };
 }

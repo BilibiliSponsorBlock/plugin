@@ -52,8 +52,7 @@ npx playwright test --list --grep-invert '@real|@local-server'
 新增 E2E 前，先核对现有用例是否已覆盖同一流程。页面加载、视频 ID 和初始控件渲染等断言可以放进对应的交互用例，减少单独启动浏览器的次数。
 
 - `notice-presentation.spec.ts` 对全部样式验证键盘状态切换和悬停展开中断，其他触发方式在折叠样式中各验证一次。`segment-skipping.spec.ts` 另行覆盖运行时修改样式和播放器尺寸，避免扩展成所有参数的全组合。
-- 引擎开关的存储、重载和跨窗口同步由 `rule-settings.spec.ts` 覆盖；实际执行器的重载切换和播放中切换由 `skip-rules.spec.ts` 覆盖。
-- `test/skipRulesRollout.test.ts` 覆盖历史分桶和全量迁移。E2E 验证静默迁移、手动切换和老版偏好保留。
+- `rule-settings.spec.ts` 覆盖设置读写和重载，`skip-rules.spec.ts` 覆盖播放中的规则变更。
 - 正则迁移仍需覆盖历史默认值、用户扩展词和 flags，不能因版本较旧就删除。普通渲染断言并入规则编辑和保存用例。
 - 真实页面相邻片段测试中，两段都手动跳过时，开启倍速不会改变执行路径，只保留一个组合。自动与手动混合的组合继续分别验证。
 
@@ -65,13 +64,11 @@ npx playwright test --list --grep-invert '@real|@local-server'
 npm run test:e2e:real
 ```
 
-如果只检查新规则引擎的相邻片段衔接，使用固定片段快照运行对应文件。
+使用固定片段快照检查相邻片段衔接。
 
 ```bash
-BSB_E2E_SKIP_ENGINE=rules npx playwright test e2e/notice-adjacent.real.spec.ts
+npx playwright test e2e/notice-adjacent.real.spec.ts
 ```
-
-上述环境变量只由相邻片段用例读取，不是所有测试的引擎切换开关。其他用例在测试初始化中指定配置。
 
 真实页面不等于真实后端。fixture 默认拦截 SponsorBlock API，各用例可提供自己的片段或标签数据。如果需要访问线上后端，显式设置 `BSB_E2E_LIVE_API=1`。
 

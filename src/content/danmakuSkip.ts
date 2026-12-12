@@ -17,18 +17,18 @@ let danmakuObserver: MutationObserver = null;
 const processedDanmaku = new Set<string>();
 
 function checkDanmaku(text: string, offset: number, targetTime?: number | null) {
-    const getVirtualTime = () => getContentApp().commands.execute("skip/getVirtualTime", undefined) as number;
-    if (targetTime === undefined) targetTime = parseTargetTimeFromDanmaku(text, getVirtualTime());
+    const currentTime = getVideo().currentTime;
+    if (targetTime === undefined) targetTime = parseTargetTimeFromDanmaku(text, currentTime);
     if (targetTime === null) return;
 
-    const startTime = getVirtualTime() + offset;
+    const startTime = currentTime + offset;
 
     if (targetTime < startTime + 5) return;
     if (targetTime > getVideo().duration) return;
 
     if (
         Config.config.checkTimeDanmakuSkip &&
-        (getContentApp().commands.execute("skip/isSegmentMarkedNearCurrentTime", { currentTime: startTime }) as boolean)
+        contentState.sponsorTimes?.some(({ segment: [start, end] }) => start <= startTime + 5 && end >= startTime - 5)
     ) {
         return;
     }
@@ -45,14 +45,11 @@ function checkDanmaku(text: string, offset: number, targetTime?: number | null) 
     ];
 
     setTimeout(() => {
-        void getContentApp().commands.execute("skip/execute", {
-            v: getVideo(),
-            skipTime: [startTime, targetTime],
-            skippingSegments,
-            openNotice: true,
-            forceAutoSkip: Config.config.enableAutoSkipDanmakuSkip,
-            unskipTime: startTime,
-        });
+        if (Config.config.enableAutoSkipDanmakuSkip) {
+            void getContentApp().commands.execute("skip/reskip", { segment: skippingSegments[0], forceSeek: true });
+        } else {
+            void getContentApp().commands.execute("skip/observe", undefined);
+        }
         if (Config.config.enableMenuDanmakuSkip) {
             setTimeout(() => {
                 if (!contentState.sponsorTimesSubmitting?.some((s) => s.segment[1] === skippingSegments[0].segment[1])) {
@@ -100,9 +97,7 @@ export function danmakuForSkip(): void {
                 if (target.classList.contains("bili-danmaku-x-show")) {
                     if (Config.config.enableClickableTimeDanmaku && content && target.dataset.bsbJumpText !== content) {
                         const video = getVideo();
-                        const currentTime = Config.config.enableDanmakuSkip
-                            ? getContentApp().commands.execute("skip/getVirtualTime", undefined) as number
-                            : video?.currentTime ?? 0;
+                        const currentTime = video?.currentTime ?? 0;
                         const time = parseTargetTimeFromDanmaku(content, currentTime);
                         target.dataset.bsbJumpText = content;
                         if (video && time !== null && Number.isFinite(time) && time >= 0 && time <= video.duration) {

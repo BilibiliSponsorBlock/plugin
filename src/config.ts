@@ -18,7 +18,6 @@ import {
 import { Keybind, ProtoConfig, SyncStorageError, keybindEquals } from "./config/config";
 import { migrateServerPreferences, normalizeServerPreferences, ServerPreferences, OfficialServers } from "./config/officialServers";
 import type { ServerNodeMetadata } from "./config/serverImport";
-import { migrateSkipRulesRollout, SkipRulesRollout, SkipRulesNotice } from "./config/skipRulesRollout";
 import { migrateCategorySelections } from "./config/categoryConfig";
 import { getCategoryList } from "./config/categoryGroups";
 import { decodeBarColors, encodeBarColors, decodeDynamicSponsorColors, encodeDynamicSponsorColors, RuntimeColors } from "./config/categoryColors";
@@ -58,9 +57,6 @@ interface SBConfig {
     showTimeWithSkips: boolean;
     disableSkipping: boolean;
     enableSpeedUp: boolean;
-    skipEngineMode: "legacy" | "shadow" | "rules";
-    skipRulesRollout: SkipRulesRollout;
-    skipRulesNotice: SkipRulesNotice;
     previewIncludeOtherSegments: boolean;
     skipResumeAction: 'continue' | 'manual';
     speedUpResumeAction: 'continue' | 'manual';
@@ -119,7 +115,6 @@ interface SBConfig {
     showShortcutPopover: boolean;
     showCategoryWithoutPermission: boolean;
     showSegmentNameInChapterBar: boolean;
-    useVirtualTime: boolean;
     skipOnSeekToSegment: boolean;
     showSegmentFailedToFetchWarning: boolean;
     allowScrollingToEdit: boolean;
@@ -278,8 +273,6 @@ class ConfigClass extends ProtoConfig<SBConfig, SBStorage> {
             skipCount: this.config.skipCount,
             sponsorTimesContributed: this.config.sponsorTimesContributed,
         };
-        // Resolve the engine default before persisting it as part of the reset.
-        migrateSkipRulesRollout(defaults, new Set());
         this.writeSyncValues(this.syncStorageValues(defaults));
 
         chrome.storage.local.set({
@@ -289,7 +282,6 @@ class ConfigClass extends ProtoConfig<SBConfig, SBStorage> {
 }
 
 function migrateOldSyncFormats(config: SBConfig, initialSyncKeys: ReadonlySet<string>) {
-    migrateSkipRulesRollout(config, initialSyncKeys);
     migrateCategorySelections(config, getCategoryList());
     // Unbind key if it matches a previous one set by the user (should be ordered oldest to newest)
     const keybinds = ["skipKeybind", "startSponsorKeybind", "submitKeybind"];
@@ -447,9 +439,6 @@ const syncDefaults = {
     showTimeWithSkips: true,
     disableSkipping: false,
     enableSpeedUp: false,
-    skipEngineMode: "legacy" as const,
-    skipRulesRollout: "pending" as SkipRulesRollout,
-    skipRulesNotice: "unseen" as SkipRulesNotice,
     previewIncludeOtherSegments: false,
     skipResumeAction: 'continue' as const,
     speedUpResumeAction: 'continue' as const,
@@ -506,7 +495,6 @@ const syncDefaults = {
     showShortcutPopover: true,
     showCategoryWithoutPermission: false,
     showSegmentNameInChapterBar: true,
-    useVirtualTime: true,
     skipOnSeekToSegment: false,
     showSegmentFailedToFetchWarning: true,
     allowScrollingToEdit: true,

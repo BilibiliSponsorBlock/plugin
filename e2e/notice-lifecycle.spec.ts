@@ -58,11 +58,12 @@ test('seeking to another segment clears even a manually stopped old notice', asy
 test('keeps same-segment seeks and notice undo/redo, but clears distant seeks in either direction', async ({ extensionPage: page }) => {
     const card = page.locator(cards);
     const id = await card.getAttribute('id');
-    await setMockVideoTime(page, 10, true);
-    await expect(card).toHaveAttribute('id', id);
+    await card.locator(".sponsorSkipStackHeader").hover();
     const action = card.locator('[id^="sponsorSkipUnskipButton"]').first();
     await action.click();
-    await expect.poll(() => page.locator('video').evaluate((v: HTMLVideoElement) => v.currentTime)).toBeCloseTo(5.001, 3);
+    await expect.poll(() => page.locator('video').evaluate((v: HTMLVideoElement) => v.currentTime)).toBeCloseTo(5, 3);
+    await setMockVideoTime(page, 10, true);
+    await expect(card).toHaveAttribute('id', id);
     await action.click();
     await expect.poll(() => page.locator('video').evaluate((v: HTMLVideoElement) => v.currentTime)).toBe(20);
     await expect(card).toHaveAttribute('id', id);

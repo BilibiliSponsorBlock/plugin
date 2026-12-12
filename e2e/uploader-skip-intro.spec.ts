@@ -63,36 +63,33 @@ test("local tab edits, validates, persists and deletes rules with desktop and na
     expect(errors).toEqual([]);
 });
 
-for (const engine of ["legacy", "rules"]) {
-    test(`local intro skip works with ${engine}, re-applies bounded rewinds and preserves later resume progress`, async ({
-        extensionPage: page, extensionServiceWorker, sendContentMessage,
-    }) => {
-        await writeSyncStorage(extensionServiceWorker, { skipEngineMode: engine });
-        await writeLocalStorage(extensionServiceWorker, { uploaderSkipRules: [rule] });
-        await routeMockBilibiliVideoPage(page, { currentTime: 0 });
-        await page.goto(videoUrl);
-        await waitForBilibiliContentScript(page, sendContentMessage);
-        await expect.poll(() => getMockVideoTime(page)).toBe(12.5);
-        // Immediate rewinds inside the guard window are re-applied, bounded to two retries.
-        for (let rewind = 0; rewind < 2; rewind++) {
-            await setMockVideoTime(page, 1, true);
-            await page.locator("video").evaluate(v => v.dispatchEvent(new Event("playing")));
-            await expect.poll(() => getMockVideoTime(page)).toBe(12.5);
-        }
-        // Once the bounded retries are spent, manual replay of the intro is respected.
+test(`local intro skip works, re-applies bounded rewinds and preserves later resume progress`, async ({
+    extensionPage: page, extensionServiceWorker, sendContentMessage,
+}) => {
+    await writeLocalStorage(extensionServiceWorker, { uploaderSkipRules: [rule] });
+    await routeMockBilibiliVideoPage(page, { currentTime: 0 });
+    await page.goto(videoUrl);
+    await waitForBilibiliContentScript(page, sendContentMessage);
+    await expect.poll(() => getMockVideoTime(page)).toBe(12.5);
+    // Immediate rewinds inside the guard window are re-applied, bounded to two retries.
+    for (let rewind = 0; rewind < 2; rewind++) {
         await setMockVideoTime(page, 1, true);
         await page.locator("video").evaluate(v => v.dispatchEvent(new Event("playing")));
-        await page.locator("video").evaluate(v => v.dispatchEvent(new Event("timeupdate")));
-        expect(await getMockVideoTime(page)).toBe(1);
-        await routeMockBilibiliVideoPage(page, { currentTime: 40 });
-        await page.reload();
-        await waitForBilibiliContentScript(page, sendContentMessage);
-        await expect.poll(() => getMockVideoTime(page)).toBe(40);
-        await setMockVideoTime(page, 1, true);
-        await expect.poll(() => page.locator("video").evaluate((v: HTMLVideoElement) => v.seeking)).toBe(false);
-        expect(await getMockVideoTime(page)).toBe(1);
-    });
-}
+        await expect.poll(() => getMockVideoTime(page)).toBe(12.5);
+    }
+    // Once the bounded retries are spent, manual replay of the intro is respected.
+    await setMockVideoTime(page, 1, true);
+    await page.locator("video").evaluate(v => v.dispatchEvent(new Event("playing")));
+    await page.locator("video").evaluate(v => v.dispatchEvent(new Event("timeupdate")));
+    expect(await getMockVideoTime(page)).toBe(1);
+    await routeMockBilibiliVideoPage(page, { currentTime: 40 });
+    await page.reload();
+    await waitForBilibiliContentScript(page, sendContentMessage);
+    await expect.poll(() => getMockVideoTime(page)).toBe(40);
+    await setMockVideoTime(page, 1, true);
+    await expect.poll(() => page.locator("video").evaluate((v: HTMLVideoElement) => v.seeking)).toBe(false);
+    expect(await getMockVideoTime(page)).toBe(1);
+});
 
 test("disabled rules can be enabled on an open video and reset for the next part", async ({
     extensionPage: page, extensionServiceWorker, sendContentMessage,

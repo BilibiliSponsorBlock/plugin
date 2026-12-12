@@ -1,6 +1,6 @@
 import { registerUploaderSkipIntro } from "./content/uploaderSkipIntro";
 import { registerSkipRules } from "./content/skipRules/runtime";
-import { recordSkippedSegments } from "./content/skipScheduler";
+import { recordSkippedSegments, resetSponsorSkipped } from "./content/skipStats";
 import Config from "./config";
 import { createContentApp } from "./content/app";
 import { CONTENT_EVENTS } from "./content/app/events";
@@ -25,12 +25,6 @@ import {
     getPageLoaded,
     syncContentStateStore,
 } from "./content/state";
-import {
-    registerSkipScheduler,
-    resetSchedulerState,
-    resetSponsorSkipped,
-} from "./content/skipScheduler";
-import { registerSpeedUpManager, resetSpeedUpState } from "./content/speedUpManager";
 import { setupMessageListener } from "./content/messageHandler";
 import { addHotkeyListener } from "./content/hotkeyHandler";
 import { registerVideoListeners } from "./content/videoListeners";
@@ -100,7 +94,7 @@ function init(): void {
         app.bus.on(CONTENT_EVENTS.VIDEO_CHANNEL_RESOLVED, ({ channelIDInfo }) => {
             void channelIDChange(channelIDInfo);
         });
-        app.bus.on(CONTENT_EVENTS.CHANNEL_WHITELIST_CHANGED, ({ videoID, whitelisted, reason }) => {
+        app.bus.on(CONTENT_EVENTS.CHANNEL_WHITELIST_CHANGED, ({ videoID, reason }) => {
             if (videoID !== getVideoID()) {
                 return;
             }
@@ -108,10 +102,6 @@ function init(): void {
             if (reason === "popupToggle") {
                 void app.commands.execute("segments/lookup", {});
                 return;
-            }
-
-            if (reason === "channelResolved" && whitelisted && Config.config.forceChannelCheck && contentState.sponsorTimes?.length > 0) {
-                void app.commands.execute("skip/checkStartSponsors", undefined);
             }
         });
 
@@ -121,13 +111,7 @@ function init(): void {
     registerSegmentSubmission();
     registerPopupManager();
     registerSkipUIManager();
-    registerSkipRules({
-        stopLegacy: () => { resetSchedulerState(true); resetSpeedUpState(); },
-        startLegacy: () => { void app.commands.execute("skip/startSchedule", { includeIntersectingSegments: true }); },
-        record: (segments, saved) => recordSkippedSegments(segments, () => saved, true),
-    });
-    registerSkipScheduler();
-    registerSpeedUpManager();
+    registerSkipRules({ record: recordSkippedSegments });
     app.commands.register("config/applyCategoryColors", () => setCategoryColorCSSVariables());
 
     setCategoryColorCSSVariables();
@@ -160,8 +144,6 @@ function init(): void {
 }
 
 function resetValues() {
-    resetSchedulerState();
-    resetSpeedUpState();
     resetSubmissionState();
 
     contentState.previewedSegment = false;
@@ -181,13 +163,6 @@ function resetValues() {
 
     removeDurationAfterSkip();
     contentState.sponsorDataFound = false;
-
-    if (contentState.switchingVideos === null) {
-        contentState.switchingVideos = false;
-    } else {
-        contentState.switchingVideos = true;
-        logDebug("Setting switching videos to true (reset data)");
-    }
 
     app.ui.patchState({
         selectedSegment: null,

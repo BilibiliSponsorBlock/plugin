@@ -512,7 +512,6 @@ button {
 }
 
 .option-group > div,
-#classic-behavior > div,
 .option-group > div.section > div {
 	min-height: 44px;
 	padding: 14px 0;
@@ -538,7 +537,7 @@ button {
 	margin-top: 18px;
 }
 
-#legacy-notice-settings.hidden + div.section {
+#notice-controls + div.section {
 	margin-top: 16px;
 }
 
@@ -582,7 +581,6 @@ button {
 }
 
 .option-group > div:last-child,
-#classic-behavior > div:last-child,
 .option-group > #keybind-dialog {
 	border-bottom: none;
 }
@@ -752,8 +750,7 @@ div[data-type="keybind-change"] .optionLabel {
 	color: var(--description);
 }
 
-[data-type="toggle"] > .small-description,
-#rule-engine-entry > .small-description {
+[data-type="toggle"] > .small-description {
 	padding-right: 54px;
 }
 
