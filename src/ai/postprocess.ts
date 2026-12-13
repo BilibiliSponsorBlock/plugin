@@ -23,7 +23,7 @@ export interface TokenizedCues {
 
 /**
  * Normalize a single subtitle cue line so it never injects stray newlines into
- * the `\n`-delimited sequence expected by mmBERT-base.
+ * the `\n`-delimited sequence expected by mmBERT-small.
  */
 export function sanitizeCueText(raw: string): string {
     return raw.replace(/\r?\n+/g, " ").trim();

@@ -160,9 +160,9 @@ export function resolveExecutionPlan(params: {
                 return preferredVariant;
             }
         }
-        // Measured on M5 Metal-3: fp16 is 8x faster than q4f16 (182 ms vs 1463 ms) because
+        // Measured on M5 Metal-3 (mmBERT-base): fp16 is 8x faster than q4f16 (182 ms vs 1463 ms) because
         // ORT WebGPU's MatMulNBits shader is tuned for M=1 decode rather than M=1024 encoding.
-        // On discrete GPUs (RTX), q4f16 matches fp16 speed at 38% the size.
+        // On discrete GPUs (RTX), q4f16 matches fp16 speed at ~36% the size.
         const order: ModelVariant[] =
             device === "webgpu"
                 ? caps.isAppleGpu

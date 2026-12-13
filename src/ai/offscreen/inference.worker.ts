@@ -569,7 +569,7 @@ async function handleBenchmark(
         const topConfidence = spans.length > 0 ? Math.max(...spans.map((s) => s.confidence)) : 0;
 
         // Release session right after each benchmark cell so subsequent cells start with clean
-        // memory and Options does not hold 350-600 MB resident afterward. Tradeoff: the first
+        // memory and Options does not hold 170-280 MB resident afterward. Tradeoff: the first
         // real video detection after running Benchmark will pay a one-time cold model load.
         await disposeLoadedRuntime();
 

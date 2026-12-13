@@ -6,7 +6,7 @@
 
 ## 1. 目标、边界与隔离原则
 
-基于本地微调完成的 `jhu-clsp/mmBERT-base`（0.31B 双向 ModernBERT Token Classification），在桌面端浏览器扩展（Chrome / Edge / Chromium、Firefox、macOS Safari）内实现**纯端侧、离线可用的 B 站字幕恰饭片段检测**：
+基于本地微调完成的 `jhu-clsp/mmBERT-small`（0.14B 双向 ModernBERT Token Classification，`hidden_size=384`，22 层），在桌面端浏览器扩展（Chrome / Edge / Chromium、Firefox、macOS Safari）内实现**纯端侧、离线可用的 B 站字幕恰饭片段检测**：
 
 - **字幕覆盖**：优先读取 B 站官方中文字幕（人工上传 `zh-CN` / `zh-Hans` > 官方 AI 字幕 `ai-zh`），零音频解码延迟。
 - **独立隔离**：端侧检测产物标记为 `SponsorSourceType.LocalAI = 4`，与社区服务器片段严格隔离——拥有独立总开关（默认关闭）、触发模式（`fallback` / `always` / `offlineOnly`）、跳过方式、灵敏度阈值、切窗重叠长度与 UI 标识，**绝不触发社区投票接口**。
@@ -15,9 +15,20 @@
 
 ## 2. 硬件实测基线与决策依据
 
-### 2.1 模型变体与后端基线（RTX 5070 Ti & Apple M5）
+### 2.1 模型变体、评测与后端基线
 
-| 设备 & 后端 | 模型变体（约计体积） | 首次加载 | `seq=1024` | `seq=432` (动态) | `seq=317` (动态) | 中位视频 (3 窗) | `mean \|Δp\|` |
+**主模型切换为 `mmBERT-small`（相对早期 `mmBERT-base` 体积缩小约 55%，1,363 条测试集 `@thr=0.90` 下 `Span F1@0.50` 从 `0.8073` 升至 `0.8239`、`bili_cc` `0.8782`、`whisper` `0.6712`，`Span F1@0.75` `0.7292`，边界 MAE `2.755 s`，干净视频误报 `4/314` 降至 `2/314` = `0.64%`，`Cue F1 = 0.9328`）**：
+
+| 变体 | 打包体积 | 适用后端 | Chrome 50 视频验收（RTX 4070 Ti） | `mean \|Δp\|` vs PyTorch | Cue / Span F1@0.5 |
+| --- | ---: | --- | --- | ---: | ---: |
+| `q4f16` | **102.6 MB** | 仅 WebGPU | 首次 1.53 s · `seq=1024` **`24.8 ms`** p50 / `34.9 ms` p95 | `0.00075` | `0.9756 / 0.8101` |
+| `fp16` | **282.0 MB** | WebGPU + WASM | 首次 2.13 s · `seq=1024` **`23.4 ms`** p50 / `26.7 ms` p95 | `0.00032` | `0.9750 / 0.8101` |
+| `int8` | **171.2 MB** | WASM SIMD 4T + WebGPU | 首次 1.63 s · 动态长 **`848.3 ms`** p50 / `1,189.5 ms` p95 | `0.00055` | `0.9740 / 0.8101` |
+| `fp32` | **563.1 MB** | WASM + WebGPU | 全精度基准权重 | — | — |
+
+架构级策略沿自前代 `mmBERT-base`（`0.31B`）在 RTX 5070 Ti 与 Apple M5 上的多后端横向实测基线（同架构/同量化算子特征不变，`mmBERT-small` 在其基础上体积与延迟再降约一半）：
+
+| 设备 & 后端（`mmBERT-base` 基线） | 模型变体（约计体积） | 首次加载 | `seq=1024` | `seq=432` (动态) | `seq=317` (动态) | 中位视频 (3 窗) | `mean \|Δp\|` |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | RTX 5070 Ti · WebGPU | `q4f16` (221 MB) | 2.07 s | 43.9 ms | ~25 ms | ~20 ms | ~0.12 s | 0.00165 |
 | Apple M5 · WebGPU (Metal-3) | `fp16` (587 MB) | 1.71 s | 182.5 ms | 156.8 ms | 49.9 ms | ~0.52 s | 0.00068 |
@@ -25,14 +36,14 @@
 | Apple M5 · WASM SIMD 4T (COOP/COEP) | `fp32` (1.1 GB) | 2.69 s | 1,539.5 ms | 562.5 ms | 390.7 ms | ~3.6 s | 0.00042 |
 | Apple M5 · WASM SIMD 4T (COOP/COEP) | `fp16` (587 MB) | 1.76 s | 1,820.6 ms | 628.8 ms | 440.0 ms | ~4.3 s | 0.00039 |
 | Apple M5 · WASM SIMD 1T (无 COOP/COEP) | `fp32` (1.1 GB) | 2.49 s | 5,430.2 ms | 1,919.3 ms | 1,384.5 ms | ~12.8 s | 0.00042 |
-| WASM（任意线程） | `q4f16` (221 MB) | ❌ 不支持 `GatherBlockQuantized` | — | — | — | — | — |
+| WASM（任意线程） | `q4f16` | ❌ 不支持 `GatherBlockQuantized` | — | — | — | — | — |
 
 上述实测直接决定了执行策略：
-1. **多变体自适应选择**：统一支持 `q4f16`（仅 WebGPU，独显首选）、`fp16`（Apple Metal WebGPU 比 `q4f16` 快 8 倍，且兼顾 WASM）、`int8`（CPU 算子更契合 WASM SIMD，Chrome 4T 上 `1.50 s` vs WebGPU `3.91 s`）、`fp32`（兼容兜底）；苹果 GPU 首选 `fp16`，独立 GPU 首选 `q4f16`。
+1. **多变体自适应选择**：统一支持 `q4f16`（仅 WebGPU，独显首选，102.6 MB）、`fp16`（Apple Metal WebGPU 比 `q4f16` 快 ~8 倍，且兼顾 WASM，282.0 MB）、`int8`（`DynamicQuantizeLinear` + `MatMulInteger`，保留 `mlp/Wo` 与 `classifier` 为 `fp32`，171.2 MB）、`fp32`（兼容兜底，563.1 MB）；苹果 GPU 首选 `fp16`，独立 GPU 首选 `q4f16`。
 2. **动态尾窗**：仅满窗为 1024 token，尾窗按实际 `seqLen` 传入（`padToWindowSize: false`，概率漂移 `< 0.0002`，耗时降低 60%–75%）。
-3. **可配置切窗重叠**：支持 `localAiWindowOverlap` 配置 `128 / 256 / 384 / 512`（默认 `128`），全链路透传至推理 Worker 并纳入结果缓存键（与模型版本、仓库、视频 ID、cid、灵敏度、变体、字幕指纹联合构成缓存键）。
+3. **可配置切窗重叠**：支持 `localAiWindowOverlap` 配置 `128 / 256 / 384 / 512`（默认 `128`），全链路透传至推理 Worker 并纳入结果缓存键（与模型版本 `mmbert-small-v1`、仓库、视频 ID、cid、灵敏度、变体、字幕指纹联合构成缓存键）。
 
-### 2.2 跨浏览器可行性与实测决策（macOS Apple Silicon，`seq=1024`，同份 `fp16` 权重）
+### 2.2 跨浏览器可行性与实测决策（macOS Apple Silicon，`seq=1024`，`mmBERT-base fp16` 基线）
 
 | 目标浏览器 | 支持方案 | 允许后端 | 实测耗时（`seq=1024`） | 关键约束与决策原因 |
 | --- | --- | --- | --- | --- |

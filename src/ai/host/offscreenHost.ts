@@ -174,7 +174,7 @@ export class OffscreenHost implements ComputeHost {
                 await offscreen.createDocument({
                     url: OFFSCREEN_DOCUMENT_PATH,
                     reasons: ["WORKERS"],
-                    justification: "Run on-device mmBERT-base subtitle sponsor detection in a dedicated WebGPU/WASM worker.",
+                    justification: "Run on-device mmBERT-small subtitle sponsor detection in a dedicated WebGPU/WASM worker.",
                 });
             } catch (err) {
                 // On Chrome 113-115 (lacking hasDocument/getContexts), an existing offscreen

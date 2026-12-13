@@ -3843,7 +3843,7 @@
         "message": "This browser build does not support MV3 Offscreen WebGPU/WASM inference. Please use Chrome / Edge 113+."
     },
     "localAi_title": {
-        "message": "Local AI Subtitle Sponsor Detection (mmBERT-base · Experimental)"
+        "message": "Local AI Subtitle Sponsor Detection (mmBERT-small · Experimental)"
     },
     "localAi_description": {
         "message": "Runs entirely inside your browser to analyze Bilibili official/AI subtitles and detect sponsor segments without uploading viewing history or relying on community servers. AI predictions are strictly isolated from community segments with independent skip policies."
@@ -3909,7 +3909,7 @@
         "message": "Apple GPU detected: fp16 is recommended (~8x faster than q4f16 on Apple WebGPU and supports WASM fallback)."
     },
     "localAi_gpuHintDiscrete": {
-        "message": "Discrete WebGPU detected: q4f16 is recommended (232 MB); pick int8/fp16 if you also want WASM CPU support."
+        "message": "Discrete WebGPU detected: q4f16 is recommended (103 MB); pick int8/fp16 if you also want WASM CPU support."
     },
     "localAi_gpuHintNoWebGpu": {
         "message": "WebGPU unavailable: use int8 / fp16 / fp32 (q4f16 requires WebGPU)."
@@ -4152,7 +4152,7 @@
         "message": "Local AI Subtitle Sponsor Detection"
     },
     "localAi_tagExperimental": {
-        "message": "mmBERT-base · Experimental"
+        "message": "mmBERT-small · Experimental"
     },
     "localAi_masterSwitchOn": {
         "message": "Enabled"
@@ -4179,16 +4179,16 @@
         "message": "Local File Import"
     },
     "localAi_variantOption_q4f16": {
-        "message": "q4f16 · ~232 MB (WebGPU only)"
+        "message": "q4f16 · ~103 MB (WebGPU only)"
     },
     "localAi_variantOption_fp16": {
-        "message": "fp16 · ~616 MB (Apple GPU & WASM)"
+        "message": "fp16 · ~282 MB (Apple GPU & WASM)"
     },
     "localAi_variantOption_int8": {
-        "message": "int8 · ~350 MB (CPU/WASM friendly)"
+        "message": "int8 · ~171 MB (CPU/WASM friendly)"
     },
     "localAi_variantOption_fp32": {
-        "message": "fp32 · ~1.23 GB (Full precision)"
+        "message": "fp32 · ~563 MB (Full precision)"
     },
     "localAi_sectionAdvancedTitle": {
         "message": "Hardware Overrides & Performance Benchmark"

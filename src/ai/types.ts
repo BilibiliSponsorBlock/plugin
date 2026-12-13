@@ -39,7 +39,7 @@ export const DEFAULT_LOCAL_AI_REPO = "wrinkle1146/BSB-Subtitle-Sponsor-Detector"
 export const LEGACY_LOCAL_AI_REPOS: readonly string[] = [
     "bsb-sponsor-mmbert-base",
 ];
-export const LOCAL_AI_MODEL_VERSION = "mmbert-base-v1";
+export const LOCAL_AI_MODEL_VERSION = "mmbert-small-v1";
 export const TRANSFORMERS_CACHE_NAME = "transformers-cache";
 
 export const SHARED_MODEL_FILES = [
@@ -60,33 +60,33 @@ export const MODEL_VARIANTS: Record<ModelVariant, ModelVariantSpec> = {
         id: "q4f16",
         onnxFile: "onnx/model_q4f16.onnx",
         dataFile: "onnx/model_q4f16.onnx_data",
-        approxBytes: 232_300_000,
+        approxBytes: 102_600_000,
         supportedDevices: ["webgpu"],
-        description: "Hybrid 4-bit emb + 8-bit backbone (WebGPU only, ~232 MB)",
+        description: "Hybrid 4-bit emb + 8-bit backbone (WebGPU only, ~103 MB)",
     },
     fp16: {
         id: "fp16",
         onnxFile: "onnx/model_fp16.onnx",
         dataFile: "onnx/model_fp16.onnx_data",
-        approxBytes: 615_800_000,
+        approxBytes: 282_000_000,
         supportedDevices: ["webgpu", "wasm"],
-        description: "FP16 universal weights (fast on Apple Metal WebGPU & supports WASM, ~616 MB)",
+        description: "FP16 universal weights (fast on Apple Metal WebGPU & supports WASM, ~282 MB)",
     },
     int8: {
         id: "int8",
         onnxFile: "onnx/model_int8.onnx",
         dataFile: "onnx/model_int8.onnx_data",
-        approxBytes: 367_500_000,
+        approxBytes: 171_200_000,
         supportedDevices: ["wasm", "webgpu"],
-        description: "Dynamic INT8 weights (compact & CPU/WASM friendly, ~350 MB)",
+        description: "Dynamic INT8 weights (compact & CPU/WASM friendly, ~171 MB)",
     },
     fp32: {
         id: "fp32",
         onnxFile: "onnx/model.onnx",
         dataFile: "onnx/model.onnx_data",
-        approxBytes: 1_230_000_000,
+        approxBytes: 563_100_000,
         supportedDevices: ["wasm", "webgpu"],
-        description: "Full FP32 reference weights (~1.23 GB)",
+        description: "Full FP32 reference weights (~563 MB)",
     },
 };
 

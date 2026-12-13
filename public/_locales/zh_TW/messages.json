@@ -3834,7 +3834,7 @@
         "message": "目前瀏覽器建置暫不支援 MV3 Offscreen WebGPU/WASM 推理，請在 Chrome / Edge 113+ 中使用此功能。"
     },
     "localAi_title": {
-        "message": "端側 AI 字幕恰飯偵測（mmBERT-base · 實驗性）"
+        "message": "端側 AI 字幕恰飯偵測（mmBERT-small · 實驗性）"
     },
     "localAi_description": {
         "message": "完全在本地瀏覽器執行，分析 B 站官方/AI 字幕自動辨識恰飯廣告區間，不上傳觀看紀錄，不依賴外部社群伺服器。端側推斷結果與社群資料嚴格隔離，可單獨控制跳過方式。"
@@ -3900,7 +3900,7 @@
         "message": "偵測到 Apple GPU：推薦 fp16（WebGPU 速度比 q4f16 快約 8 倍，且同時支援 WASM 回退）。"
     },
     "localAi_gpuHintDiscrete": {
-        "message": "獨顯 WebGPU 推薦 q4f16（232 MB 省流量）；需要相容 CPU/WASM 可選 int8 / fp16。"
+        "message": "獨顯 WebGPU 推薦 q4f16（103 MB 省流量）；需要相容 CPU/WASM 可選 int8 / fp16。"
     },
     "localAi_gpuHintNoWebGpu": {
         "message": "目前無 WebGPU，請使用 int8 / fp16 / fp32（q4f16 僅支援 WebGPU）。"
@@ -4143,7 +4143,7 @@
         "message": "端側 AI 字幕恰飯偵測"
     },
     "localAi_tagExperimental": {
-        "message": "mmBERT-base · 實驗性"
+        "message": "mmBERT-small · 實驗性"
     },
     "localAi_masterSwitchOn": {
         "message": "已啟用"
@@ -4170,16 +4170,16 @@
         "message": "本地檔案匯入"
     },
     "localAi_variantOption_q4f16": {
-        "message": "q4f16 · 約 232 MB（僅 WebGPU）"
+        "message": "q4f16 · 約 103 MB（僅 WebGPU）"
     },
     "localAi_variantOption_fp16": {
-        "message": "fp16 · 約 616 MB（Apple GPU / WASM）"
+        "message": "fp16 · 約 282 MB（Apple GPU / WASM）"
     },
     "localAi_variantOption_int8": {
-        "message": "int8 · 約 350 MB（WASM 友善）"
+        "message": "int8 · 約 171 MB（WASM 友善）"
     },
     "localAi_variantOption_fp32": {
-        "message": "fp32 · 約 1.23 GB（完整精度）"
+        "message": "fp32 · 約 563 MB（完整精度）"
     },
     "localAi_sectionAdvancedTitle": {
         "message": "推理硬體進階選項與效能測速"
