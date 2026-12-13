@@ -6,8 +6,10 @@ import {
     LocalAiBenchmarkRowResult,
     pickRecommendedBenchmark,
 } from "../../ai/benchmark";
+import { isWasmAllowed, resolveCapability } from "../../ai/capability";
 import { probeDeviceCaps } from "../../ai/device";
 import { tLocalAi } from "../../ai/i18n";
+import { startLocalAiKeepalive } from "../../ai/keepalive";
 import {
     clearCachedModel,
     downloadModelToCache,
@@ -313,6 +315,7 @@ export const LocalAiSettings: React.FC = () => {
         setTesting(true);
         setErrorMessage("");
         setSelfTestResult(null);
+        const stopKeepalive = startLocalAiKeepalive();
         try {
             const res = await sendRuntimeMessage<LocalAiDetectResult>({
                 message: "localAiSelfTest",
@@ -329,13 +332,15 @@ export const LocalAiSettings: React.FC = () => {
         } catch (err) {
             setErrorMessage(err instanceof Error ? err.message : String(err));
         } finally {
+            stopKeepalive();
             setTesting(false);
         }
     };
 
+    const wasmAllowed = isWasmAllowed();
     const benchmarkCandidates = React.useMemo(
-        () => buildBenchmarkCandidates(cacheStatus?.installedVariants ?? [], caps),
-        [cacheStatus, caps]
+        () => buildBenchmarkCandidates(cacheStatus?.installedVariants ?? [], caps, wasmAllowed),
+        [cacheStatus, caps, wasmAllowed]
     );
 
     const runnableCandidates = React.useMemo(
@@ -350,6 +355,7 @@ export const LocalAiSettings: React.FC = () => {
 
     const formatSkipReason = (cand: BenchmarkCandidate): string => {
         if (cand.skipReasonCode === "no-webgpu") return tLocalAi("benchSkipNoWebGpu");
+        if (cand.skipReasonCode === "wasm-disabled") return tLocalAi("benchSkipWasmDisabled");
         if (cand.skipReasonCode === "q4f16-no-wasm") return tLocalAi("benchSkipQ4f16Wasm");
         if (cand.skipReasonCode === "unsupported-device") {
             return tLocalAi("benchSkipUnsupportedDevice", [cand.variant, cand.device]);
@@ -364,48 +370,53 @@ export const LocalAiSettings: React.FC = () => {
         setBenchmarking(true);
         setErrorMessage("");
         setBenchmarkStatus("");
+        const stopKeepalive = startLocalAiKeepalive();
 
-        for (let i = 0; i < targets.length; i++) {
-            if (benchmarkCancelRef.current) {
-                setBenchmarkStatus(tLocalAi("benchStopped"));
-                break;
-            }
-            const item = targets[i];
-            const backendLabel =
-                item.device === "wasm"
-                    ? tLocalAi("backendWasmThreads", String(item.threads))
-                    : tLocalAi("backendWebGpu");
-            setBenchmarkStatus(
-                tLocalAi("benchProgress", [String(i + 1), String(targets.length), item.variant, backendLabel])
-            );
-            try {
-                const res = await sendRuntimeMessage<LocalAiBenchmarkRowResult>({
-                    message: "localAiBenchmark",
-                    variant: item.variant,
-                    device: item.device,
-                    sensitivity,
-                    repo,
-                });
-                setBenchmarkResults((prev) => ({ ...prev, [item.key]: res }));
-            } catch (err) {
-                setBenchmarkResults((prev) => ({
-                    ...prev,
-                    [item.key]: {
-                        key: item.key,
-                        ok: false,
+        try {
+            for (let i = 0; i < targets.length; i++) {
+                if (benchmarkCancelRef.current) {
+                    setBenchmarkStatus(tLocalAi("benchStopped"));
+                    break;
+                }
+                const item = targets[i];
+                const backendLabel =
+                    item.device === "wasm"
+                        ? tLocalAi("backendWasmThreads", String(item.threads))
+                        : tLocalAi("backendWebGpu");
+                setBenchmarkStatus(
+                    tLocalAi("benchProgress", [String(i + 1), String(targets.length), item.variant, backendLabel])
+                );
+                try {
+                    const res = await sendRuntimeMessage<LocalAiBenchmarkRowResult>({
+                        message: "localAiBenchmark",
                         variant: item.variant,
                         device: item.device,
-                        threads: item.threads,
-                        error: err instanceof Error ? err.message : String(err),
-                    },
-                }));
+                        sensitivity,
+                        repo,
+                    });
+                    setBenchmarkResults((prev) => ({ ...prev, [item.key]: res }));
+                } catch (err) {
+                    setBenchmarkResults((prev) => ({
+                        ...prev,
+                        [item.key]: {
+                            key: item.key,
+                            ok: false,
+                            variant: item.variant,
+                            device: item.device,
+                            threads: item.threads,
+                            error: err instanceof Error ? err.message : String(err),
+                        },
+                    }));
+                }
             }
-        }
 
-        if (!benchmarkCancelRef.current) {
-            setBenchmarkStatus(tLocalAi("benchComplete"));
+            if (!benchmarkCancelRef.current) {
+                setBenchmarkStatus(tLocalAi("benchComplete"));
+            }
+        } finally {
+            stopKeepalive();
+            setBenchmarking(false);
         }
-        setBenchmarking(false);
     };
 
     const applyBenchmarkChoice = (variant: ModelVariant, device: LocalAiDevicePreference) => {
@@ -443,14 +454,17 @@ export const LocalAiSettings: React.FC = () => {
             : 0;
 
     const installedVariants = cacheStatus?.installedVariants ?? [];
+    const capability = resolveCapability(caps, { wasmAllowed });
     const webgpuText = caps?.webgpu
         ? caps.adapterName
             ? tLocalAi("badgeWebGpuReadyWithName", caps.adapterName)
             : tLocalAi("badgeWebGpuReady")
         : tLocalAi("badgeWebGpuUnavailable");
-    const wasmText = caps?.wasmMultiThread
-        ? tLocalAi("badgeWasmMulti", String(caps.recommendedWasmThreads))
-        : tLocalAi("badgeWasmSingle");
+    const wasmText = !wasmAllowed
+        ? tLocalAi("badgeWasmDisabled")
+        : caps?.wasmMultiThread
+            ? tLocalAi("badgeWasmMulti", String(caps.recommendedWasmThreads))
+            : tLocalAi("badgeWasmSingle");
 
     const deviceSummaryLabel =
         devicePref === "auto"
@@ -461,11 +475,13 @@ export const LocalAiSettings: React.FC = () => {
     const variantSummaryLabel =
         preferredVariant === "auto" ? tLocalAi("summaryAuto") : preferredVariant;
 
-    const gpuHintText = caps?.isAppleGpu
-        ? tLocalAi("gpuHintApple")
-        : caps?.webgpu
-            ? tLocalAi("gpuHintDiscrete")
-            : tLocalAi("gpuHintNoWebGpu");
+    const gpuHintText = !wasmAllowed && caps && !caps.webgpu
+        ? tLocalAi("gpuHintNeedWebGpuOnly")
+        : caps?.isAppleGpu
+            ? tLocalAi("gpuHintApple")
+            : caps?.webgpu
+                ? tLocalAi("gpuHintDiscrete")
+                : tLocalAi("gpuHintNoWebGpu");
 
     return (
         <div id="local-ai-settings" className="local-ai-panel">
@@ -532,12 +548,18 @@ export const LocalAiSettings: React.FC = () => {
 
                 <div
                     className="local-ai-status-item"
-                    data-tone={caps?.wasmMultiThread ? "ok" : "neutral"}
+                    data-tone={wasmAllowed && caps?.wasmMultiThread ? "ok" : "neutral"}
                 >
                     <span className="local-ai-status-dot" aria-hidden="true" />
                     <span className="local-ai-status-text">{wasmText}</span>
                 </div>
             </div>
+
+            {caps && capability.tier === "unavailable" && (
+                <div id="localAiCapabilityBanner" className="local-ai-feedback is-error" role="status">
+                    {tLocalAi("gpuHintNeedWebGpuOnly")}
+                </div>
+            )}
 
             {/* 2. Primary Behavior Settings */}
             <section
@@ -724,9 +746,9 @@ export const LocalAiSettings: React.FC = () => {
                 {selfTestResult && selfTestResult.ok && (
                     <div id="localAiSelfTestOutput" className="local-ai-selftest-card">
                         {tLocalAi("selfTestPassed", [
-                            selfTestResult.device,
+                            selfTestResult.actualDevice ?? selfTestResult.device,
                             `${selfTestResult.variant}${
-                                selfTestResult.device === "wasm"
+                                (selfTestResult.actualDevice ?? selfTestResult.device) === "wasm"
                                     ? tLocalAi("threadsSuffix", String(selfTestResult.threads))
                                     : ""
                             }`,
@@ -1013,7 +1035,9 @@ export const LocalAiSettings: React.FC = () => {
                             >
                                 <option value="auto">{tLocalAi("deviceAuto")}</option>
                                 <option value="webgpu">{tLocalAi("deviceWebGpu")}</option>
-                                <option value="wasm">{tLocalAi("deviceWasm")}</option>
+                                <option value="wasm" disabled={!wasmAllowed}>
+                                    {wasmAllowed ? tLocalAi("deviceWasm") : tLocalAi("deviceWasmDisabledOption")}
+                                </option>
                             </select>
                         </label>
 

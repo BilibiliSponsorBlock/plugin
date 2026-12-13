@@ -1,3 +1,9 @@
+import { tLocalAi } from "../ai/i18n";
+import {
+    isEphemeralLocalAiHost,
+    LocalAiKeepaliveSession,
+    startLocalAiKeepaliveSession,
+} from "../ai/keepalive";
 import { filterNonOverlappingAiSpans } from "../ai/postprocess";
 import { fetchSubtitleCuesForVideo } from "../ai/subtitleFetcher";
 import {
@@ -24,6 +30,7 @@ import { CONTENT_EVENTS } from "./app/events";
 import { contentState, syncContentStateStore } from "./state";
 
 let runSeq = 0;
+let stopActiveKeepalive: (() => void) | null = null;
 
 function isLocalAiCompiled(): boolean {
     return typeof __BSB_LOCAL_AI_SUPPORTED__ !== "undefined" ? __BSB_LOCAL_AI_SUPPORTED__ : true;
@@ -70,7 +77,21 @@ function setLocalAiState(next: LocalAiVideoState): void {
 
 export function resetLocalAiState(): void {
     runSeq += 1;
+    if (stopActiveKeepalive) {
+        stopActiveKeepalive();
+        stopActiveKeepalive = null;
+    }
     contentState.localAiState = { status: "idle" };
+}
+
+export function updateLocalAiProgress(params: { videoID: string; done: number; total: number }): void {
+    if (getVideoID() !== params.videoID) return;
+    const status = contentState.localAiState.status;
+    if (status !== "inferring" && status !== "resuming") return;
+    setLocalAiState({
+        ...contentState.localAiState,
+        progress: { done: params.done, total: params.total },
+    });
 }
 
 export function registerLocalAiManager(): void {
@@ -90,15 +111,36 @@ export function registerLocalAiManager(): void {
     });
 }
 
-function sendDetectMessage(payload: Record<string, unknown>): Promise<LocalAiDetectResult> {
+const CHANNEL_DISCONNECT_PATTERNS = [
+    "message port closed before a response was received",
+    "message channel closed before a response was received",
+    "message manager disconnected",
+    "receiving end does not exist",
+];
+
+function isChannelDisconnectError(message: string | undefined): boolean {
+    if (!message) return false;
+    const lower = message.toLowerCase();
+    return CHANNEL_DISCONNECT_PATTERNS.some((pattern) => lower.includes(pattern));
+}
+
+function sendDetectMessage(
+    payload: Record<string, unknown>,
+    keepalive?: LocalAiKeepaliveSession
+): Promise<LocalAiDetectResult> {
     return new Promise((resolve) => {
         try {
             chrome.runtime.sendMessage(payload, (response) => {
                 const err = chrome.runtime.lastError;
                 if (err || !response) {
+                    const disconnected =
+                        isEphemeralLocalAiHost() &&
+                        (Boolean(keepalive?.wasDisconnected()) ||
+                            isChannelDisconnectError(err?.message) ||
+                            (!err && !response));
                     resolve({
                         ok: false,
-                        code: "worker-error",
+                        code: disconnected ? "host-evicted" : "worker-error",
                         message: err?.message || "No response from background AI worker.",
                     });
                     return;
@@ -106,10 +148,14 @@ function sendDetectMessage(payload: Record<string, unknown>): Promise<LocalAiDet
                 resolve(response as LocalAiDetectResult);
             });
         } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            const disconnected =
+                isEphemeralLocalAiHost() &&
+                (Boolean(keepalive?.wasDisconnected()) || isChannelDisconnectError(message));
             resolve({
                 ok: false,
-                code: "worker-error",
-                message: error instanceof Error ? error.message : String(error),
+                code: disconnected ? "host-evicted" : "worker-error",
+                message,
             });
         }
     });
@@ -129,9 +175,15 @@ export async function triggerLocalAiDetection(options: TriggerLocalAiOptions): P
     const mySeq = ++runSeq;
     const isStale = () => mySeq !== runSeq || getVideoID() !== options.videoID;
 
-    if (!isLocalAiCompiled() || !Config.config.localAiEnabled) {
+    if (!Config.config.localAiEnabled) {
         clearStaleLocalAiSegments(options.videoID);
         setLocalAiState({ status: "disabled" });
+        return;
+    }
+
+    if (!isLocalAiCompiled()) {
+        clearStaleLocalAiSegments(options.videoID);
+        setLocalAiState({ status: "unavailable" });
         return;
     }
 
@@ -177,32 +229,74 @@ export async function triggerLocalAiDetection(options: TriggerLocalAiOptions): P
         subtitleSource: subOutcome.source,
     });
 
-    const result = await sendDetectMessage({
-        message: "localAiDetect",
-        videoID: options.videoID,
-        cid: String(effectiveCid),
-        cues: subOutcome.cues,
-        sensitivity: Config.config.localAiSensitivity,
-        windowOverlap: Config.config.localAiWindowOverlap,
-        devicePreference: Config.config.localAiDevicePreference,
-        preferredVariant: Config.config.localAiPreferredVariant,
-        repo: Config.config.localAiModelRepo || DEFAULT_LOCAL_AI_REPO,
-        ignoreCache: Boolean(options.ignoreCache),
-    });
+    const runDetectWithAutoResume = async (): Promise<LocalAiDetectResult> => {
+        const MAX_AUTO_RESUMES = 2;
+        for (let attempt = 0; attempt <= MAX_AUTO_RESUMES; attempt++) {
+            const keepalive = startLocalAiKeepaliveSession();
+            stopActiveKeepalive = keepalive.stop;
+            let res: LocalAiDetectResult;
+            try {
+                res = await sendDetectMessage(
+                    {
+                        message: "localAiDetect",
+                        videoID: options.videoID,
+                        cid: String(effectiveCid),
+                        cues: subOutcome.cues,
+                        sensitivity: Config.config.localAiSensitivity,
+                        windowOverlap: Config.config.localAiWindowOverlap,
+                        devicePreference: Config.config.localAiDevicePreference,
+                        preferredVariant: Config.config.localAiPreferredVariant,
+                        repo: Config.config.localAiModelRepo || DEFAULT_LOCAL_AI_REPO,
+                        ignoreCache: Boolean(options.ignoreCache),
+                        isAutoResume: attempt > 0,
+                    },
+                    keepalive
+                );
+            } finally {
+                keepalive.stop();
+                if (stopActiveKeepalive === keepalive.stop) {
+                    stopActiveKeepalive = null;
+                }
+            }
+            if (isStale()) return res;
+            if (res.ok === false && res.code === "host-evicted" && attempt < MAX_AUTO_RESUMES) {
+                setLocalAiState({
+                    status: "resuming",
+                    subtitleSource: subOutcome.source,
+                    progress: contentState.localAiState.progress,
+                });
+                await new Promise((r) => setTimeout(r, 1000));
+                if (isStale()) return res;
+                continue;
+            }
+            return res;
+        }
+        return { ok: false, code: "host-evicted", message: "Background host interrupted." };
+    };
+
+    const result = await runDetectWithAutoResume();
 
     if (isStale()) return;
 
     if (result.ok === false) {
         clearStaleLocalAiSegments(options.videoID);
+        const mappedStatus =
+            result.code === "model-missing"
+                ? "model-missing"
+                : result.code === "incompatible-variant"
+                    ? "incompatible-variant"
+                    : result.code === "wasm-disabled" ||
+                        result.code === "unsupported-browser" ||
+                        result.code === "backend-mismatch"
+                        ? "unavailable"
+                        : "error";
         setLocalAiState({
-            status:
-                result.code === "model-missing"
-                    ? "model-missing"
-                    : result.code === "incompatible-variant"
-                        ? "incompatible-variant"
-                        : "error",
+            status: mappedStatus,
             subtitleSource: subOutcome.source,
-            errorMessage: result.message,
+            errorMessage:
+                result.code === "host-evicted"
+                    ? tLocalAi("statusHostEvicted")
+                    : result.message,
         });
         logDebug(`[LocalAI] detection failed (${result.code}): ${result.message}`);
         return;
@@ -251,6 +345,7 @@ export async function triggerLocalAiDetection(options: TriggerLocalAiOptions): P
         spanCount: aiSegments.length,
         latencyMs: result.latencyMs,
         device: result.device,
+        actualDevice: result.actualDevice ?? result.device,
         variant: result.variant,
         cached: Boolean(result.cached),
     };

@@ -2,6 +2,7 @@
 import {
     buildWbiSignedQuery,
     cleanBilibiliSubtitleBody,
+    fetchSubtitleCuesForVideo,
     md5Hex,
     pickSubtitleTrack,
 } from "../src/ai/subtitleFetcher";
@@ -52,6 +53,140 @@ describe("localAi subtitleFetcher", () => {
             { from: 1.235, to: 1.335, text: "第一句 换行" },
             { from: 5, to: 8.5, text: "恰饭时间到" },
         ]);
+    });
+
+    test("fetchSubtitleCuesForVideo prefers Firefox content.fetch over window.fetch when available", async () => {
+        const winFetch = jest.fn(async () => {
+            throw new TypeError("NetworkError when attempting to fetch resource.");
+        });
+        const jsonResponse = (data: unknown) => ({
+            ok: true,
+            status: 200,
+            json: async () => data,
+        });
+        const contentFetch = jest.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url.includes("/x/web-interface/nav")) {
+                return jsonResponse({
+                    code: 0,
+                    data: {
+                        wbi_img: {
+                            img_url: "https://i0.hdslb.com/bfs/wbi/7cd084941338484aae1ad9425b84077c.png",
+                            sub_url: "https://i0.hdslb.com/bfs/wbi/4932caff0ff746eab6f01bf08b70ac45.png",
+                        },
+                    },
+                });
+            }
+            if (url.includes("/x/player/wbi/v2")) {
+                return jsonResponse({
+                    code: 0,
+                    data: {
+                        login_mid: 1,
+                        subtitle: {
+                            subtitles: [
+                                { lan: "zh-CN", type: 0, subtitle_url: "//aisubtitle.hdslb.com/s.json" },
+                            ],
+                        },
+                    },
+                });
+            }
+            return jsonResponse({
+                body: Array.from({ length: 6 }, (_, i) => ({
+                    from: i * 4,
+                    to: (i + 1) * 4,
+                    content: `字幕 ${i}`,
+                })),
+            });
+        });
+
+        const origWinFetch = window.fetch;
+        const origContent = (globalThis as { content?: unknown }).content;
+        window.fetch = winFetch as unknown as typeof fetch;
+        (globalThis as { content?: { fetch: typeof fetch } }).content = {
+            fetch: contentFetch as unknown as typeof fetch,
+        };
+
+        try {
+            const outcome = await fetchSubtitleCuesForVideo("BV1fftest", "9999");
+            expect(outcome.status).toBe("ok");
+            if (outcome.status === "ok") {
+                expect(outcome.cues).toHaveLength(6);
+            }
+            expect(winFetch).not.toHaveBeenCalled();
+            expect(contentFetch).toHaveBeenCalled();
+        } finally {
+            window.fetch = origWinFetch;
+            if (origContent === undefined) {
+                delete (globalThis as { content?: unknown }).content;
+            } else {
+                (globalThis as { content?: unknown }).content = origContent;
+            }
+        }
+    });
+
+    test("fetchSubtitleCuesForVideo ignores prototype Window.content named lookup (cross-origin iframe SecurityError)", async () => {
+        const jsonResponse = (data: unknown) => ({
+            ok: true,
+            status: 200,
+            json: async () => data,
+        });
+        const winFetch = jest.fn(async (input: RequestInfo | URL) => {
+            const url = String(input);
+            if (url.includes("/x/web-interface/nav")) {
+                return jsonResponse({
+                    code: 0,
+                    data: {
+                        wbi_img: {
+                            img_url: "https://i0.hdslb.com/bfs/wbi/7cd084941338484aae1ad9425b84077c.png",
+                            sub_url: "https://i0.hdslb.com/bfs/wbi/4932caff0ff746eab6f01bf08b70ac45.png",
+                        },
+                    },
+                });
+            }
+            if (url.includes("/x/player/wbi/v2")) {
+                return jsonResponse({
+                    code: 0,
+                    data: {
+                        login_mid: 1,
+                        subtitle: {
+                            subtitles: [{ lan: "zh-CN", type: 0, subtitle_url: "//aisubtitle.hdslb.com/s.json" }],
+                        },
+                    },
+                });
+            }
+            return jsonResponse({
+                body: Array.from({ length: 6 }, (_, i) => ({
+                    from: i * 4,
+                    to: (i + 1) * 4,
+                    content: `字幕 ${i}`,
+                })),
+            });
+        });
+
+        const origWinFetch = window.fetch;
+        const proto = Object.getPrototypeOf(globalThis);
+        const origDesc = Object.getOwnPropertyDescriptor(proto, "content");
+        window.fetch = winFetch as unknown as typeof fetch;
+        // Simulate WindowProperties named property returning a cross-origin frame proxy that throws SecurityError.
+        Object.defineProperty(proto, "content", {
+            configurable: true,
+            get() {
+                throw new DOMException("Blocked a frame with origin from accessing a cross-origin frame.", "SecurityError");
+            },
+        });
+
+        try {
+            const outcome = await fetchSubtitleCuesForVideo("BV1iframe", "8888");
+            expect(outcome.status).toBe("ok");
+            expect(winFetch).toHaveBeenCalled();
+        } finally {
+            window.fetch = origWinFetch;
+            if (origDesc) {
+                Object.defineProperty(proto, "content", origDesc);
+            } else {
+                delete (proto as { content?: unknown }).content;
+            }
+        }
     });
 });
 
@@ -333,7 +468,7 @@ describe("localAiManager lifecycle & offscreen resilience", () => {
         expect(aiSegs[0].segment).toEqual([100, 130]);
     });
 
-    test("LocalAiOffscreenManager times out hung detect calls and force-closes document without retrying", async () => {
+    test("LocalAiEngine times out hung detect calls and force-closes document without retrying", async () => {
         jest.resetModules();
         jest.useFakeTimers();
         installChromeMock();
@@ -356,8 +491,8 @@ describe("localAiManager lifecycle & offscreen resilience", () => {
             }
         }) as unknown as typeof chrome.runtime.sendMessage;
 
-        const { LocalAiOffscreenManager } = await import("../src/ai/offscreenManager");
-        const mgr = new LocalAiOffscreenManager();
+        const { LocalAiEngine } = await import("../src/ai/engine");
+        const mgr = new LocalAiEngine();
         const promise = mgr.detect({
             cues: [{ from: 0, to: 5, text: "test" }],
             sensitivity: "balanced",
@@ -377,7 +512,7 @@ describe("localAiManager lifecycle & offscreen resilience", () => {
         jest.useRealTimers();
     });
 
-    test("LocalAiOffscreenManager recovers on Chrome 113-115 when createDocument throws non-standard existing-doc error", async () => {
+    test("LocalAiEngine recovers on Chrome 113-115 when createDocument throws non-standard existing-doc error", async () => {
         jest.resetModules();
         installChromeMock();
         const createDocument = jest.fn(async () => {
@@ -403,8 +538,8 @@ describe("localAiManager lifecycle & offscreen resilience", () => {
             }
         }) as unknown as typeof chrome.runtime.sendMessage;
 
-        const { LocalAiOffscreenManager } = await import("../src/ai/offscreenManager");
-        const mgr = new LocalAiOffscreenManager();
+        const { LocalAiEngine } = await import("../src/ai/engine");
+        const mgr = new LocalAiEngine();
         const reply = await mgr.probe();
         expect(reply.ok).toBe(true);
         await mgr.disposeAndClose();

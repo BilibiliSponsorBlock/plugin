@@ -140,19 +140,24 @@ export type LocalAiErrorCode =
     | "device-unavailable"
     | "worker-error"
     | "cancelled"
-    | "invalid-input";
+    | "invalid-input"
+    | "wasm-disabled"
+    | "host-evicted"
+    | "backend-mismatch";
 
 export interface LocalAiDetectSuccess {
     readonly ok: true;
     readonly spans: DetectedSponsorSpan[];
     readonly cueProbs?: number[];
     readonly device: LocalAiDevice;
+    readonly actualDevice?: LocalAiDevice;
     readonly variant: ModelVariant;
     readonly threads: number;
     readonly latencyMs: number;
     readonly loadMs: number;
     readonly windowCount: number;
     readonly cached?: boolean;
+    readonly resumed?: boolean;
 }
 
 export interface LocalAiDetectFailure {
@@ -166,11 +171,13 @@ export type LocalAiDetectResult = LocalAiDetectSuccess | LocalAiDetectFailure;
 export type LocalAiVideoStatus =
     | "idle"
     | "disabled"
+    | "unavailable"
     | "skipped-has-server"
     | "fetching-subtitle"
     | "no-subtitle"
     | "login-required"
     | "inferring"
+    | "resuming"
     | "done"
     | "model-missing"
     | "incompatible-variant"
@@ -182,8 +189,10 @@ export interface LocalAiVideoState {
     readonly spanCount?: number;
     readonly latencyMs?: number;
     readonly device?: LocalAiDevice;
+    readonly actualDevice?: LocalAiDevice;
     readonly variant?: ModelVariant;
     readonly cached?: boolean;
+    readonly progress?: { readonly done: number; readonly total: number };
     readonly errorMessage?: string;
 }
 

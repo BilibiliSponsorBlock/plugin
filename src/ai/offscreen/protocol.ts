@@ -2,20 +2,54 @@ import type { LocalAiBenchmarkRowResult } from "../benchmark";
 import {
     CachedModelStatus,
     DeviceCaps,
+    LocalAiDetectFailure,
     LocalAiDetectResult,
     LocalAiDevice,
     LocalAiDevicePreference,
     LocalAiSensitivity,
     ModelVariant,
+    PostprocessConfig,
     SubtitleCue,
 } from "../types";
 
 export const OFFSCREEN_DOCUMENT_PATH = "offscreen.html";
 export const OFFSCREEN_TARGET = "bsb-local-ai-offscreen";
+export const LOCAL_AI_PROTOCOL = 2;
+
+export function validateProtocolVersion(protocol: number | undefined): LocalAiDetectFailure | null {
+    if (protocol !== undefined && protocol !== LOCAL_AI_PROTOCOL) {
+        return { ok: false, code: "invalid-input", message: `Protocol version mismatch: ${protocol}` };
+    }
+    return null;
+}
+
+export interface WindowPartial {
+    readonly start: number;
+    readonly validLen: number;
+    readonly probs: number[];
+}
+
+export interface DetectWindowsSuccess {
+    readonly ok: true;
+    readonly totalWindows: number;
+    readonly tokenCount: number;
+    readonly cueSpans: Array<[number, number]>;
+    readonly postprocessConfig: PostprocessConfig;
+    readonly partials: WindowPartial[];
+    readonly device: LocalAiDevice;
+    readonly actualDevice: LocalAiDevice;
+    readonly variant: ModelVariant;
+    readonly threads: number;
+    readonly loadMs: number;
+    readonly inferMs: number;
+}
+
+export type DetectWindowsResult = DetectWindowsSuccess | LocalAiDetectFailure;
 
 export interface OffscreenDetectCommand {
     readonly target: typeof OFFSCREEN_TARGET;
     readonly command: "detect";
+    readonly protocol?: number;
     readonly requestId: string;
     readonly repo: string;
     readonly cues: SubtitleCue[];
@@ -70,6 +104,7 @@ export interface OffscreenDisposeReply {
 
 export type OffscreenReply =
     | LocalAiDetectResult
+    | DetectWindowsResult
     | OffscreenProbeReply
     | OffscreenDisposeReply
     | LocalAiBenchmarkRowResult;
@@ -78,10 +113,24 @@ export type WorkerRequest =
     | {
         readonly type: "detect";
         readonly id: string;
+        readonly protocol?: number;
         readonly repo: string;
         readonly cues: SubtitleCue[];
         readonly sensitivity: LocalAiSensitivity;
         readonly windowOverlap?: number;
+        readonly devicePreference: LocalAiDevicePreference;
+        readonly preferredVariant: ModelVariant | "auto";
+        readonly ortMjsUrl: string;
+        readonly ortWasmUrl: string;
+    }
+    | {
+        readonly type: "detectWindows";
+        readonly id: string;
+        readonly protocol?: number;
+        readonly repo: string;
+        readonly cues: SubtitleCue[];
+        readonly windowOverlap?: number;
+        readonly windowRange: readonly [number, number];
         readonly devicePreference: LocalAiDevicePreference;
         readonly preferredVariant: ModelVariant | "auto";
         readonly ortMjsUrl: string;
@@ -109,6 +158,7 @@ export type WorkerRequest =
 
 export type WorkerReply =
     | { readonly type: "detect"; readonly id: string; readonly result: LocalAiDetectResult }
+    | { readonly type: "detectWindows"; readonly id: string; readonly result: DetectWindowsResult }
     | { readonly type: "probe"; readonly id: string; readonly result: OffscreenProbeReply }
     | { readonly type: "benchmark"; readonly id: string; readonly result: LocalAiBenchmarkRowResult }
     | { readonly type: "dispose"; readonly id: string; readonly result: OffscreenDisposeReply };

@@ -5,6 +5,7 @@ import {
     Tensor,
 } from "@huggingface/transformers";
 import { buildFullWindowBenchmarkCues, LocalAiBenchmarkRowResult } from "../benchmark";
+import { isWasmAllowed } from "../capability";
 import { ExecutionPlanError, probeDeviceCaps, resolveExecutionPlan, variantSupportsDevice } from "../device";
 import { inspectCachedModel } from "../modelStore";
 import {
@@ -18,14 +19,23 @@ import {
     tokenizeCuesWithSpans,
 } from "../postprocess";
 import {
+    LocalAiDetectFailure,
     LocalAiDetectResult,
     LocalAiDevice,
+    LocalAiDevicePreference,
     ModelVariant,
     PostprocessConfig,
+    SubtitleCue,
     TRANSFORMERS_CACHE_NAME,
 } from "../types";
 import { CANONICAL_MODEL_HOST } from "../urls";
-import { LOCAL_AI_SELF_TEST_CUES, WorkerReply, WorkerRequest } from "./protocol";
+import {
+    LOCAL_AI_SELF_TEST_CUES,
+    validateProtocolVersion,
+    WindowPartial,
+    WorkerReply,
+    WorkerRequest,
+} from "./protocol";
 
 interface WorkerGlobalLike {
     addEventListener(type: "message", listener: (event: MessageEvent<WorkerRequest>) => void): void;
@@ -108,137 +118,244 @@ async function disposeLoadedRuntime(): Promise<void> {
     }
 }
 
-async function handleDetect(req: Extract<WorkerRequest, { type: "detect" }>): Promise<LocalAiDetectResult> {
-    if (!req.cues || req.cues.length === 0) {
+async function ensureLoadedRuntime(params: {
+    repo: string;
+    devicePreference: Extract<WorkerRequest, { type: "detect" }>["devicePreference"];
+    preferredVariant: Extract<WorkerRequest, { type: "detect" }>["preferredVariant"];
+    ortMjsUrl: string;
+    ortWasmUrl: string;
+}): Promise<{ rt: LoadedRuntime; loadMs: number } | LocalAiDetectFailure> {
+    const [caps, cacheStatus] = await Promise.all([
+        probeDeviceCaps(),
+        inspectCachedModel(caches, params.repo),
+    ]);
+
+    if (!cacheStatus.ready) {
+        return {
+            ok: false,
+            code: "model-missing",
+            message: cacheStatus.missingShared.length > 0
+                ? `Missing model files: ${cacheStatus.missingShared.join(", ")}`
+                : "No complete ONNX weights installed in Cache Storage.",
+        };
+    }
+
+    const plan = resolveExecutionPlan({
+        devicePreference: params.devicePreference,
+        installedVariants: cacheStatus.installedVariants,
+        preferredVariant: params.preferredVariant,
+        caps,
+    });
+
+    let loadMs = 0;
+    const needsReload =
+        !loadedRuntime ||
+        loadedRuntime.repo !== params.repo ||
+        loadedRuntime.device !== plan.device ||
+        loadedRuntime.variant !== plan.variant ||
+        loadedRuntime.wasmThreads !== plan.wasmThreads;
+
+    if (needsReload) {
+        await disposeLoadedRuntime();
+        configureEnv(params.ortMjsUrl, params.ortWasmUrl, plan.wasmThreads);
+        const tLoad0 = performance.now();
+        const tokenizer = await AutoTokenizer.from_pretrained(params.repo);
+        const model = await AutoModelForTokenClassification.from_pretrained(params.repo, {
+            dtype: plan.variant,
+            device: plan.device,
+        });
+        loadMs = Math.round((performance.now() - tLoad0) * 10) / 10;
+
+        const nlTokenIds = tokenizer.encode("\n", { add_special_tokens: false });
+        const padTokenId = typeof tokenizer.pad_token_id === "number" ? tokenizer.pad_token_id : 0;
+
+        loadedRuntime = {
+            repo: params.repo,
+            device: plan.device,
+            variant: plan.variant,
+            wasmThreads: plan.wasmThreads,
+            tokenizer,
+            model,
+            nlTokenIds: nlTokenIds.length > 0 ? nlTokenIds : [108],
+            padTokenId,
+            postprocessConfig: cacheStatus.postprocessConfig,
+        };
+    }
+
+    return { rt: loadedRuntime!, loadMs };
+}
+
+function readActualDevice(requestedDevice: LocalAiDevice): LocalAiDevice {
+    if (requestedDevice !== "webgpu") return "wasm";
+    const onnxBackend = env.backends.onnx as { webgpu?: { device?: unknown } } | undefined;
+    const webgpuDevice = onnxBackend?.webgpu?.device;
+    const gpuDeviceCtor = (globalThis as { GPUDevice?: new (...args: unknown[]) => unknown }).GPUDevice;
+    const hasGpuDevice =
+        typeof gpuDeviceCtor === "function"
+            ? webgpuDevice instanceof gpuDeviceCtor
+            : Boolean(webgpuDevice);
+    return hasGpuDevice ? "webgpu" : "wasm";
+}
+
+interface WindowInferenceBatch {
+    readonly ok: true;
+    readonly rt: LoadedRuntime;
+    readonly loadMs: number;
+    readonly inferMs: number;
+    readonly actualDevice: LocalAiDevice;
+    readonly threads: number;
+    readonly tokenCount: number;
+    readonly totalWindows: number;
+    readonly cueSpans: Array<[number, number]>;
+    readonly results: Array<{ start: number; validLen: number; probs: Float32Array }>;
+}
+
+async function runWindowInferenceBatch(params: {
+    protocol?: number;
+    repo: string;
+    cues: SubtitleCue[];
+    windowOverlap?: number;
+    windowRange?: readonly [number, number];
+    devicePreference: LocalAiDevicePreference;
+    preferredVariant: ModelVariant | "auto";
+    ortMjsUrl: string;
+    ortWasmUrl: string;
+}): Promise<WindowInferenceBatch | LocalAiDetectFailure> {
+    const protocolError = validateProtocolVersion(params.protocol);
+    if (protocolError) {
+        return protocolError;
+    }
+    if (!params.cues || params.cues.length === 0) {
         return { ok: false, code: "invalid-input", message: "No subtitle cues provided." };
     }
 
-    try {
-        const [caps, cacheStatus] = await Promise.all([
-            probeDeviceCaps(),
-            inspectCachedModel(caches, req.repo),
-        ]);
+    const ensured = await ensureLoadedRuntime({
+        repo: params.repo,
+        devicePreference: params.devicePreference,
+        preferredVariant: params.preferredVariant,
+        ortMjsUrl: params.ortMjsUrl,
+        ortWasmUrl: params.ortWasmUrl,
+    });
+    if ("ok" in ensured) {
+        return ensured;
+    }
+    const { rt, loadMs } = ensured;
+    const tInfer0 = performance.now();
 
-        if (!cacheStatus.ready) {
-            return {
-                ok: false,
-                code: "model-missing",
-                message: cacheStatus.missingShared.length > 0
-                    ? `Missing model files: ${cacheStatus.missingShared.join(", ")}`
-                    : "No complete ONNX weights installed in Cache Storage.",
-            };
-        }
+    const { tokenIds, cueSpans } = tokenizeCuesWithSpans(
+        params.cues,
+        (text) => rt.tokenizer.encode(text, { add_special_tokens: false }),
+        rt.nlTokenIds
+    );
 
-        const plan = resolveExecutionPlan({
-            devicePreference: req.devicePreference,
-            installedVariants: cacheStatus.installedVariants,
-            preferredVariant: req.preferredVariant,
-            caps,
-        });
+    if (tokenIds.length === 0) {
+        return {
+            ok: true,
+            rt,
+            loadMs,
+            inferMs: 0,
+            actualDevice: rt.device,
+            threads: rt.wasmThreads,
+            tokenCount: 0,
+            totalWindows: 0,
+            cueSpans,
+            results: [],
+        };
+    }
 
-        let loadMs = 0;
-        const needsReload =
-            !loadedRuntime ||
-            loadedRuntime.repo !== req.repo ||
-            loadedRuntime.device !== plan.device ||
-            loadedRuntime.variant !== plan.variant ||
-            loadedRuntime.wasmThreads !== plan.wasmThreads;
+    const windowOverlap =
+        typeof params.windowOverlap === "number" && Number.isFinite(params.windowOverlap)
+            ? normalizeWindowOverlap(params.windowOverlap, 128)
+            : rt.postprocessConfig.window_overlap;
+    // Dynamic tail window (`padToWindowSize: false`) avoids padding overhead (60-75% faster
+    // on WASM & Metal WebGPU with <0.0002 probability drift vs padded 1024).
+    const windows = buildSlidingWindows(tokenIds, {
+        windowSize: rt.postprocessConfig.window_size,
+        overlap: windowOverlap,
+        padTokenId: rt.padTokenId,
+        padToWindowSize: false,
+    });
 
-        if (needsReload) {
-            await disposeLoadedRuntime();
-            configureEnv(req.ortMjsUrl, req.ortWasmUrl, plan.wasmThreads);
-            const tLoad0 = performance.now();
-            const tokenizer = await AutoTokenizer.from_pretrained(req.repo);
-            const model = await AutoModelForTokenClassification.from_pretrained(req.repo, {
-                dtype: plan.variant,
-                device: plan.device,
-            });
-            loadMs = Math.round((performance.now() - tLoad0) * 10) / 10;
+    const from = params.windowRange ? Math.max(0, Math.min(params.windowRange[0], windows.length)) : 0;
+    const to = params.windowRange ? Math.max(from, Math.min(params.windowRange[1], windows.length)) : windows.length;
+    const results: Array<{ start: number; validLen: number; probs: Float32Array }> = [];
 
-            const nlTokenIds = tokenizer.encode("\n", { add_special_tokens: false });
-            const padTokenId = typeof tokenizer.pad_token_id === "number" ? tokenizer.pad_token_id : 0;
-
-            loadedRuntime = {
-                repo: req.repo,
-                device: plan.device,
-                variant: plan.variant,
-                wasmThreads: plan.wasmThreads,
-                tokenizer,
-                model,
-                nlTokenIds: nlTokenIds.length > 0 ? nlTokenIds : [108],
-                padTokenId,
-                postprocessConfig: cacheStatus.postprocessConfig,
-            };
-        }
-
-        const rt = loadedRuntime!;
-        const tInfer0 = performance.now();
-
-        const { tokenIds, cueSpans } = tokenizeCuesWithSpans(
-            req.cues,
-            (text) => rt.tokenizer.encode(text, { add_special_tokens: false }),
-            rt.nlTokenIds
+    for (let i = from; i < to; i++) {
+        const w = windows[i];
+        const inputTensor = new Tensor(
+            "int64",
+            BigInt64Array.from(w.inputIds, (v) => BigInt(v)),
+            [1, w.seqLen]
+        );
+        const maskTensor = new Tensor(
+            "int64",
+            BigInt64Array.from(w.attentionMask, (v) => BigInt(v)),
+            [1, w.seqLen]
         );
 
-        if (tokenIds.length === 0) {
+        const output = await rt.model({
+            input_ids: inputTensor,
+            attention_mask: maskTensor,
+        });
+        const logits = output.logits as { data: Float32Array | Uint16Array };
+        const isFloat16 = logits.data instanceof Uint16Array;
+        results.push({
+            start: w.start,
+            validLen: w.validLen,
+            probs: logitsToSponsorProbs(logits.data, w.validLen, isFloat16),
+        });
+    }
+
+    const inferMs = Math.round((performance.now() - tInfer0) * 10) / 10;
+    const actualDevice = readActualDevice(rt.device);
+    if (actualDevice === "wasm" && !isWasmAllowed()) {
+        await disposeLoadedRuntime();
+        return {
+            ok: false,
+            code: "backend-mismatch",
+            message: "Requested WebGPU but runtime fell back to disabled WASM backend.",
+        };
+    }
+
+    return {
+        ok: true,
+        rt,
+        loadMs,
+        inferMs,
+        actualDevice,
+        threads: actualDevice === "webgpu" ? 1 : rt.wasmThreads,
+        tokenCount: tokenIds.length,
+        totalWindows: windows.length,
+        cueSpans,
+        results,
+    };
+}
+
+async function handleDetect(req: Extract<WorkerRequest, { type: "detect" }>): Promise<LocalAiDetectResult> {
+    try {
+        const batch = await runWindowInferenceBatch(req);
+        if ("code" in batch) return batch;
+
+        const { rt, loadMs, inferMs, actualDevice, threads, tokenCount, totalWindows, cueSpans, results } = batch;
+        if (tokenCount === 0) {
             return {
                 ok: true,
                 spans: [],
                 device: rt.device,
+                actualDevice,
                 variant: rt.variant,
-                threads: rt.wasmThreads,
+                threads,
                 latencyMs: 0,
                 loadMs,
                 windowCount: 0,
             };
         }
 
-        const windowOverlap =
-            typeof req.windowOverlap === "number" && Number.isFinite(req.windowOverlap)
-                ? normalizeWindowOverlap(req.windowOverlap, 128)
-                : rt.postprocessConfig.window_overlap;
-        // Dynamic tail window (`padToWindowSize: false`) avoids padding overhead (60-75% faster
-        // on WASM & Metal WebGPU with <0.0002 probability drift vs padded 1024).
-        const windows = buildSlidingWindows(tokenIds, {
-            windowSize: rt.postprocessConfig.window_size,
-            overlap: windowOverlap,
-            padTokenId: rt.padTokenId,
-            padToWindowSize: false,
-        });
-
-        const windowProbs: Float32Array[] = [];
-        const windowStarts: number[] = [];
-        const windowValidLens: number[] = [];
-
-        for (let i = 0; i < windows.length; i++) {
-            const w = windows[i];
-            const inputTensor = new Tensor(
-                "int64",
-                BigInt64Array.from(w.inputIds, (v) => BigInt(v)),
-                [1, w.seqLen]
-            );
-            const maskTensor = new Tensor(
-                "int64",
-                BigInt64Array.from(w.attentionMask, (v) => BigInt(v)),
-                [1, w.seqLen]
-            );
-
-            const output = await rt.model({
-                input_ids: inputTensor,
-                attention_mask: maskTensor,
-            });
-            const logits = output.logits as { data: Float32Array | Uint16Array };
-            const isFloat16 = logits.data instanceof Uint16Array;
-            windowProbs.push(logitsToSponsorProbs(logits.data, w.validLen, isFloat16));
-            windowStarts.push(w.start);
-            windowValidLens.push(w.validLen);
-        }
-
         const stitched = stitchBidirectionalTokenProbs(
-            windowProbs,
-            windowStarts,
-            windowValidLens,
-            tokenIds.length
+            results.map((r) => r.probs),
+            results.map((r) => r.start),
+            results.map((r) => r.validLen),
+            tokenCount
         );
         const cueProbs = aggregateCueProbs(stitched, cueSpans);
         const threshold = sensitivityToThreshold(req.sensitivity, rt.postprocessConfig);
@@ -248,17 +365,53 @@ async function handleDetect(req: Extract<WorkerRequest, { type: "detect" }>): Pr
             minDurationSeconds: rt.postprocessConfig.min_duration_seconds,
         });
 
-        const latencyMs = Math.round((performance.now() - tInfer0) * 10) / 10;
-
         return {
             ok: true,
             spans,
             device: rt.device,
+            actualDevice,
             variant: rt.variant,
-            threads: rt.wasmThreads,
-            latencyMs,
+            threads,
+            latencyMs: inferMs,
             loadMs,
-            windowCount: windows.length,
+            windowCount: totalWindows,
+        };
+    } catch (error) {
+        if (error instanceof ExecutionPlanError) {
+            return { ok: false, code: error.code, message: error.message };
+        }
+        const message = error instanceof Error ? error.message : String(error);
+        return { ok: false, code: "worker-error", message };
+    }
+}
+
+async function handleDetectWindows(
+    req: Extract<WorkerRequest, { type: "detectWindows" }>
+): Promise<Extract<WorkerReply, { type: "detectWindows" }>["result"]> {
+    try {
+        const batch = await runWindowInferenceBatch(req);
+        if ("code" in batch) return batch;
+
+        const { rt, loadMs, inferMs, actualDevice, threads, tokenCount, totalWindows, cueSpans, results } = batch;
+        const partials: WindowPartial[] = results.map((r) => ({
+            start: r.start,
+            validLen: r.validLen,
+            probs: Array.from(r.probs),
+        }));
+
+        return {
+            ok: true,
+            totalWindows,
+            tokenCount,
+            cueSpans,
+            postprocessConfig: rt.postprocessConfig,
+            partials,
+            device: rt.device,
+            actualDevice,
+            variant: rt.variant,
+            threads,
+            loadMs,
+            inferMs,
         };
     } catch (error) {
         if (error instanceof ExecutionPlanError) {
@@ -273,13 +426,14 @@ async function handleBenchmark(
     req: Extract<WorkerRequest, { type: "benchmark" }>
 ): Promise<LocalAiBenchmarkRowResult> {
     const key = `${req.variant}:${req.device}`;
+    let threads = 1;
     try {
         const [caps, cacheStatus] = await Promise.all([
             probeDeviceCaps(),
             inspectCachedModel(caches, req.repo),
         ]);
 
-        const threads = req.device === "wasm" ? caps.recommendedWasmThreads : 1;
+        threads = req.device === "wasm" ? caps.recommendedWasmThreads : 1;
 
         if (!cacheStatus.ready || !cacheStatus.installedVariants.includes(req.variant)) {
             return {
@@ -289,6 +443,16 @@ async function handleBenchmark(
                 device: req.device,
                 threads,
                 error: `Variant ${req.variant} is not installed`,
+            };
+        }
+        if (req.device === "wasm" && !isWasmAllowed()) {
+            return {
+                key,
+                ok: false,
+                variant: req.variant,
+                device: req.device,
+                threads: 1,
+                error: "WASM CPU inference is disabled in this browser",
             };
         }
         if (req.device === "webgpu" && !caps.webgpu) {
@@ -433,7 +597,7 @@ async function handleBenchmark(
             ok: false,
             variant: req.variant,
             device: req.device,
-            threads: req.device === "wasm" ? 4 : 1,
+            threads,
             error: error instanceof Error ? error.message : String(error),
         };
     }
@@ -471,6 +635,16 @@ workerScope.addEventListener("message", (event: MessageEvent<WorkerRequest>) => 
             const result = await handleDetect(req);
             workerScope.postMessage({
                 type: "detect",
+                id: req.id,
+                result,
+            });
+            return;
+        }
+
+        if (req.type === "detectWindows") {
+            const result = await handleDetectWindows(req);
+            workerScope.postMessage({
+                type: "detectWindows",
                 id: req.id,
                 result,
             });

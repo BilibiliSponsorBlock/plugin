@@ -3,10 +3,10 @@
  * Webpack loader for `@huggingface/transformers` browser bundles:
  * 1. Strips hardcoded remote CDN fallback URLs (`cdn.jsdelivr.net`) so Chrome Web
  *    Store Blue Argon static scans never flag remotely hosted code.
- * 2. Extends `IS_CHROME_AVAILABLE` to recognize DedicatedWorkers running on the
- *    `chrome-extension:` protocol (where `globalThis.chrome` is absent), preventing
- *    `loadWasmFactory()` from wrapping local ORT glue JS in a `blob:` URL that MV3
- *    CSP (`script-src 'self'`) blocks.
+ * 2. Extends `IS_CHROME_AVAILABLE` to recognize DedicatedWorkers running on extension
+ *    protocols (`chrome-extension:`, `moz-extension:`, `safari-web-extension:`) where
+ *    `globalThis.chrome` may be absent, preventing `loadWasmFactory()` from wrapping local
+ *    ORT glue JS in a `blob:` URL that extension CSP (`script-src 'self'`) blocks.
  *
  * Fails the build loudly if upstream snippets change and stop matching.
  */
@@ -44,7 +44,7 @@ module.exports = function stripCdnLoader(source) {
 
     const patchedChrome = next.replace(
         CHROME_EXT_GUARD_PATTERN,
-        '(typeof chrome !== "undefined" && typeof chrome.runtime !== "undefined" && typeof chrome.runtime.id === "string") || (typeof location !== "undefined" && location.protocol === "chrome-extension:")'
+        '(typeof chrome !== "undefined" && typeof chrome.runtime !== "undefined" && typeof chrome.runtime.id === "string") || (typeof location !== "undefined" && ["chrome-extension:", "moz-extension:", "safari-web-extension:"].includes(location.protocol))'
     );
     if (patchedChrome === next) {
         throw new Error(

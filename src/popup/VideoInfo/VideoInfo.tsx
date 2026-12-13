@@ -152,7 +152,13 @@ class VideoInfo extends React.Component<VideoInfoProps, VideoInfoState> {
             case "fetching-subtitle":
                 return tLocalAi("statusFetchingSubtitle");
             case "inferring":
-                return tLocalAi("statusInferring");
+                return st.progress && st.progress.total > 0
+                    ? tLocalAi("statusInferringProgress", [String(st.progress.done), String(st.progress.total)])
+                    : tLocalAi("statusInferring");
+            case "resuming":
+                return st.progress && st.progress.total > 0
+                    ? tLocalAi("statusResumingProgress", [String(st.progress.done), String(st.progress.total)])
+                    : tLocalAi("statusResuming");
             case "no-subtitle":
                 return tLocalAi("statusNoSubtitle");
             case "login-required":
@@ -161,14 +167,17 @@ class VideoInfo extends React.Component<VideoInfoProps, VideoInfoState> {
                 return tLocalAi("statusModelMissing");
             case "incompatible-variant":
                 return tLocalAi("statusIncompatibleVariant");
+            case "unavailable":
+                return tLocalAi("statusUnavailable");
             case "error":
                 return st.errorMessage
                     ? tLocalAi("statusErrorWithDetail", st.errorMessage)
                     : tLocalAi("statusError");
             case "done": {
                 const metaParts: string[] = [];
-                if (st.device) {
-                    metaParts.push(`${st.device}/${st.variant ?? ""}`);
+                const displayDevice = st.actualDevice ?? st.device;
+                if (displayDevice) {
+                    metaParts.push(`${displayDevice}/${st.variant ?? ""}`);
                 }
                 if (typeof st.latencyMs === "number") {
                     metaParts.push(`${st.latencyMs}ms`);
@@ -212,26 +221,17 @@ class VideoInfo extends React.Component<VideoInfoProps, VideoInfoState> {
                     <div className="sbVideoStatusCopy">
                         <p className="u-mZ sbVideoStatusText">{this.computeIndicatorText()}</p>
                         {this.formatLocalAiStatus() && (
-                            <p
-                                className="u-mZ grey-text"
-                                style={{ fontSize: "11px", marginTop: "3px", display: "flex", justifyContent: "center", gap: "6px", alignItems: "center" }}
-                            >
-                                <span>{this.formatLocalAiStatus()}</span>
+                            <p className="u-mZ grey-text sbLocalAiStatusRow">
+                                <span className="sbLocalAiStatusText">{this.formatLocalAiStatus()}</span>
                                 {this.state.videoFound &&
                                     this.state.localAiState?.status !== "fetching-subtitle" &&
-                                    this.state.localAiState?.status !== "inferring" && (
+                                    this.state.localAiState?.status !== "inferring" &&
+                                    this.state.localAiState?.status !== "resuming" &&
+                                    this.state.localAiState?.status !== "unavailable" && (
                                         <button
                                             type="button"
+                                            className="sbLocalAiRedetectBtn"
                                             onClick={() => this.redetectLocalAi()}
-                                            style={{
-                                                fontSize: "11px",
-                                                padding: "0 5px",
-                                                cursor: "pointer",
-                                                borderRadius: "3px",
-                                                border: "1px solid currentColor",
-                                                background: "transparent",
-                                                color: "inherit",
-                                            }}
                                         >
                                             {tLocalAi("redetectButton")}
                                         </button>

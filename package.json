@@ -61,6 +61,7 @@
     "build:safari": "webpack --env browser=safari --config webpack/webpack.prod.js",
     "build:safari:macos": "bash ./scripts/build-safari-macos.sh",
     "build:safari:app": "bash ./scripts/package-safari-macos.sh",
+    "check:bundle:all": "npm run build:chrome && node scripts/check-bundle.js --browser=chrome && npm run build:firefox && node scripts/check-bundle.js --browser=firefox && npm run build:safari && node scripts/check-bundle.js --browser=safari && npm run build:chrome",
     "build:edge": "webpack --env browser=edge --config webpack/webpack.prod.js",
     "build:edge:store": "webpack --env browser=edge --env store=true --config webpack/webpack.prod.js",
     "build:dev": "npm run build:dev:chrome",

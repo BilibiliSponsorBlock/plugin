@@ -1,3 +1,4 @@
+import { isWasmAllowed } from "./capability";
 import {
     DeviceCaps,
     LocalAiDevice,
@@ -28,7 +29,7 @@ export interface ExecutionPlan {
 
 export class ExecutionPlanError extends Error {
     constructor(
-        public readonly code: "model-missing" | "device-unavailable" | "incompatible-variant",
+        public readonly code: "model-missing" | "device-unavailable" | "incompatible-variant" | "wasm-disabled",
         message: string
     ) {
         super(message);
@@ -46,10 +47,22 @@ function describeAdapter(info: GpuAdapterInfoLike | undefined): string | undefin
     return parts.length > 0 ? parts.join(" ") : undefined;
 }
 
-function detectAppleGpu(info: GpuAdapterInfoLike | undefined): boolean {
-    if (!info) return false;
-    const combined = `${info.vendor ?? ""} ${info.architecture ?? ""} ${info.description ?? ""}`.toLowerCase();
-    return combined.includes("apple") || combined.includes("metal");
+function detectAppleGpu(info: GpuAdapterInfoLike | undefined, platform?: string): boolean {
+    const combined = info
+        ? `${info.vendor ?? ""} ${info.architecture ?? ""} ${info.description ?? ""}`.trim().toLowerCase()
+        : "";
+    if (combined.length > 0) {
+        return combined.includes("apple") || combined.includes("metal");
+    }
+    // Firefox 162 on Apple Silicon exposes empty strings in `adapter.info`; fall back to OS platform
+    // only when adapter metadata is absent so discrete GPUs on Windows/Linux are not misclassified.
+    const plat =
+        platform !== undefined
+            ? platform
+            : typeof navigator !== "undefined"
+                ? `${navigator.platform ?? ""} ${navigator.userAgent ?? ""}`
+                : "";
+    return plat.toLowerCase().includes("mac");
 }
 
 export async function probeDeviceCaps(options?: {
@@ -57,6 +70,7 @@ export async function probeDeviceCaps(options?: {
     crossOriginIsolated?: boolean;
     hasSharedArrayBuffer?: boolean;
     hardwareConcurrency?: number;
+    platform?: string;
 }): Promise<DeviceCaps> {
     const gpu = options?.gpu !== undefined
         ? options.gpu
@@ -110,7 +124,7 @@ export async function probeDeviceCaps(options?: {
     return {
         webgpu: true,
         adapterName: describeAdapter(adapter.info),
-        isAppleGpu: detectAppleGpu(adapter.info),
+        isAppleGpu: detectAppleGpu(adapter.info, options?.platform),
         wasmMultiThread,
         hardwareConcurrency,
         recommendedWasmThreads,
@@ -130,9 +144,11 @@ export function resolveExecutionPlan(params: {
     installedVariants: readonly ModelVariant[];
     preferredVariant?: ModelVariant | "auto";
     caps: DeviceCaps;
+    wasmAllowed?: boolean;
 }): ExecutionPlan {
     const { devicePreference, installedVariants, caps } = params;
     const preferredVariant = params.preferredVariant ?? "auto";
+    const wasmAllowed = params.wasmAllowed !== undefined ? params.wasmAllowed : isWasmAllowed();
 
     if (installedVariants.length === 0) {
         throw new ExecutionPlanError("model-missing", "No local AI model weights are installed.");
@@ -169,6 +185,12 @@ export function resolveExecutionPlan(params: {
     }
 
     if (devicePreference === "wasm") {
+        if (!wasmAllowed) {
+            throw new ExecutionPlanError(
+                "wasm-disabled",
+                "WASM CPU inference is disabled in this browser because single-threaded WASM is too slow. WebGPU is required."
+            );
+        }
         const variant = pickForDevice("wasm");
         if (!variant) {
             throw new ExecutionPlanError(
@@ -183,6 +205,7 @@ export function resolveExecutionPlan(params: {
     // `int8` uses CPU `DynamicQuantizeLinear` + `MatMulInteger` kernels: running it on WASM SIMD
     // avoids GPU<->CPU tensor bounce (measured 2.6x faster than WebGPU on Apple M5: 1.50s vs 3.91s).
     if (
+        wasmAllowed &&
         installedVariants.includes("int8") &&
         (preferredVariant === "int8" ||
             (preferredVariant === "auto" && installedVariants.length === 1))
@@ -195,6 +218,13 @@ export function resolveExecutionPlan(params: {
         if (gpuVariant) {
             return { device: "webgpu", variant: gpuVariant, wasmThreads: 1 };
         }
+    }
+
+    if (!wasmAllowed) {
+        throw new ExecutionPlanError(
+            "wasm-disabled",
+            "WebGPU is unavailable and WASM CPU inference is disabled in this browser."
+        );
     }
 
     const wasmVariant = pickForDevice("wasm");

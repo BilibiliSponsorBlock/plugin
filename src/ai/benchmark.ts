@@ -1,3 +1,4 @@
+import { isWasmAllowed } from "./capability";
 import { variantSupportsDevice } from "./device";
 import {
     DeviceCaps,
@@ -7,7 +8,7 @@ import {
     SubtitleCue,
 } from "./types";
 
-export type BenchmarkSkipReasonCode = "no-webgpu" | "q4f16-no-wasm" | "unsupported-device";
+export type BenchmarkSkipReasonCode = "no-webgpu" | "q4f16-no-wasm" | "wasm-disabled" | "unsupported-device";
 
 export interface BenchmarkCandidate {
     readonly key: string;
@@ -45,7 +46,8 @@ export interface LocalAiBenchmarkRowResult {
  */
 export function buildBenchmarkCandidates(
     installedVariants: readonly ModelVariant[],
-    caps: DeviceCaps | null
+    caps: DeviceCaps | null,
+    wasmAllowed: boolean = isWasmAllowed()
 ): BenchmarkCandidate[] {
     const webgpuAvailable = Boolean(caps?.webgpu);
     const wasmThreads = caps?.recommendedWasmThreads ?? 1;
@@ -66,6 +68,19 @@ export function buildBenchmarkCandidates(
                     runnable: false,
                     skipReasonCode: "no-webgpu",
                     skipReason: "WebGPU unavailable",
+                });
+                continue;
+            }
+
+            if (device === "wasm" && !wasmAllowed) {
+                candidates.push({
+                    key,
+                    variant,
+                    device,
+                    threads: 1,
+                    runnable: false,
+                    skipReasonCode: "wasm-disabled",
+                    skipReason: "WASM disabled in this browser (WebGPU required)",
                 });
                 continue;
             }

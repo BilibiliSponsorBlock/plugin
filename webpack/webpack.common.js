@@ -103,16 +103,41 @@ module.exports = env => {
     }
 
     const browserName = (env.browser || "chrome").toLowerCase();
-    const isChromiumMv3 = ["chrome", "chromium", "edge"].includes(browserName);
+    const LOCAL_AI_TARGETS = {
+        chrome: { host: "offscreen", wasmAllowed: true },
+        chromium: { host: "offscreen", wasmAllowed: true },
+        edge: { host: "offscreen", wasmAllowed: true },
+        firefox: { host: "inline-worker", wasmAllowed: false },
+        safari: { host: "inline-worker", wasmAllowed: false },
+    };
+    const localAiTarget = LOCAL_AI_TARGETS[browserName] ?? null;
+    const localAiSupported = Boolean(localAiTarget);
+    const useOffscreenHost = localAiTarget?.host === "offscreen";
 
     const nestedOrtDist = path.resolve(
         __dirname,
         "../node_modules/@huggingface/transformers/node_modules/onnxruntime-web/dist"
     );
     const rootOrtDist = path.resolve(__dirname, "../node_modules/onnxruntime-web/dist");
-    const ortDistDir = isChromiumMv3
+    const ortDistDir = localAiSupported
         ? (fs.existsSync(nestedOrtDist) ? nestedOrtDist : rootOrtDist)
         : null;
+
+    class CleanStaleTargetArtifacts {
+        apply(compiler) {
+            compiler.hooks.afterEmit.tap('CleanStaleTargetArtifacts', () => {
+                const distRoot = path.resolve(__dirname, '../dist');
+                if (!useOffscreenHost) {
+                    fs.rmSync(path.join(distRoot, 'offscreen.html'), { force: true });
+                    fs.rmSync(path.join(distRoot, 'js/offscreen.js'), { force: true });
+                }
+                if (!localAiSupported) {
+                    fs.rmSync(path.join(distRoot, 'ort'), { recursive: true, force: true });
+                    fs.rmSync(path.join(distRoot, 'js/aiInferenceWorker.js'), { force: true });
+                }
+            });
+        }
+    }
 
     const entry = {
         contributions: path.join(__dirname, srcDir + "contributions/index.tsx"),
@@ -124,8 +149,10 @@ module.exports = env => {
         help: path.join(__dirname, srcDir + 'help.ts'),
         permissions: path.join(__dirname, srcDir + 'permissions.ts'),
     };
-    if (isChromiumMv3) {
+    if (useOffscreenHost) {
         entry.offscreen = path.join(__dirname, srcDir + 'ai/offscreen/offscreen.ts');
+    }
+    if (localAiSupported) {
         entry.aiInferenceWorker = path.join(__dirname, srcDir + 'ai/offscreen/inference.worker.ts');
     }
 
@@ -134,7 +161,7 @@ module.exports = env => {
             from: '.',
             to: '../',
             globOptions: {
-                ignore: isChromiumMv3
+                ignore: useOffscreenHost
                     ? ['manifest.json', '**/.git/**', '**/crowdin.yml']
                     : ['manifest.json', 'offscreen.html', '**/.git/**', '**/crowdin.yml'],
             },
@@ -184,7 +211,7 @@ module.exports = env => {
         }
     ];
 
-    if (isChromiumMv3 && ortDistDir) {
+    if (localAiSupported && ortDistDir) {
         copyPatterns.push(
             {
                 from: path.join(ortDistDir, 'ort-wasm-simd-threaded.asyncify.mjs'),
@@ -248,11 +275,9 @@ module.exports = env => {
             symlinks: false
         },
         plugins: [
-            new webpack.DefinePlugin({
-                __BSB_LOCAL_AI_SUPPORTED__: JSON.stringify(isChromiumMv3),
-            }),
             // Prehook to start building document script before normal build
             new DocumentScriptCompiler(),
+            new CleanStaleTargetArtifacts(),
             // fork TS checker
             new ForkTsCheckerWebpackPlugin(),
             // exclude locale files in moment
@@ -261,7 +286,20 @@ module.exports = env => {
             }),
             new webpack.DefinePlugin({
                 __STORE_BUILD__: JSON.stringify(Boolean(env.store)),
-                __BROWSER_TARGET__: JSON.stringify(String(env.browser || "").toLowerCase()),
+                __BROWSER_TARGET__: JSON.stringify(browserName),
+                __BSB_LOCAL_AI_SUPPORTED__: JSON.stringify(localAiSupported),
+                __BSB_LOCAL_AI_HOST__: JSON.stringify(localAiTarget ? localAiTarget.host : null),
+                __BSB_LOCAL_AI_WASM_ALLOWED__: JSON.stringify(Boolean(localAiTarget?.wasmAllowed)),
+                __BSB_ORT_ASSETS__: JSON.stringify(
+                    localAiSupported
+                        ? {
+                            mjs: "ort/ort-wasm-simd-threaded.asyncify.mjs",
+                            wasm: "ort/ort-wasm-simd-threaded.asyncify.wasm",
+                        }
+                        : null
+                ),
+                __BSB_LOCAL_AI_PROTOCOL__: JSON.stringify(2),
+                __BSB_LOCAL_AI_MOCK_HOST__: JSON.stringify(env.mode === "development"),
             }),
             new BuildManifest({
                 browser: env.browser,

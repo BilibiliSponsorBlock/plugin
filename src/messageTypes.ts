@@ -94,6 +94,14 @@ interface updatePortVideoMessage {
     UUID: string;
 }
 
+interface LocalAiProgressMessage {
+    message: "localAiProgress";
+    videoID: string;
+    cid: string;
+    done: number;
+    total: number;
+}
+
 export type Message = BaseMessage &
     (
         | DefaultMessage
@@ -109,6 +117,7 @@ export type Message = BaseMessage &
         | GetPortVideoMessage
         | votePortVideoMessage
         | updatePortVideoMessage
+        | LocalAiProgressMessage
     );
 
 export interface IsInfoFoundMessageResponse {

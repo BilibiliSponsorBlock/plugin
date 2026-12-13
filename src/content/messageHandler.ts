@@ -12,6 +12,7 @@ import { checkVideoIDChange, getChannelIDInfo, getVideo, getVideoID } from "../u
 import { getContentApp } from "./app";
 import { CONTENT_EVENTS } from "./app/events";
 import { handlePopupInfoRequest } from "./popupManager";
+import { updateLocalAiProgress } from "./localAiManager";
 import { contentState, syncContentStateStore } from "./state";
 import { refreshMinimumDuration } from "./segmentVisibility";
 
@@ -134,6 +135,13 @@ export function handleContentMessage(
         case "redetectLocalAi":
             void app.commands.execute("localAi/redetect", undefined);
             sendResponse({});
+            return;
+        case "localAiProgress":
+            updateLocalAiProgress({
+                videoID: request.videoID,
+                done: request.done,
+                total: request.total,
+            });
             return;
         case "getLogs": {
             const logs = getLogsSnapshot();

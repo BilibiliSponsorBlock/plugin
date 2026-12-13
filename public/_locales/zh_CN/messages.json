@@ -4238,5 +4238,32 @@
     },
     "localAi_windowOverlapHelpRecommend": {
         "message": "推荐值：WebGPU 用户建议选 384（仅比默认多约 1 窗、耗时增加百毫秒左右，边界明显更稳）；仅用 CPU/WASM 建议保持 128 或 256 以兼顾响应速度；512 为半窗重叠，适合对边缘召回要求极高且不介意更高耗时的场景。"
+    },
+    "localAi_statusUnavailable": {
+        "message": "端侧 AI：不可用（需要 WebGPU）"
+    },
+    "localAi_badgeWasmDisabled": {
+        "message": "CPU/WASM 已禁用（单线程过慢）"
+    },
+    "localAi_gpuHintNeedWebGpuOnly": {
+        "message": "此浏览器的单线程 CPU 推理过慢已禁用，请启用 WebGPU（Firefox 141+ / Safari 26+）。"
+    },
+    "localAi_benchSkipWasmDisabled": {
+        "message": "单线程 WASM 过慢，此浏览器已禁用"
+    },
+    "localAi_deviceWasmDisabledOption": {
+        "message": "仅 CPU / WASM（此浏览器不可用）"
+    },
+    "localAi_statusInferringProgress": {
+        "message": "端侧 AI：推理中 $1/$2"
+    },
+    "localAi_statusResuming": {
+        "message": "端侧 AI：正在恢复推理…"
+    },
+    "localAi_statusResumingProgress": {
+        "message": "端侧 AI：正在恢复推理 $1/$2"
+    },
+    "localAi_statusHostEvicted": {
+        "message": "浏览器中断了检测，点击重试"
     }
 }

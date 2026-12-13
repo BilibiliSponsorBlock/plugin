@@ -275,21 +275,42 @@ async function fetchPlayerV2Fallback(
     };
 }
 
+function getDefaultSubtitleFetch(): typeof fetch {
+    // In Firefox WebExtension content scripts, `window.fetch` runs under the extension's
+    // expanded principal and rejects cross-origin hosts omitted from manifest permissions
+    // (e.g. `aisubtitle.hdslb.com`) with `NetworkError`. `content.fetch` executes with the
+    // page's own origin & CORS context, matching Chromium's `window.fetch`.
+    // Guard with own-property check + try/catch so HTML named-window lookups on cross-origin
+    // `<iframe name="content">` elements never throw a synchronous SecurityError.
+    try {
+        if (Object.prototype.hasOwnProperty.call(globalThis, "content")) {
+            const fxContent = (globalThis as unknown as { content?: { fetch?: typeof fetch } }).content;
+            if (fxContent && typeof fxContent.fetch === "function") {
+                return (input, init) => (init !== undefined ? fxContent.fetch!(input, init) : fxContent.fetch!(input));
+            }
+        }
+    } catch {
+        // Fall through to window.fetch.
+    }
+    return (input, init) => window.fetch(input, init);
+}
+
 export async function fetchSubtitleCuesForVideo(
     bvid: string,
     cid: string,
-    fetchImpl: typeof fetch = (input, init) => window.fetch(input, init)
+    fetchImpl?: typeof fetch
 ): Promise<SubtitleFetchOutcome> {
     if (!bvid || !cid) {
         return { status: "no-subtitle" };
     }
 
     try {
+        const effectiveFetch = fetchImpl ?? getDefaultSubtitleFetch();
         let meta: { subtitles: CapturedBiliSubtitleTrack[]; isLogin: boolean | null } | null =
             await waitForCapturedSubtitles(bvid, cid);
 
         if (!meta) {
-            meta = await fetchPlayerV2Fallback(bvid, cid, fetchImpl);
+            meta = await fetchPlayerV2Fallback(bvid, cid, effectiveFetch);
         }
 
         if (!meta) {
@@ -301,7 +322,17 @@ export async function fetchSubtitleCuesForVideo(
             return { status: meta.isLogin === false ? "login-required" : "no-subtitle" };
         }
 
-        const subResp = await fetchImpl(picked.url);
+        let parsedSubtitleUrl: URL;
+        try {
+            parsedSubtitleUrl = new URL(picked.url);
+        } catch {
+            return { status: "error", message: "Invalid subtitle URL" };
+        }
+        if (parsedSubtitleUrl.protocol !== "https:") {
+            return { status: "error", message: `Unsupported subtitle protocol: ${parsedSubtitleUrl.protocol}` };
+        }
+
+        const subResp = await effectiveFetch(picked.url);
         if (!subResp.ok) {
             return { status: "error", message: `Subtitle HTTP ${subResp.status}` };
         }

@@ -1,3 +1,4 @@
+import { clearAllLocalAiJobs } from "../../ai/job";
 import { LocalAiDetectSuccess } from "../../ai/types";
 import Config from "../../config";
 import { logLocalStorageError } from "../../utils/storage";
@@ -85,8 +86,13 @@ export const rawLocalAiResultCache = new PersistentTTLCache<string, LocalAiDetec
 export const localAiResultCache = new ConfigAwareCacheWrapper(rawLocalAiResultCache);
 
 /**
- * Clear all caches (segments, video labels, and local AI results)
+ * Clear all caches (segments, video labels, local AI results, and pending chunked jobs)
  */
 export async function clearAllCacheBackground(): Promise<void> {
-    await Promise.all([segmentsCache.clear(), videoLabelCache.clear(), localAiResultCache.clear()]);
+    await Promise.all([
+        segmentsCache.clear(),
+        videoLabelCache.clear(),
+        localAiResultCache.clear(),
+        clearAllLocalAiJobs(),
+    ]);
 }

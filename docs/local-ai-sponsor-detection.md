@@ -1,18 +1,23 @@
-# 端侧字幕恰饭检测（Local AI Sponsor Detection）落地方案
+# 端侧 AI 字幕恰饭检测（Local AI Sponsor Detection）设计与实现
 
-## 1. 目标与边界
-
-基于本地微调完成的 `jhu-clsp/mmBERT-base`（0.31B 双向 ModernBERT Token Classification），在 Chromium MV3（Chrome / Edge）扩展内实现**纯端侧、离线可用的 B 站字幕恰饭片段检测**：
-
-- **一期（V1）**：覆盖 B 站官方中文字幕（人工 `zh-CN`/`zh-Hans` > `ai-zh`），零音频解码延迟。
-- **二期（可选）**：无字幕视频的本地 Whisper ASR 兜底，复用同一套 `mmBERT-base` 推理与后处理链路。
-- **独立隔离**：端侧检测产物标记为 `SponsorSourceType.LocalAI`，与社区服务器片段清晰隔离，拥有独立开关、触发时机、跳过模式、灵敏度阈值与 UI 样式，绝不触发社区投票接口。
+> 环境基线：2026-12 · Chrome 153 / Edge / Firefox 162.0 / Safari 27.2（macOS）；iOS / iPadOS 不支持。
 
 ---
 
-## 2. 硬件实测基线（2026-12-12）
+## 1. 目标、边界与隔离原则
 
-| 设备 & 后端 | 模型变体（体积） | 首次加载 | `seq=1024` | `seq=432` (动态) | `seq=317` (动态) | 中位视频 (3 窗) | `mean \|Δp\|` |
+基于本地微调完成的 `jhu-clsp/mmBERT-base`（0.31B 双向 ModernBERT Token Classification），在桌面端浏览器扩展（Chrome / Edge / Chromium、Firefox、macOS Safari）内实现**纯端侧、离线可用的 B 站字幕恰饭片段检测**：
+
+- **字幕覆盖**：优先读取 B 站官方中文字幕（人工上传 `zh-CN` / `zh-Hans` > 官方 AI 字幕 `ai-zh`），零音频解码延迟。
+- **独立隔离**：端侧检测产物标记为 `SponsorSourceType.LocalAI = 4`，与社区服务器片段严格隔离——拥有独立总开关（默认关闭）、触发模式（`fallback` / `always` / `offlineOnly`）、跳过方式、灵敏度阈值、切窗重叠长度与 UI 标识，**绝不触发社区投票接口**。
+
+---
+
+## 2. 硬件实测基线与决策依据
+
+### 2.1 模型变体与后端基线（RTX 5070 Ti & Apple M5）
+
+| 设备 & 后端 | 模型变体（约计体积） | 首次加载 | `seq=1024` | `seq=432` (动态) | `seq=317` (动态) | 中位视频 (3 窗) | `mean \|Δp\|` |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | RTX 5070 Ti · WebGPU | `q4f16` (221 MB) | 2.07 s | 43.9 ms | ~25 ms | ~20 ms | ~0.12 s | 0.00165 |
 | Apple M5 · WebGPU (Metal-3) | `fp16` (587 MB) | 1.71 s | 182.5 ms | 156.8 ms | 49.9 ms | ~0.52 s | 0.00068 |
@@ -22,55 +27,113 @@
 | Apple M5 · WASM SIMD 1T (无 COOP/COEP) | `fp32` (1.1 GB) | 2.49 s | 5,430.2 ms | 1,919.3 ms | 1,384.5 ms | ~12.8 s | 0.00042 |
 | WASM（任意线程） | `q4f16` (221 MB) | ❌ 不支持 `GatherBlockQuantized` | — | — | — | — | — |
 
-实测带来的架构决策：
-1. **多变体抽象**：模型存储与加载器统一支持 `q4f16`（仅 WebGPU）、`fp16`（WebGPU + WASM 通用）、`int8`（后续 WASM 小体积优化）、`fp32`（兼容兜底）；后端按用户偏好与本地已安装变体自动匹配。
-2. **动态尾窗**：仅满窗为 1024 token，尾窗直接传入实际长度 `vlen`（精度误差 `< 0.0002`，耗时降低 60%–75%）。
-3. **开启 MV3 COOP/COEP**：为 Chromium MV3 配置 `cross_origin_opener_policy: same-origin` 与 `cross_origin_embedder_policy: require-corp`，使 `offscreen` worker 在无 WebGPU 环境下自动获得 `SharedArrayBuffer` 与 4 线程 WASM SIMD（`Math.min(4, hardwareConcurrency)`）；不支持隔离时静默降级为 1 线程。
+上述实测直接决定了执行策略：
+1. **多变体自适应选择**：统一支持 `q4f16`（仅 WebGPU，独显首选）、`fp16`（Apple Metal WebGPU 比 `q4f16` 快 8 倍，且兼顾 WASM）、`int8`（CPU 算子更契合 WASM SIMD，Chrome 4T 上 `1.50 s` vs WebGPU `3.91 s`）、`fp32`（兼容兜底）；苹果 GPU 首选 `fp16`，独立 GPU 首选 `q4f16`。
+2. **动态尾窗**：仅满窗为 1024 token，尾窗按实际 `seqLen` 传入（`padToWindowSize: false`，概率漂移 `< 0.0002`，耗时降低 60%–75%）。
+3. **可配置切窗重叠**：支持 `localAiWindowOverlap` 配置 `128 / 256 / 384 / 512`（默认 `128`），全链路透传至推理 Worker 并纳入结果缓存键（与模型版本、仓库、视频 ID、cid、灵敏度、变体、字幕指纹联合构成缓存键）。
+
+### 2.2 跨浏览器可行性与实测决策（macOS Apple Silicon，`seq=1024`，同份 `fp16` 权重）
+
+| 目标浏览器 | 支持方案 | 允许后端 | 实测耗时（`seq=1024`） | 关键约束与决策原因 |
+| --- | --- | --- | --- | --- |
+| **Chrome / Edge / Chromium** | 支持（MV3 SW + `offscreen`） | WebGPU + WASM (4T/1T) | WebGPU **202 ms** / WASM 4T 1.5 s | [chrome-manifest-extra.json](../manifest/chrome-manifest-extra.json#L13-L18) 开启 COOP `same-origin` + COEP `credentialless` 以启用 `SharedArrayBuffer` 与 4 线程 WASM SIMD；SW 无 DOM，由离屏页托管 Worker |
+| **Firefox 162+** | 支持（MV2 + `inline-worker`） | **仅允许 WebGPU**（禁用 WASM） | WebGPU **400 ms** / WASM 1T **5.6 s** | 不支持 manifest COOP/COEP（Bug 1673477 / 1750654），WASM 恒单线程且过慢；无 `chrome.offscreen` 但 background page 可直接 `new Worker`；`persistent: false` 空闲 ~29–30 s 被回收；`adapter.info` 三字段实测全空 `""`；`window.fetch` 受 expanded principal 限制需切到 `content.fetch` |
+| **Safari 27.2（macOS）** | 支持（MV2 + `inline-worker`） | **仅允许 WebGPU**（禁用 WASM） | WebGPU **256 ms** / WASM 1T **25.6 s**（JSPI 27.0 s） | 无 `SharedArrayBuffer` 与 COOP/COEP；无 `chrome.offscreen`，可在 background page 直接 `new Worker`；`adapter.info` 含不可枚举原型 getter `"apple"`；扩展 Worker 内 Cache Storage 配额实测 82.5 GB；按非持久宿主兜底（`persistent: false` 时空闲 ~30–50 s 回收） |
+| **iOS / iPadOS** | **不做** | — | — | 扩展原即 macOS-only，iOS 需独立容器 App 与审核链路，且 WebKit 加载大型 `.onnx_data` 内存翻倍 |
+
+设计上的三条核心准则：
+1. **Firefox / Safari 严禁退回单线程 WASM**：WebGPU 不可用时判为 `unavailable`（原因码 `wasm-disabled`），前端明确提示“需要 WebGPU”而非静默拖慢后台。
+2. **三端共用 ORT `webgpu` + `asyncify` 产物**：实测 `@huggingface/transformers` 经由 `onnxruntime-web/webgpu` 入口配合 `ort-wasm-simd-threaded.asyncify.{mjs,wasm}`（25.7 MiB）在 Firefox 为 **400 ms/窗**、Safari 为 **256 ms/窗**（321 / 259 / 256 ms）；裸 `ort.all.min.mjs` + `jsep` 在两浏览器均慢约一倍以上（FF 2.3 s / Safari 652 ms）。WebGPU 管线仍依赖 wasm 胶水处理 CPU 算子与会话初始化，不可省略；打包后 Firefox 全包体约 30.8 MB（低于 45 MB 上限）。
+3. **统一绕过 `blob:` 动态 `import()` 拦截**：三浏览器扩展 CSP 均收口为 `script-src 'self' 'wasm-unsafe-eval'; object-src 'self'`。Firefox（`moz-extension:`）与 Safari（`safari-web-extension:`）的 Worker 因缺少 `chrome.runtime.id` 会使 `transformers.js` `loadWasmFactory()` 走 `blob:` 包装导致 `TypeError`。构建期必须将三条协议全部注入白名单并剥离远端 CDN 引用。
 
 ---
 
-## 3. 模块架构与边界
+## 3. 模块架构与落地实现
+
+### 3.1 目录拓扑与分层调用链
 
 ```text
-src/ai/
-├── types.ts                  # 纯类型与常量（模型变体、推理契约、消息协议、配置枚举）
-├── postprocess.ts            # 纯算法：滑窗切分、fp16 解码、bidirectional_max_margin、cue 聚合、区间合并过滤
-├── urls.ts                   # 规范化 Cache Key（https://model-cache.bsb.invalid/...）与多镜像解析
-├── device.ts                 # WebGPU / WASM 多线程能力探测与后端/变体匹配
-├── modelStore.ts             # Cache Storage 管理：HTTP 镜像流式下载、本地文件/目录流式导入、校验与清理
-├── subtitleFetcher.ts        # B 站字幕选轨（zh-CN/zh-Hans 人工 > ai-zh）、清洗、WBI 主动兜底
-├── offscreenManager.ts       # Background 侧 OffscreenManager（懒创建、并发合并、5 分钟空闲回收、请求覆盖）
-└── offscreen/
-    ├── offscreen.ts          # offscreen.html 入口：管理 Dedicated Worker 与消息桥接
-    └── inference.worker.ts   # 唯一引入 @huggingface/transformers 的模块：Tokenizer + ONNX 会话 + 推理
+Content Script (src/content/localAiManager.ts)
+   ├── 字幕拉取 (src/ai/subtitleFetcher.ts + src/document/subtitleCapture.ts)
+   ├── 按需保活 (src/ai/keepalive.ts -> "bsb-local-ai-keepalive")
+   └── 自动续跑循环 (runDetectWithAutoResume, MAX_AUTO_RESUMES = 2)
+          │
+          ▼ runtime.sendMessage("localAiDetect" / "localAiProgress")
+Background (src/background.ts)
+   ├── 缓存查重 + 同 cacheKey 在途合流 + 多 tab 进度推送
+   └── LocalAiEngine (src/ai/engine.ts)
+          ├── 非持久宿主: runChunkedDetectJob (src/ai/job.ts -> chrome.storage.session)
+          └── ComputeHost (src/ai/host/index.ts)
+                 ├── OffscreenHost (src/ai/host/offscreenHost.ts -> offscreen.ts -> WorkerRunner)
+                 └── InlineWorkerHost (src/ai/host/inlineWorkerHost.ts -> WorkerRunner)
+                                                                      │
+                                                                      ▼ Dedicated Worker
+                                                           src/ai/offscreen/inference.worker.ts
 ```
 
-入口隔离红线：
-- `content.ts`、`popup`、`options.ts`、`background.ts` **绝不引入** `@huggingface/transformers` 或 `onnxruntime-web`。
-- 仅 Chromium MV3 构建（`chrome` / `edge`）打入 `offscreen`、`inference.worker` 和 `dist/ort/`（27 MB ORT JSEP WASM），Firefox / Safari 包体零增加。
-- Webpack 剥离 `@huggingface/transformers/dist/transformers.web.js` 内的 `cdn.jsdelivr.net` 默认 URL，并在构建守卫脚本中断言 `dist/` 零远程代码 CDN 引用（Chrome Web Store Blue Argon 合规）。
+全量端侧 AI 模块清单（入口隔离红线：`content.ts`、`popup`、`options.ts`、`background.ts` **绝不引入** `@huggingface/transformers` 或 `onnxruntime-web`，仅由 `inference.worker.ts` 独占引用）：
+
+- [src/ai/types.ts](../src/ai/types.ts)：模型变体规格、默认值（`DEFAULT_LOCAL_AI_REPO = "wrinkle1146/BSB-Subtitle-Sponsor-Detector"`）、推理契约、错误码、状态与配置类型。
+- [src/ai/postprocess.ts](../src/ai/postprocess.ts)：滑窗切分、动态尾窗、fp16 解码、`bidirectional_max_margin` 拼接、cue 概率聚合、区间合并过滤与重叠长度标准化。
+- [src/ai/urls.ts](../src/ai/urls.ts)：RFC 2606 规范化 Cache Key（`https://model-cache.bsb.invalid/{repo}/resolve/main/{file}`）与镜像 URL 校验解析。
+- [src/ai/modelStore.ts](../src/ai/modelStore.ts)：Cache Storage 管理（HTTP 多镜像流式下载与本地目录 `webkitdirectory`/多选文件 `file.stream()` 零峰值流式导入、损坏校验与删除）。
+- [src/ai/subtitleFetcher.ts](../src/ai/subtitleFetcher.ts)：字幕选轨、清洗、WBI 签名兜底与 Firefox `content.fetch` 安全适配。
+- [src/ai/capability.ts](../src/ai/capability.ts)：纯函数能力档位判定 `resolveCapability()`（`gpu` / `wasm-mt` / `wasm-1t` / `unavailable`）及构建策略开关 `isWasmAllowed()`。
+- [src/ai/device.ts](../src/ai/device.ts)：WebGPU / WASM 能力探测（包含无 `adapter.info` 时的 macOS 兜底）、`resolveExecutionPlan()` 与 `wasmAllowed = false` 强拦截。
+- [src/ai/benchmark.ts](../src/ai/benchmark.ts)：Options 硬件组合跑分候选列表与推荐排序（在 `wasmAllowed = false` 时跳过并标注 WASM 项）。
+- [src/ai/host/](../src/ai/host/)：`ComputeHost` 接口（`types.ts`）、Chrome `OffscreenHost`（`offscreenHost.ts`）、Firefox/Safari `InlineWorkerHost`（`inlineWorkerHost.ts`）与构建选路（`index.ts`）。
+- [src/ai/engine.ts](../src/ai/engine.ts)：`LocalAiEngine` 统一编排推理、探测、跑分与分宿主空闲回收（`offscreen` 5 分钟、`inline-worker` 60 秒）。
+- [src/ai/job.ts](../src/ai/job.ts)：`chrome.storage.session` 分片任务队列、断点续跑与清理（`clearAllLocalAiJobs()`）。
+- [src/ai/keepalive.ts](../src/ai/keepalive.ts)：非持久后台长连端口心跳及断连识别。
+- [src/ai/offscreen/](../src/ai/offscreen/)：协议定义 `protocol.ts`（`LOCAL_AI_PROTOCOL = 2`）、可复用 `WorkerRunner`（`workerRunner.ts`）、Chromium 离屏页桥接 `offscreen.ts` 与纯推理 `inference.worker.ts`。
+
+### 3.2 构建矩阵与合规守卫
+
+- **Target 矩阵**（[webpack/webpack.common.js](../webpack/webpack.common.js#L105-L303) & [src/globals.d.ts](../src/globals.d.ts#L11-L18)）：
+  - `chrome` / `chromium` / `edge`：`{ host: "offscreen", wasmAllowed: true }`，打包 `offscreen.ts`、`offscreen.html`、`aiInferenceWorker.ts` 与 `dist/ort/`；
+  - `firefox` / `safari`：`{ host: "inline-worker", wasmAllowed: false }`，打包 `aiInferenceWorker.ts` 与 `dist/ort/`，**不打包** `offscreen.html` 与 `js/offscreen.js`（`CleanStaleTargetArtifacts` 在切目标后清理残留）；
+  - 统一 `DefinePlugin` 常量：`__BSB_LOCAL_AI_SUPPORTED__`、`__BSB_LOCAL_AI_HOST__`、`__BSB_LOCAL_AI_WASM_ALLOWED__`、`__BSB_ORT_ASSETS__`、`__BSB_LOCAL_AI_PROTOCOL__ = 2`、`__BSB_LOCAL_AI_MOCK_HOST__`（仅 `development` 为 `true`）。
+- **Loader 补丁**（[webpack/stripCdnLoader.js](../webpack/stripCdnLoader.js#L13-L55)）：
+  - 清除 `@huggingface/transformers` 内置 `cdn.jsdelivr.net` 路径；
+  - 将 `IS_CHROME_AVAILABLE` 扩展至 `location.protocol` 命中 `chrome-extension:` / `moz-extension:` / `safari-web-extension:`，阻止 `blob:` 包装；匹配失效时直接中断构建。
+- **Manifest**（[manifest/firefox-manifest-extra.json](../manifest/firefox-manifest-extra.json#L2-L37)、[manifest/safari-manifest-extra.json](../manifest/safari-manifest-extra.json#L2-L36)）：
+  - MV2 配置 `"content_security_policy": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"`，无 `offscreen` 权限；Firefox 保持 `"persistent": false`，Safari 保持 `"page": "background.html"`。
+- **构建产物合规脚本**（[scripts/check-bundle.js](../scripts/check-bundle.js#L45-L172)、`npm run check:bundle:all`）：
+  - 校验无 `cdn.jsdelivr.net` / `unpkg.com` 及 `import("http...")`；
+  - 校验 `dist/ort/` 仅含 `asyncify` 文件（禁止 `jspi`/`jsep`）、`dist/js/aiInferenceWorker.js` 含对应 target 协议守卫、CSP 含 `'wasm-unsafe-eval'` 且无裸 `'unsafe-eval'` 与远端协议、`background.js`/`content.js` 不包含 `onnxruntime`、`firefox` 全包 `< 45 MB`，并按 `host` 类型断言 `offscreen` 产物与权限的存在或缺失。
+
+### 3.3 宿主生命周期、后端回读与保活续跑
+
+- **宿主与 Worker 隔离**：
+  - `OffscreenHost` 处理 `chrome.offscreen` 并发创建竞态、Chrome 113–115 探活恢复、端口瞬断重试与超时强关文档；`offscreen.ts` 严格校验证件来源（`sender.id === chrome.runtime.id && !sender.tab`）。
+  - `WorkerRunner` 用单槽 `queueTail` 串行化模型任务，`probe` 与 `dispose` 绕过队列避免阻塞；切换 `webgpu`/`wasm` 时重置 Worker 以重建 Emscripten pthread 池，每次 `benchmark` 前后强制重建/销毁。
+- **实际后端回读**（[inference.worker.ts](../src/ai/offscreen/inference.worker.ts#L188-L423)）：
+  - `handleDetect` 与 `handleDetectWindows` 共用 `runWindowInferenceBatch()` 与 `validateProtocolVersion()`；
+  - 每次批推理后读取 `env.backends.onnx.webgpu.device` 确认 `actualDevice`，若在 `!isWasmAllowed()` 的宿主上回落到 WASM，立即释放运行时并回报 `"backend-mismatch"`。
+- **按需心跳与强杀续跑**：
+  - 仅在 `inline-worker`（`isEphemeralLocalAiHost()`）执行推理/自测/benchmark 期间打开 `"bsb-local-ai-keepalive"` 长连端口（每 10 s `ping`），退出即 `stop()`；Background 仅在 `activeLocalAiTasks > 0`（`trackLocalAiTask()`）时保活，连续 2 次空闲 ping 主动断开防泄漏。
+  - `runChunkedDetectJob()` 按每批最多 16 窗（`computeWindowsPerBatch(500)`）推进并将部分 logits 存入 `chrome.storage.session`（`localAiJob:<cacheKey>`，TTL 10 分钟，`MAX_RESUME_ATTEMPTS = 3`）；请求前持久化 `inFlight: true`，若后台被浏览器硬杀导致 `catch` 未触发，下次恢复读到 `inFlight === true` 即计入 `attempts` 并标记 `resumed: true`。
+  - Content 侧 `sendDetectMessage()` 结合 `keepalive.wasDisconnected()`、通道断连类 `lastError` 与空响应将真实后台回收映射为 `"host-evicted"`，进入 `"resuming"` 并在 1 s 后带 `isAutoResume: true` 续跑；Background 对相同 `cacheKey` 且 `!ignoreCache` 的并发请求执行在途 `Promise` 合流并共享多 tab 进度推送，`localAiInvalidate` 与 `clearAllCacheBackground` 同步清理残留 job。
 
 ---
 
-## 4. 模型获取与本地导入
+## 4. 模型获取、字幕抓取与 UI 隔离
 
-所有来源均写入同一个 `Cache Storage` bucket（`transformers-cache`），使用与来源无关的规范化 Key（`https://model-cache.bsb.invalid/{repo}/resolve/main/{file}`）：
-
-1. **HTTP 下载**：支持 `auto`（ModelScope → Hugging Face 回退）、`modelscope`、`hf-mirror`、`huggingface`、`custom`（开发期可直接填 `http://127.0.0.1:xxxx`）。
-2. **本地上传导入**：Options 页支持**选择整个导出目录**（`webkitdirectory`）或**多选散文件**，自动识别并校验 `config.json`、`tokenizer.json`、`tokenizer_config.json`、`postprocess.json` 与 `onnx/model_*.onnx` + `.onnx_data` 配对，通过 `new Response(file.stream(), ...)` 流式写入 Cache Storage（零内存峰值，不 OOM）。
+- **模型下载与导入**：
+  - HTTP 镜像支持 `auto`（ModelScope → Hugging Face 回退）、`modelscope`、`hf-mirror`、`huggingface`、`custom`（开发期可指向 `http://127.0.0.1:xxxx`）。
+  - Options 支持导入导出目录（`webkitdirectory`）或多选散文件，校验 `config.json`、`tokenizer.json`、`tokenizer_config.json`、`postprocess.json` 与 `onnx/model_*.onnx` + `.onnx_data` 配对，以 `new Response(file.stream(), ...)` 流式写入 `Cache Storage`（`transformers-cache`）。
+- **字幕获取与跨源隔离**：
+  - 主路径通过 `src/document/document.ts` + `subtitleCapture.ts` 在 `MAIN` world（`document_start`）被动拦截页面 `/x/player/wbi/v2` 响应，按 `${bvid}:${cid}` 缓存；漏截时通过 `localStorage.wbi_img_urls`（或 `/x/web-interface/nav`）执行 WBI 签名请求。
+  - [subtitleFetcher.ts](../src/ai/subtitleFetcher.ts#L278-L335) 在 Firefox 优先使用 `content.fetch` 以遵循页面 CORS（绕过 expanded principal 拦截 `aisubtitle.hdslb.com`），通过 `Object.prototype.hasOwnProperty.call(globalThis, "content")` + `try/catch` 隔离跨源 `<iframe name="content">` 触发的同步 `SecurityError`，并在请求前验证字幕轨为 `https:` 协议。
+- **跳过引擎与三端 UI**：
+  - `SponsorSourceType.LocalAI = 4` 同时接入 `SkipRulesRuntime` 与 legacy `skipScheduler` / `speedUpManager`；默认配置见 [src/config.ts](../src/config.ts#L494-L503)。
+  - 进度条渲染 `sbAiSegment` 样式，悬停提示携带 AI 置信度（[previewBar.ts](../src/js-components/previewBar.ts#L150-L156)）；跳过浮窗前缀显示 `[AI]`，隐藏投票并支持“忽略”与“转存为待提交片段”（[SkipNoticeComponent.tsx](../src/components/SkipNoticeComponent.tsx#L148-L200)）。
+  - Popup 卡片段落列表带 `.sbAiSegmentBadge`（`AI`）与置信度并隐藏投票图标（[PopupSegment.tsx](../src/popup/VideoInfo/PopupSegment.tsx#L130-L200)）；状态行采用左对齐 `.sbLocalAiStatusRow` 与不折行 `.sbLocalAiRedetectBtn`，展示实时推理窗进度、`resuming`、`actualDevice` 与 `unavailable`（[VideoInfo.tsx](../src/popup/VideoInfo/VideoInfo.tsx#L146-L242)、[public/popup.css](../public/popup.css#L319-L350)）。
+  - Options 提供硬件能力状态条（`wasmAllowed=false` 显示 `localAi_badgeWasmDisabled`、置灰不可用后端选项并提示 `.local-ai-feedback.is-error` 横幅）、权重管理、一键自检（优先回显 `actualDevice`）、硬件组合跑分及策略配置（[LocalAiSettings.tsx](../src/options/localAi/LocalAiSettings.tsx)），三语 i18n（`en` / `zh_CN` / `zh_TW`）保持键位与占位符一致。
 
 ---
 
-## 5. 字幕采集、跳过引擎与 UI 隔离
+## 5. 测试与合规守卫覆盖
 
-- **字幕获取**：
-  - 主路径：`src/document/document.ts`（`MAIN` world，`document_start`）被动监听页面自身的 `/x/player/wbi/v2` 响应并按 `${bvid}:${cid}` 缓存字幕列表，**0 额外风控请求**。
-  - 兜底路径：漏截时通过 `localStorage.wbi_img_urls`（或 `/x/web-interface/nav`）执行 WBI 签名请求。
-- **跳过引擎与触发模式**：
-  - `SponsorSourceType.LocalAI = 4` 同时接入 `SkipRulesRuntime` 与 legacy `skipScheduler` / `speedUpManager`。
-  - 默认配置：`localAiEnabled = false`（需主动下载/导入后启用）、`localAiTriggerMode = "fallback"`（仅社区无 `sponsor` 片段或接口失败时触发）、`localAiSkipOption = CategorySkipOption.ManualSkip`、`localAiSensitivity = "balanced"`（阈值 `0.90`）。
-- **UI 区分**：
-  - 进度条：`sbAiSegment` 斜纹半透明样式，悬停显示 `AI 推断 · 推广 (XX%)`。
-  - 跳过卡片：显示 AI 检测标识，隐藏社区投票按钮，提供“忽略此段”与“转存为待提交片段”。
-  - Popup：带 `[AI]` 徽标，隐藏社区投票图标，显示检测状态与“重新检测”入口。
-  - Options：新增本地 AI 检测配置区（设备探测、本地文件夹/文件导入、镜像下载、删除缓存、内置样本一键自检、行为与灵敏度设置）。
+- **Jest 单元测试**：`localAiPostprocess`、`localAiModelStore`、`localAiCapability`、`localAiHost`、`localAiEngine`、`localAiJob`、`localAiProtocol`、`localAiIntegration`、`checkBundleAndLoader`、`entryImports`，覆盖滑窗后处理、Cache 流式读写、能力/变体门控、Worker 生命周期、分片与后台硬杀续跑、IPC 断连映射、跨源 `iframe[name="content"]` 隔离、loader 注入与多目标产物合规检查（共 103 套件 / 1048 用例）。
+- **Playwright E2E & 构建检查**：`e2e/local-ai-host.spec.ts`（借由 `__BSB_LOCAL_AI_MOCK_HOST__` 验证宿主演进中被驱逐后的 `resuming` 与进度条 AI 片段渲染）、`e2e/popup.spec.ts`、`e2e/extension-options.spec.ts`（共 28 用例），配合 `npm run lint`、`npx tsc --noEmit --skipLibCheck` 与 `npm run check:bundle:all`（Chrome / Firefox / Safari 均 0 违规）。
