@@ -71,7 +71,8 @@ Content Script (src/content/localAiManager.ts)
           │
           ▼ runtime.sendMessage("localAiDetect" / "localAiProgress")
 Background (src/background.ts)
-   ├── 缓存查重 + 同 cacheKey 在途合流 + 多 tab 进度推送
+   ├── 任务保活追踪 (LocalAiKeepaliveTracker, src/ai/keepalive.ts)
+   ├── 缓存查重 + 在途合流 + 进度推送 (LocalAiDetectCoordinator, src/ai/detectCoordinator.ts)
    └── LocalAiEngine (src/ai/engine.ts)
           ├── 非持久宿主: runChunkedDetectJob (src/ai/job.ts -> chrome.storage.session)
           └── ComputeHost (src/ai/host/index.ts)
@@ -94,8 +95,9 @@ Background (src/background.ts)
 - [src/ai/benchmark.ts](../src/ai/benchmark.ts)：Options 硬件组合跑分候选列表与推荐排序（在 `wasmAllowed = false` 时跳过并标注 WASM 项）。
 - [src/ai/host/](../src/ai/host/)：`ComputeHost` 接口（`types.ts`）、Chrome `OffscreenHost`（`offscreenHost.ts`）、Firefox/Safari `InlineWorkerHost`（`inlineWorkerHost.ts`）与构建选路（`index.ts`）。
 - [src/ai/engine.ts](../src/ai/engine.ts)：`LocalAiEngine` 统一编排推理、探测、跑分与分宿主空闲回收（`offscreen` 5 分钟、`inline-worker` 60 秒）。
+- [src/ai/detectCoordinator.ts](../src/ai/detectCoordinator.ts)：`LocalAiDetectCoordinator` 统一管理后台冷缓存查重与在途 `cacheKey` 合流、按 run 隔离的多 tab 引用计数进度推送，以及 `invalidate()` / `onCacheCleared()` 写回防竞态。
 - [src/ai/job.ts](../src/ai/job.ts)：`chrome.storage.session` 分片任务队列、断点续跑与清理（`clearAllLocalAiJobs()`）。
-- [src/ai/keepalive.ts](../src/ai/keepalive.ts)：非持久后台长连端口心跳及断连识别。
+- [src/ai/keepalive.ts](../src/ai/keepalive.ts)：非持久后台长连端口心跳及断连识别（客户端 `startLocalAiKeepaliveSession()` 与后台端 `LocalAiKeepaliveTracker`）。
 - [src/ai/offscreen/](../src/ai/offscreen/)：协议定义 `protocol.ts`（`LOCAL_AI_PROTOCOL = 2`）、可复用 `WorkerRunner`（`workerRunner.ts`）、Chromium 离屏页桥接 `offscreen.ts` 与纯推理 `inference.worker.ts`。
 
 ### 3.2 构建矩阵与合规守卫
@@ -122,9 +124,9 @@ Background (src/background.ts)
   - `handleDetect` 与 `handleDetectWindows` 共用 `runWindowInferenceBatch()` 与 `validateProtocolVersion()`；
   - 每次批推理后读取 `env.backends.onnx.webgpu.device` 确认 `actualDevice`，若在 `!isWasmAllowed()` 的宿主上回落到 WASM，立即释放运行时并回报 `"backend-mismatch"`。
 - **按需心跳与强杀续跑**：
-  - 仅在 `inline-worker`（`isEphemeralLocalAiHost()`）执行推理/自测/benchmark 期间打开 `"bsb-local-ai-keepalive"` 长连端口（每 10 s `ping`），退出即 `stop()`；Background 仅在 `activeLocalAiTasks > 0`（`trackLocalAiTask()`）时保活，连续 2 次空闲 ping 主动断开防泄漏。
+  - 仅在 `inline-worker`（`isEphemeralLocalAiHost()`）执行推理/自测/benchmark 期间打开 `"bsb-local-ai-keepalive"` 长连端口（每 10 s `ping`），退出即 `stop()`；Background 由 `LocalAiKeepaliveTracker`（`track()` / `attachPort()`）追踪活跃任务，连续 2 次空闲 ping 主动断开防泄漏。
   - `runChunkedDetectJob()` 按每批最多 16 窗（`computeWindowsPerBatch(500)`）推进并将部分 logits 存入 `chrome.storage.session`（`localAiJob:<cacheKey>`，TTL 10 分钟，`MAX_RESUME_ATTEMPTS = 3`）；请求前持久化 `inFlight: true`，若后台被浏览器硬杀导致 `catch` 未触发，下次恢复读到 `inFlight === true` 即计入 `attempts` 并标记 `resumed: true`。
-  - Content 侧 `sendDetectMessage()` 结合 `keepalive.wasDisconnected()`、通道断连类 `lastError` 与空响应将真实后台回收映射为 `"host-evicted"`，进入 `"resuming"` 并在 1 s 后带 `isAutoResume: true` 续跑；Background 对相同 `cacheKey` 且 `!ignoreCache` 的并发请求执行在途 `Promise` 合流并共享多 tab 进度推送，`localAiInvalidate` 与 `clearAllCacheBackground` 同步清理残留 job。
+  - Content 侧 `sendDetectMessage()` 结合 `keepalive.wasDisconnected()`、通道断连类 `lastError` 与空响应将真实后台回收映射为 `"host-evicted"`，进入 `"resuming"` 并在 1 s 后带 `isAutoResume: true` 续跑；`LocalAiDetectCoordinator` 对相同 `cacheKey` 且 `!ignoreCache` 的并发请求（含异步查缓存阶段）执行在途合流并按 run 隔离做多 tab 引用计数进度推送，`invalidate()` / `onCacheCleared()` 防止旧任务写回已失效或已清空的缓存，并与 `clearAllCacheBackground` 同步清理残留 job。
 
 ---
 
@@ -137,7 +139,7 @@ Background (src/background.ts)
   - 主路径通过 `src/document/document.ts` + `subtitleCapture.ts` 在 `MAIN` world（`document_start`）被动拦截页面 `/x/player/wbi/v2` 响应，按 `${bvid}:${cid}` 缓存；漏截时通过 `localStorage.wbi_img_urls`（或 `/x/web-interface/nav`）执行 WBI 签名请求。
   - [subtitleFetcher.ts](../src/ai/subtitleFetcher.ts#L278-L335) 在 Firefox 优先使用 `content.fetch` 以遵循页面 CORS（绕过 expanded principal 拦截 `aisubtitle.hdslb.com`），通过 `Object.prototype.hasOwnProperty.call(globalThis, "content")` + `try/catch` 隔离跨源 `<iframe name="content">` 触发的同步 `SecurityError`，并在请求前验证字幕轨为 `https:` 协议。
 - **跳过引擎与三端 UI**：
-  - `SponsorSourceType.LocalAI = 4` 同时接入 `SkipRulesRuntime` 与 legacy `skipScheduler` / `speedUpManager`；默认配置见 [src/config.ts](../src/config.ts#L494-L503)。
+  - `SponsorSourceType.LocalAI = 4` 同时接入 `SkipRulesRuntime` 与 legacy `skipScheduler` / `speedUpManager`；默认配置见 [src/config.ts](../src/config.ts#L489-L498)。
   - 进度条渲染 `sbAiSegment` 样式，悬停提示携带 AI 置信度（[previewBar.ts](../src/js-components/previewBar.ts#L150-L156)）；跳过浮窗前缀显示 `[AI]`，隐藏投票并支持“忽略”与“转存为待提交片段”（[SkipNoticeComponent.tsx](../src/components/SkipNoticeComponent.tsx#L148-L200)）。
   - Popup 卡片段落列表带 `.sbAiSegmentBadge`（`AI`）与置信度并隐藏投票图标（[PopupSegment.tsx](../src/popup/VideoInfo/PopupSegment.tsx#L130-L200)）；状态行采用左对齐 `.sbLocalAiStatusRow` 与不折行 `.sbLocalAiRedetectBtn`，展示实时推理窗进度、`resuming`、`actualDevice` 与 `unavailable`（[VideoInfo.tsx](../src/popup/VideoInfo/VideoInfo.tsx#L146-L242)、[public/popup.css](../public/popup.css#L319-L350)）。
   - Options 提供硬件能力状态条（`wasmAllowed=false` 显示 `localAi_badgeWasmDisabled`、置灰不可用后端选项并提示 `.local-ai-feedback.is-error` 横幅）、权重管理、一键自检（优先回显 `actualDevice`）、硬件组合跑分及策略配置（[LocalAiSettings.tsx](../src/options/localAi/LocalAiSettings.tsx)），三语 i18n（`en` / `zh_CN` / `zh_TW`）保持键位与占位符一致。
@@ -146,5 +148,5 @@ Background (src/background.ts)
 
 ## 5. 测试与合规守卫覆盖
 
-- **Jest 单元测试**：`localAiPostprocess`、`localAiModelStore`、`localAiCapability`、`localAiHost`、`localAiEngine`、`localAiJob`、`localAiProtocol`、`localAiIntegration`、`checkBundleAndLoader`、`entryImports`，覆盖滑窗后处理、Cache 流式读写、能力/变体门控、Worker 生命周期、分片与后台硬杀续跑、IPC 断连映射、跨源 `iframe[name="content"]` 隔离、loader 注入与多目标产物合规检查（共 103 套件 / 1048 用例）。
+- **Jest 单元测试**：`localAiPostprocess`、`localAiModelStore`、`localAiCapability`、`localAiHost`、`localAiEngine`、`localAiDetectCoordinator`、`localAiKeepalive`、`localAiJob`、`localAiProtocol`、`localAiIntegration`、`checkBundleAndLoader`、`entryImports`，覆盖滑窗后处理、Cache 流式读写、能力/变体门控、Worker 生命周期、在途合流与保活追踪、分片与后台硬杀续跑、IPC 断连映射、跨源 `iframe[name="content"]` 隔离、loader 注入与多目标产物合规检查（共 106 套件 / 1074 用例）。
 - **Playwright E2E & 构建检查**：`e2e/local-ai-host.spec.ts`（借由 `__BSB_LOCAL_AI_MOCK_HOST__` 验证宿主演进中被驱逐后的 `resuming` 与进度条 AI 片段渲染）、`e2e/popup.spec.ts`、`e2e/extension-options.spec.ts`（共 28 用例），配合 `npm run lint`、`npx tsc --noEmit --skipLibCheck` 与 `npm run check:bundle:all`（Chrome / Firefox / Safari 均 0 违规）。
