@@ -36,7 +36,6 @@ import { ExtensionUpdateState, UpdateChannel, UpdateFrequency, normalizeUpdateFr
 import shippedSponsorRegexConfig from "../ota/sponsorRegex.json";
 import {
     DEFAULT_LOCAL_AI_REPO,
-    LEGACY_LOCAL_AI_REPOS,
     LocalAiDevicePreference,
     LocalAiModelHost,
     LocalAiSensitivity,
@@ -306,10 +305,6 @@ class ConfigClass extends ProtoConfig<SBConfig, SBStorage> {
 function migrateOldSyncFormats(config: SBConfig, initialSyncKeys: ReadonlySet<string>) {
     migrateCategorySelections(config, getCategoryList());
 
-    // 旧的模型仓库名迁移到当前正式仓库（这些值只可能来自历史默认值，没有 UI 入口）
-    if (LEGACY_LOCAL_AI_REPOS.includes(config.localAiModelRepo)) {
-        config.localAiModelRepo = DEFAULT_LOCAL_AI_REPO;
-    }
     // Unbind key if it matches a previous one set by the user (should be ordered oldest to newest)
     const keybinds = ["skipKeybind", "startSponsorKeybind", "submitKeybind"];
     for (let i = keybinds.length - 1; i >= 0; i--) {

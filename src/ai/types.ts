@@ -30,15 +30,6 @@ export interface ModelVariantSpec {
 }
 
 export const DEFAULT_LOCAL_AI_REPO = "wrinkle1146/BSB-Subtitle-Sponsor-Detector";
-
-/**
- * Historical default repo ids that may still be persisted in user config.
- * None of them has a UI entry point, so a value can only come from an old
- * build default; they are rewritten to DEFAULT_LOCAL_AI_REPO on startup.
- */
-export const LEGACY_LOCAL_AI_REPOS: readonly string[] = [
-    "bsb-sponsor-mmbert-base",
-];
 export const LOCAL_AI_MODEL_VERSION = "mmbert-small-v1";
 export const TRANSFORMERS_CACHE_NAME = "transformers-cache";
 

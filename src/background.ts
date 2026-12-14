@@ -7,19 +7,17 @@ import { reportCidReplacement } from "./requests/background/cidReplacement";
 import { checkExtensionUpdate, setupExtensionUpdates } from "./requests/background/extensionUpdate";
 import { checkSponsorRegexConfigUpdate } from "./requests/background/sponsorRegexConfigUpdate";
 import { callAPI, serverRouter } from "./requests/background-request-proxy";
+import { LocalAiDetectCoordinator } from "./ai/detectCoordinator";
 import { localAiEngine } from "./ai/engine";
 import { clearAllLocalAiJobs } from "./ai/job";
-import { LOCAL_AI_KEEPALIVE_PORT } from "./ai/keepalive";
+import { LOCAL_AI_KEEPALIVE_PORT, LocalAiKeepaliveTracker } from "./ai/keepalive";
 import { LOCAL_AI_SELF_TEST_CUES } from "./ai/offscreen/protocol";
 import { normalizeWindowOverlap } from "./ai/postprocess";
 import {
     DEFAULT_LOCAL_AI_REPO,
-    LOCAL_AI_MODEL_VERSION,
-    LocalAiDetectResult,
     LocalAiDevice,
     LocalAiDevicePreference,
     LocalAiSensitivity,
-    LocalAiWindowOverlap,
     ModelVariant,
     SubtitleCue,
 } from "./ai/types";
@@ -36,14 +34,42 @@ import { generateUserID } from "./utils/setup";
 import { setupTabUpdates } from "./utils/tab-updates";
 
 const popupPort: Record<string, chrome.runtime.Port> = {};
-let activeLocalAiTasks = 0;
+const localAiKeepalive = new LocalAiKeepaliveTracker();
 
-function trackLocalAiTask<T>(fn: () => Promise<T>): Promise<T> {
-    activeLocalAiTasks += 1;
-    return fn().finally(() => {
-        activeLocalAiTasks = Math.max(0, activeLocalAiTasks - 1);
-    });
+function respondTrackedLocalAi<T>(
+    callback: (response: unknown) => void,
+    fn: () => Promise<T>,
+    onError: (message: string) => unknown
+): true {
+    localAiKeepalive
+        .track(fn)
+        .then(callback)
+        .catch((error: Error) => callback(onError(error?.message || String(error))));
+    return true;
 }
+
+const localAiDetectCoordinator = new LocalAiDetectCoordinator({
+    runDetect: (params) => localAiEngine.detect(params),
+    resultCache: localAiResultCache,
+    clearJobs: () => clearAllLocalAiJobs(),
+    disposeEngine: () => localAiEngine.disposeAndClose(),
+    publishProgress: (tabId, payload) => {
+        if (typeof chrome.tabs?.sendMessage !== "function") return;
+        chrome.tabs.sendMessage(
+            tabId,
+            {
+                message: "localAiProgress",
+                videoID: payload.videoID,
+                cid: payload.cid,
+                done: payload.done,
+                total: payload.total,
+            },
+            () => {
+                void chrome.runtime?.lastError;
+            }
+        );
+    },
+});
 
 // Used only on Firefox, which does not support non persistent background pages.
 const contentScriptRegistrations = {};
@@ -151,21 +177,7 @@ chrome.runtime.onConnect.addListener((port) => {
     }
 
     if (port.name === LOCAL_AI_KEEPALIVE_PORT) {
-        let idlePings = 0;
-        port.onMessage.addListener(() => {
-            if (activeLocalAiTasks > 0) {
-                idlePings = 0;
-                return;
-            }
-            idlePings += 1;
-            if (idlePings >= 2) {
-                try {
-                    port.disconnect();
-                } catch {
-                    // Ignore if already disconnected.
-                }
-            }
-        });
+        localAiKeepalive.attachPort(port);
     }
 });
 
@@ -389,6 +401,7 @@ function setupBackgroundRequestProxy() {
         }
 
         if (request.message === "clearAllCache") {
+            localAiDetectCoordinator.onCacheCleared();
             clearAllCacheBackground()
                 .then(() => callback({ ok: true }))
                 .catch((error: Error) => callback({ ok: false, error: error.message }));
@@ -397,26 +410,24 @@ function setupBackgroundRequestProxy() {
 
         // ============ Local AI Inference Handlers ============
         if (request.message === "localAiDetect") {
-            trackLocalAiTask(() =>
-                handleLocalAiDetectBackground({
-                    videoID: String(request.videoID || ""),
-                    cid: String(request.cid || ""),
-                    cues: Array.isArray(request.cues) ? (request.cues as SubtitleCue[]) : [],
-                    sensitivity: (request.sensitivity || Config.config.localAiSensitivity) as LocalAiSensitivity,
-                    windowOverlap: normalizeWindowOverlap(request.windowOverlap ?? Config.config.localAiWindowOverlap),
-                    devicePreference: (request.devicePreference || Config.config.localAiDevicePreference) as LocalAiDevicePreference,
-                    preferredVariant: (request.preferredVariant || Config.config.localAiPreferredVariant) as ModelVariant | "auto",
-                    repo: String(request.repo || Config.config.localAiModelRepo || DEFAULT_LOCAL_AI_REPO),
-                    ignoreCache: Boolean(request.ignoreCache),
-                    isAutoResume: Boolean(request.isAutoResume),
-                    tabId: sender?.tab?.id,
-                })
-            )
-                .then(callback)
-                .catch((error: Error) =>
-                    callback({ ok: false, code: "worker-error", message: error?.message || String(error) })
-                );
-            return true;
+            return respondTrackedLocalAi(
+                callback,
+                () =>
+                    localAiDetectCoordinator.detect({
+                        videoID: String(request.videoID || ""),
+                        cid: String(request.cid || ""),
+                        cues: Array.isArray(request.cues) ? (request.cues as SubtitleCue[]) : [],
+                        sensitivity: (request.sensitivity || Config.config.localAiSensitivity) as LocalAiSensitivity,
+                        windowOverlap: normalizeWindowOverlap(request.windowOverlap ?? Config.config.localAiWindowOverlap),
+                        devicePreference: (request.devicePreference || Config.config.localAiDevicePreference) as LocalAiDevicePreference,
+                        preferredVariant: (request.preferredVariant || Config.config.localAiPreferredVariant) as ModelVariant | "auto",
+                        repo: String(request.repo || Config.config.localAiModelRepo || DEFAULT_LOCAL_AI_REPO),
+                        ignoreCache: Boolean(request.ignoreCache),
+                        isAutoResume: Boolean(request.isAutoResume),
+                        tabId: sender?.tab?.id,
+                    }),
+                (message) => ({ ok: false, code: "worker-error", message })
+            );
         }
 
         if (request.message === "localAiProbe") {
@@ -428,54 +439,45 @@ function setupBackgroundRequestProxy() {
         }
 
         if (request.message === "localAiSelfTest") {
-            trackLocalAiTask(() =>
-                localAiEngine.detect({
-                    cues: [...LOCAL_AI_SELF_TEST_CUES],
-                    sensitivity: (request.sensitivity || Config.config.localAiSensitivity) as LocalAiSensitivity,
-                    windowOverlap: normalizeWindowOverlap(request.windowOverlap ?? Config.config.localAiWindowOverlap),
-                    devicePreference: (request.devicePreference || Config.config.localAiDevicePreference) as LocalAiDevicePreference,
-                    preferredVariant: (request.preferredVariant || Config.config.localAiPreferredVariant) as ModelVariant | "auto",
-                    repo: String(request.repo || Config.config.localAiModelRepo || DEFAULT_LOCAL_AI_REPO),
-                })
-            )
-                .then(callback)
-                .catch((error: Error) =>
-                    callback({ ok: false, code: "worker-error", message: error?.message || String(error) })
-                );
-            return true;
+            return respondTrackedLocalAi(
+                callback,
+                () =>
+                    localAiEngine.detect({
+                        cues: [...LOCAL_AI_SELF_TEST_CUES],
+                        sensitivity: (request.sensitivity || Config.config.localAiSensitivity) as LocalAiSensitivity,
+                        windowOverlap: normalizeWindowOverlap(request.windowOverlap ?? Config.config.localAiWindowOverlap),
+                        devicePreference: (request.devicePreference || Config.config.localAiDevicePreference) as LocalAiDevicePreference,
+                        preferredVariant: (request.preferredVariant || Config.config.localAiPreferredVariant) as ModelVariant | "auto",
+                        repo: String(request.repo || Config.config.localAiModelRepo || DEFAULT_LOCAL_AI_REPO),
+                    }),
+                (message) => ({ ok: false, code: "worker-error", message })
+            );
         }
 
         if (request.message === "localAiBenchmark") {
-            trackLocalAiTask(() =>
-                localAiEngine.benchmark({
-                    variant: request.variant as ModelVariant,
-                    device: request.device as LocalAiDevice,
-                    sensitivity: (request.sensitivity || Config.config.localAiSensitivity) as LocalAiSensitivity,
-                    repo: String(request.repo || Config.config.localAiModelRepo || DEFAULT_LOCAL_AI_REPO),
+            return respondTrackedLocalAi(
+                callback,
+                () =>
+                    localAiEngine.benchmark({
+                        variant: request.variant as ModelVariant,
+                        device: request.device as LocalAiDevice,
+                        sensitivity: (request.sensitivity || Config.config.localAiSensitivity) as LocalAiSensitivity,
+                        repo: String(request.repo || Config.config.localAiModelRepo || DEFAULT_LOCAL_AI_REPO),
+                    }),
+                (error) => ({
+                    key: `${request.variant}:${request.device}`,
+                    ok: false,
+                    variant: request.variant,
+                    device: request.device,
+                    threads: 1,
+                    error,
                 })
-            )
-                .then(callback)
-                .catch((error: Error) =>
-                    callback({
-                        key: `${request.variant}:${request.device}`,
-                        ok: false,
-                        variant: request.variant,
-                        device: request.device,
-                        threads: 1,
-                        error: error?.message || String(error),
-                    })
-                );
-            return true;
+            );
         }
 
         if (request.message === "localAiInvalidate") {
-            inFlightDetectByKey.clear();
-            progressTabsByKey.clear();
-            Promise.all([
-                localAiResultCache.clear(),
-                clearAllLocalAiJobs(),
-                localAiEngine.disposeAndClose(),
-            ])
+            localAiDetectCoordinator
+                .invalidate()
                 .then(() => callback({ ok: true }))
                 .catch((error: Error) => callback({ ok: false, error: error?.message || String(error) }));
             return true;
@@ -496,144 +498,4 @@ async function getCacheStatsBackground(): Promise<{ segments: CacheStats; videoL
         segments: segmentStats,
         videoLabels: videoLabelStats,
     };
-}
-
-function quickSubtitleFingerprint(cues: readonly SubtitleCue[]): string {
-    let hash = 2166136261;
-    for (let i = 0; i < cues.length; i++) {
-        const line = `${cues[i].from}:${cues[i].to}:${cues[i].text}`;
-        for (let j = 0; j < line.length; j++) {
-            hash ^= line.charCodeAt(j);
-            hash = Math.imul(hash, 16777619);
-        }
-    }
-    return `${cues.length}_${(hash >>> 0).toString(16)}`;
-}
-
-const inFlightDetectByKey = new Map<string, Promise<LocalAiDetectResult>>();
-const progressTabsByKey = new Map<string, Set<number>>();
-
-function publishProgressToTabs(cacheKey: string, videoID: string, cid: string, done: number, total: number): void {
-    const tabs = progressTabsByKey.get(cacheKey);
-    if (!tabs || typeof chrome.tabs?.sendMessage !== "function") return;
-    for (const tabId of tabs) {
-        try {
-            chrome.tabs.sendMessage(
-                tabId,
-                {
-                    message: "localAiProgress",
-                    videoID,
-                    cid,
-                    done,
-                    total,
-                },
-                () => {
-                    void chrome.runtime?.lastError;
-                }
-            );
-        } catch {
-            // Ignore tab messaging errors if tab navigated away.
-        }
-    }
-}
-
-function subscribeProgressTab(cacheKey: string, tabId: number | undefined): void {
-    if (typeof tabId !== "number") return;
-    let tabs = progressTabsByKey.get(cacheKey);
-    if (!tabs) {
-        tabs = new Set();
-        progressTabsByKey.set(cacheKey, tabs);
-    }
-    tabs.add(tabId);
-}
-
-function unsubscribeProgressTab(cacheKey: string, tabId: number | undefined): void {
-    if (typeof tabId !== "number") return;
-    const tabs = progressTabsByKey.get(cacheKey);
-    if (!tabs) return;
-    tabs.delete(tabId);
-    if (tabs.size === 0) {
-        progressTabsByKey.delete(cacheKey);
-    }
-}
-
-async function handleLocalAiDetectBackground(params: {
-    videoID: string;
-    cid: string;
-    cues: SubtitleCue[];
-    sensitivity: LocalAiSensitivity;
-    windowOverlap: LocalAiWindowOverlap;
-    devicePreference: LocalAiDevicePreference;
-    preferredVariant: ModelVariant | "auto";
-    repo: string;
-    ignoreCache: boolean;
-    isAutoResume?: boolean;
-    tabId?: number;
-}): Promise<LocalAiDetectResult> {
-    if (!params.cues.length) {
-        return { ok: false, code: "invalid-input", message: "No subtitle cues provided." };
-    }
-    // Exclude `devicePreference` from the cache key because WebGPU vs WASM produce equivalent
-    // detections for the same weights, while keeping `preferredVariant` and `windowOverlap` since
-    // quantization levels and window overlap directly alter boundary probabilities.
-    const cacheKey = [
-        LOCAL_AI_MODEL_VERSION,
-        params.repo,
-        params.videoID,
-        params.cid,
-        params.sensitivity,
-        `ov${params.windowOverlap}`,
-        params.preferredVariant,
-        quickSubtitleFingerprint(params.cues),
-    ].join("|");
-
-    if (!params.ignoreCache) {
-        const cached = await localAiResultCache.get(cacheKey, true);
-        if (cached) {
-            return { ...cached, cached: true };
-        }
-        const existingInFlight = inFlightDetectByKey.get(cacheKey);
-        if (existingInFlight) {
-            subscribeProgressTab(cacheKey, params.tabId);
-            try {
-                return await existingInFlight;
-            } finally {
-                unsubscribeProgressTab(cacheKey, params.tabId);
-            }
-        }
-    }
-
-    subscribeProgressTab(cacheKey, params.tabId);
-
-    const runPromise = (async (): Promise<LocalAiDetectResult> => {
-        const result = await localAiEngine.detect({
-            cues: params.cues,
-            sensitivity: params.sensitivity,
-            windowOverlap: params.windowOverlap,
-            devicePreference: params.devicePreference,
-            preferredVariant: params.preferredVariant,
-            repo: params.repo,
-            cacheKey,
-            resetJob: params.ignoreCache && !params.isAutoResume,
-            onProgress: ({ done, total }) =>
-                publishProgressToTabs(cacheKey, params.videoID, params.cid, done, total),
-        });
-
-        if (result.ok) {
-            await localAiResultCache.set(cacheKey, result);
-        }
-        return result;
-    })();
-
-    if (!params.ignoreCache) {
-        inFlightDetectByKey.set(cacheKey, runPromise);
-    }
-    try {
-        return await runPromise;
-    } finally {
-        if (inFlightDetectByKey.get(cacheKey) === runPromise) {
-            inFlightDetectByKey.delete(cacheKey);
-        }
-        unsubscribeProgressTab(cacheKey, params.tabId);
-    }
 }
