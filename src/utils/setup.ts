@@ -17,8 +17,69 @@ export function generateUserID(length = 36): string {
     }
 }
 
+const MESSAGE_TOKEN_PATTERN = /__MSG_(\w+)__/g;
+
 function replaceMessageTokens(text: string): string {
-    return text.replace(/__MSG_(\w+)__/g, (_match, v1: string) => chrome.i18n.getMessage(v1) || "");
+    return text.replace(MESSAGE_TOKEN_PATTERN, (_match, v1: string) => chrome.i18n.getMessage(v1) || "");
+}
+
+function appendMessageLines(fragment: DocumentFragment, message: string): void {
+    const parts = message.split(/\r?\n/);
+    parts.forEach((part, index) => {
+        if (index > 0) {
+            fragment.appendChild(document.createElement("br"));
+        }
+        if (part.length > 0) {
+            fragment.appendChild(document.createTextNode(part));
+        }
+    });
+}
+
+function localizeTextNode(textNode: Text): void {
+    const raw = textNode.nodeValue ?? "";
+    const parentTag = textNode.parentElement?.tagName;
+    if (parentTag === "OPTION" || parentTag === "TEXTAREA") {
+        textNode.nodeValue = replaceMessageTokens(raw);
+        return;
+    }
+
+    // Only newlines from translated i18n messages should become <br>; HTML formatting newlines stay literal whitespace.
+    const fragment = document.createDocumentFragment();
+    const pattern = new RegExp(MESSAGE_TOKEN_PATTERN.source, "g");
+    let lastIndex = 0;
+    let hasMessageNewline = false;
+    let plainText = "";
+    let match: RegExpExecArray | null;
+
+    while ((match = pattern.exec(raw)) !== null) {
+        const prefix = raw.slice(lastIndex, match.index);
+        if (prefix.length > 0) {
+            fragment.appendChild(document.createTextNode(prefix));
+            plainText += prefix;
+        }
+
+        const message = chrome.i18n.getMessage(match[1]) || "";
+        if (message.includes("\n")) {
+            hasMessageNewline = true;
+            appendMessageLines(fragment, message);
+        } else if (message.length > 0) {
+            fragment.appendChild(document.createTextNode(message));
+            plainText += message;
+        }
+
+        lastIndex = match.index + match[0].length;
+    }
+
+    const suffix = raw.slice(lastIndex);
+    if (!hasMessageNewline) {
+        textNode.nodeValue = plainText + suffix;
+        return;
+    }
+
+    if (suffix.length > 0) {
+        fragment.appendChild(document.createTextNode(suffix));
+    }
+    textNode.replaceWith(fragment);
 }
 
 export function localizeHtmlPage(): void {
@@ -55,23 +116,7 @@ export function localizeHtmlPage(): void {
     }
 
     for (const textNode of textNodes) {
-        const localized = replaceMessageTokens(textNode.nodeValue ?? "");
-        const parentTag = textNode.parentElement?.tagName;
-        if (!localized.includes("\n") || parentTag === "OPTION" || parentTag === "TEXTAREA") {
-            textNode.nodeValue = localized;
-        } else {
-            const fragment = document.createDocumentFragment();
-            const parts = localized.split("\n");
-            parts.forEach((part, index) => {
-                if (index > 0) {
-                    fragment.appendChild(document.createElement("br"));
-                }
-                if (part.length > 0) {
-                    fragment.appendChild(document.createTextNode(part));
-                }
-            });
-            textNode.replaceWith(fragment);
-        }
+        localizeTextNode(textNode);
     }
 }
 
