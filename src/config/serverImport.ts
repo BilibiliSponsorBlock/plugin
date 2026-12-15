@@ -50,7 +50,7 @@ export function normalizeImportServerUrl(raw: string): string | null {
         return null;
     }
 
-    return normalizeServerAddress(trimmed);
+    return normalizeServerAddress(`${url.origin}${url.pathname === "/" ? "" : url.pathname}`);
 }
 
 export function isServerConfigUrl(raw: string): string | null {
@@ -121,7 +121,7 @@ function parseCatalogServers(servers: unknown[]): ParsedServerImport | null {
     const primaries: string[] = [];
     const mirrors: string[] = [];
     const metadata: Record<string, ServerNodeMetadata> = {};
-    const seen = new Set<string>();
+    const seen = new Map<string, ServerCatalogRole>();
 
     for (const entry of servers) {
         if (!entry || typeof entry !== "object") return null;
@@ -136,14 +136,11 @@ function parseCatalogServers(servers: unknown[]): ParsedServerImport | null {
         };
         const address = typeof item.url === "string" ? normalizeImportServerUrl(item.url) : null;
         if (!address) return null;
-        if (seen.has(address)) continue;
-        seen.add(address);
 
         const role: ServerCatalogRole = item.role === "primary" ? "primary" : "mirror";
-        if (role === "primary") {
-            primaries.push(address);
-        } else {
-            mirrors.push(address);
+        const prevRole = seen.get(address);
+        if (prevRole !== undefined && !(prevRole === "mirror" && role === "primary")) {
+            continue;
         }
 
         const nodeMeta: ServerNodeMetadata = { role };
@@ -171,6 +168,16 @@ function parseCatalogServers(servers: unknown[]): ParsedServerImport | null {
             nodeMeta.referenceLatency = referenceLatency;
         }
 
+        if (prevRole === "mirror" && role === "primary") {
+            const mirrorIdx = mirrors.indexOf(address);
+            if (mirrorIdx !== -1) mirrors.splice(mirrorIdx, 1);
+            primaries.push(address);
+        } else if (role === "primary") {
+            primaries.push(address);
+        } else {
+            mirrors.push(address);
+        }
+        seen.set(address, role);
         metadata[address] = nodeMeta;
     }
 

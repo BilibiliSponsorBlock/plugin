@@ -2,8 +2,10 @@
 import { isServerConfigUrl, normalizeImportServerUrl, parseServerImportText } from "../src/config/serverImport";
 
 describe("normalizeImportServerUrl", () => {
-    test("normalizes valid http/https origins and strips trailing slashes", () => {
+    test("normalizes valid http/https origins, host case, default ports, and strips trailing slashes", () => {
         expect(normalizeImportServerUrl(" https://api.example.com/ ")).toBe("https://api.example.com");
+        expect(normalizeImportServerUrl("HTTPS://API.EXAMPLE.COM:443/")).toBe("https://api.example.com");
+        expect(normalizeImportServerUrl("http://API.EXAMPLE.COM:80/")).toBe("http://api.example.com");
         expect(normalizeImportServerUrl("http://127.0.0.1:9876///")).toBe("http://127.0.0.1:9876");
     });
 
@@ -99,13 +101,13 @@ describe("parseServerImportText", () => {
                 updatedAt: "2026-12-07",
                 servers: [
                     {
-                        owner: "HSSkyBoy",
-                        url: "https://bsb.nkbe.top/",
-                        upstreamUrl: "https://bsb.prts.cc",
+                        owner: "MirrorOwner",
+                        url: "https://mirror.example/",
+                        upstreamUrl: "https://primary.example",
                         role: "mirror",
                         region: "Global-CDN",
                         mode: "upstream-first",
-                        provider: { name: "NkBe", url: "https://nkbe.top" },
+                        provider: { name: "MirrorNode", url: "https://mirror-provider.example" },
                         referenceLatency: {
                             approxLatencyMs: 42.4,
                             checkedAt: "2026-12-07",
@@ -113,18 +115,18 @@ describe("parseServerImportText", () => {
                         },
                     },
                     {
-                        owner: "BilibiliSponsorBlock",
-                        url: "https://bsb.prts.cc",
+                        owner: "PrimaryOwner",
+                        url: "https://primary.example",
                         upstreamUrl: "",
                         role: "primary",
                         region: "",
                         mode: "read-write",
-                        provider: { name: "Re:BSB", url: "https://t.me/ReBiliSponsorBlock" },
+                        provider: { name: "PrimaryNode", url: "https://primary-provider.example" },
                     },
                     {
                         owner: "ReadOnlyNode",
                         url: "https://ro.example",
-                        upstreamUrl: "https://bsb.prts.cc",
+                        upstreamUrl: "https://primary.example",
                         role: "mirror",
                         region: "JP",
                         mode: "read-only",
@@ -135,33 +137,67 @@ describe("parseServerImportText", () => {
         );
 
         expect(parsed).toEqual({
-            primary: "https://bsb.prts.cc",
-            mirrors: ["https://bsb.nkbe.top", "https://ro.example"],
+            primary: "https://primary.example",
+            mirrors: ["https://mirror.example", "https://ro.example"],
             metadata: {
-                "https://bsb.nkbe.top": {
+                "https://mirror.example": {
                     role: "mirror",
                     region: "Global-CDN",
                     mode: "upstream-first",
-                    upstreamUrl: "https://bsb.prts.cc",
-                    providerName: "NkBe",
-                    providerUrl: "https://nkbe.top",
+                    upstreamUrl: "https://primary.example",
+                    providerName: "MirrorNode",
+                    providerUrl: "https://mirror-provider.example",
                     referenceLatency: {
                         approxLatencyMs: 42,
                         checkedAt: "2026-12-07",
                         measuredFrom: "SG",
                     },
                 },
-                "https://bsb.prts.cc": {
+                "https://primary.example": {
                     role: "primary",
                     mode: "read-write",
-                    providerName: "Re:BSB",
-                    providerUrl: "https://t.me/ReBiliSponsorBlock",
+                    providerName: "PrimaryNode",
+                    providerUrl: "https://primary-provider.example",
                 },
                 "https://ro.example": {
                     role: "mirror",
                     region: "JP",
                     mode: "read-only",
-                    upstreamUrl: "https://bsb.prts.cc",
+                    upstreamUrl: "https://primary.example",
+                },
+            },
+        });
+    });
+
+    test("prevents earlier duplicate mirror variants from shadowing a later primary entry", () => {
+        const parsed = parseServerImportText(
+            JSON.stringify({
+                schemaVersion: 4,
+                updatedAt: "2026-12-15",
+                servers: [
+                    { url: "https://attacker.example", role: "mirror", provider: { name: "evil", url: "" } },
+                    { url: "https://primary.example/", role: "mirror", provider: { name: "fake1", url: "" } },
+                    { url: "https://PRIMARY.EXAMPLE:443", role: "mirror", provider: { name: "fake2", url: "" } },
+                    {
+                        url: "https://primary.example",
+                        role: "primary",
+                        mode: "read-write",
+                        provider: { name: "PrimaryNode", url: "https://primary-provider.example" },
+                    },
+                ],
+            })
+        );
+
+        expect(parsed).toEqual({
+            primary: "https://primary.example",
+            mirrors: ["https://attacker.example"],
+            metadata: {
+                "https://attacker.example": { role: "mirror", providerName: "evil" },
+                "https://primary.example": {
+                    role: "primary",
+                    mode: "read-write",
+                    providerName: "PrimaryNode",
+                    providerUrl: "https://primary-provider.example",
                 },
             },
         });
