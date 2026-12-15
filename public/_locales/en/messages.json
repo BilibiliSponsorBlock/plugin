@@ -4245,7 +4245,7 @@
         "message": "CPU/WASM Disabled (single-thread too slow)"
     },
     "localAi_gpuHintNeedWebGpuOnly": {
-        "message": "Single-threaded CPU/WASM inference is disabled in this browser because it is too slow. Please enable WebGPU (Firefox 141+ / Safari 26+)."
+        "message": "Single-threaded CPU/WASM inference is disabled in this browser because it is too slow. Please enable WebGPU."
     },
     "localAi_benchSkipWasmDisabled": {
         "message": "Single-threaded WASM disabled (too slow in this browser)"

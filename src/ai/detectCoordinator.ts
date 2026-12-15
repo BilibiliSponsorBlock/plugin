@@ -155,11 +155,16 @@ export class LocalAiDetectCoordinator {
 
     /**
      * Advance cache coherence epoch when external cache clearing runs (e.g. `clearAllCache`)
-     * so pre-clear in-flight runs do not write stale entries back or keep serving stale hits.
+     * so pre-clear in-flight runs do not write stale entries back or keep serving stale hits,
+     * and clear persisted local-AI result/job storage without disposing the engine.
      */
-    onCacheCleared(): void {
+    async onCacheCleared(): Promise<void> {
         this.cacheEpoch += 1;
         this.inFlight.clear();
+        await Promise.all([
+            this.deps.resultCache.clear(),
+            this.deps.clearJobs(),
+        ]);
     }
 
     private createRun(cacheKey: string, params: LocalAiDetectRequestParams): InFlightRun {

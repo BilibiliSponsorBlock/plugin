@@ -14,7 +14,6 @@ declare global {
     const __BSB_LOCAL_AI_HOST__: "offscreen" | "inline-worker" | null;
     const __BSB_LOCAL_AI_WASM_ALLOWED__: boolean;
     const __BSB_ORT_ASSETS__: { readonly mjs: string; readonly wasm: string } | null;
-    const __BSB_LOCAL_AI_PROTOCOL__: number;
     const __BSB_LOCAL_AI_MOCK_HOST__: boolean;
 
     interface SponsorBlockLifecycleLogEntry {

@@ -8,3 +8,10 @@ if (typeof global.TextEncoder === "undefined") {
 if (typeof global.TextDecoder === "undefined") {
     global.TextDecoder = TextDecoder;
 }
+
+if (typeof global.__BSB_LOCAL_AI_SUPPORTED__ === "undefined") {
+    global.__BSB_LOCAL_AI_SUPPORTED__ = true;
+}
+if (typeof global.__BSB_LOCAL_AI_WASM_ALLOWED__ === "undefined") {
+    global.__BSB_LOCAL_AI_WASM_ALLOWED__ = true;
+}

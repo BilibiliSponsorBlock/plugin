@@ -4236,7 +4236,7 @@
         "message": "CPU/WASM 已停用（單執行緒過慢）"
     },
     "localAi_gpuHintNeedWebGpuOnly": {
-        "message": "此瀏覽器的單執行緒 CPU 推論過慢已停用，請啟用 WebGPU（Firefox 141+ / Safari 26+）。"
+        "message": "此瀏覽器的單執行緒 CPU 推論過慢已停用，請啟用 WebGPU。"
     },
     "localAi_benchSkipWasmDisabled": {
         "message": "單執行緒 WASM 過慢，此瀏覽器已停用"

@@ -4246,7 +4246,7 @@
         "message": "CPU/WASM 已禁用（单线程过慢）"
     },
     "localAi_gpuHintNeedWebGpuOnly": {
-        "message": "此浏览器的单线程 CPU 推理过慢已禁用，请启用 WebGPU（Firefox 141+ / Safari 26+）。"
+        "message": "此浏览器的单线程 CPU 推理过慢已禁用，请启用 WebGPU。"
     },
     "localAi_benchSkipWasmDisabled": {
         "message": "单线程 WASM 过慢，此浏览器已禁用"

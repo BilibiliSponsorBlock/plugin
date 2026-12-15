@@ -214,28 +214,30 @@ class VideoInfo extends React.Component<VideoInfoProps, VideoInfoState> {
     }
 
     render() {
+        const localAiStatusText = this.formatLocalAiStatus();
+        const nonRedetectableStatuses = new Set(["fetching-subtitle", "inferring", "resuming", "unavailable"]);
+        const canRedetectLocalAi =
+            this.state.videoFound &&
+            !nonRedetectableStatuses.has(this.state.localAiState?.status ?? "");
+
         return (
             <section className="sbVideoCard" style={Config.config.cleanPopup ? { marginTop: 14 } : {}}>
                 {/* Loading text */}
                 <div className="sbVideoCardHeader">
                     <div className="sbVideoStatusCopy">
                         <p className="u-mZ sbVideoStatusText">{this.computeIndicatorText()}</p>
-                        {this.formatLocalAiStatus() && (
+                        {localAiStatusText && (
                             <p className="u-mZ grey-text sbLocalAiStatusRow">
-                                <span className="sbLocalAiStatusText">{this.formatLocalAiStatus()}</span>
-                                {this.state.videoFound &&
-                                    this.state.localAiState?.status !== "fetching-subtitle" &&
-                                    this.state.localAiState?.status !== "inferring" &&
-                                    this.state.localAiState?.status !== "resuming" &&
-                                    this.state.localAiState?.status !== "unavailable" && (
-                                        <button
-                                            type="button"
-                                            className="sbLocalAiRedetectBtn"
-                                            onClick={() => this.redetectLocalAi()}
-                                        >
-                                            {tLocalAi("redetectButton")}
-                                        </button>
-                                    )}
+                                <span className="sbLocalAiStatusText">{localAiStatusText}</span>
+                                {canRedetectLocalAi && (
+                                    <button
+                                        type="button"
+                                        className="sbLocalAiRedetectBtn"
+                                        onClick={() => this.redetectLocalAi()}
+                                    >
+                                        {tLocalAi("redetectButton")}
+                                    </button>
+                                )}
                             </p>
                         )}
                         <p className="videoListDisclaimer">{chrome.i18n.getMessage("disclaimer")}</p>

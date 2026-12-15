@@ -157,19 +157,7 @@ class PopupSegment extends React.Component<PopupSegmentProps, PopupSegmentState>
                                 style={{ backgroundColor: Config.config.barTypes[getCategoryRecordKey(category)]?.color }}
                             ></span>
                             {isLocalAi && (
-                                <span
-                                    className="sbAiSegmentBadge"
-                                    style={{
-                                        display: "inline-block",
-                                        marginRight: "4px",
-                                        padding: "0 4px",
-                                        borderRadius: "3px",
-                                        fontSize: "10px",
-                                        fontWeight: 700,
-                                        background: "rgba(0, 212, 0, 0.2)",
-                                        border: "1px solid rgba(0, 212, 0, 0.55)",
-                                    }}
-                                >
+                                <span className="sbAiSegmentBadge">
                                     AI
                                 </span>
                             )}

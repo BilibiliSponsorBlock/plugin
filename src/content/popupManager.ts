@@ -20,30 +20,26 @@ export function handlePopupInfoRequest(updating: boolean): void {
     initialised = true;
 }
 
-function createPopupFrame(): HTMLIFrameElement {
-    const frame = document.createElement("iframe");
-    frame.width = "374";
-    frame.height = "500";
-    frame.style.borderRadius = "6px";
-    frame.style.margin = "0px auto 20px";
-    frame.addEventListener("load", () => {
-        frame.contentWindow?.postMessage("", "*");
-        const stylusStyle = document.querySelector(".stylus");
-        if (stylusStyle) {
-            frame.contentWindow?.postMessage({ type: "style", css: stylusStyle.textContent }, "*");
-        }
-    });
-    frame.src = chrome.runtime.getURL("popup.html");
-    return frame;
-}
-
 function openInfoMenu(): void {
     if (popup) return;
     initialised = false;
     popup = document.createElement("div");
     popup.id = "sponsorBlockPopupContainer";
 
-    popup.appendChild(createPopupFrame());
+    const frame = document.createElement("iframe");
+    frame.width = "374";
+    frame.height = "500";
+    frame.style.borderRadius = "6px";
+    frame.style.margin = "0px auto 20px";
+    frame.addEventListener("load", () => {
+        frame.contentWindow.postMessage("", "*");
+        const stylusStyle = document.querySelector(".stylus");
+        if (stylusStyle) {
+            frame.contentWindow.postMessage({ type: "style", css: stylusStyle.textContent }, "*");
+        }
+    });
+    frame.src = chrome.runtime.getURL("popup.html");
+    popup.appendChild(frame);
     updateHost();
     // Observe outside the player so replacing the host does not stop recovery.
     observer = new MutationObserver(updateHost);
@@ -72,10 +68,6 @@ function updateHost(): void {
         movableHost.moveBefore(popup, host.firstChild);
     } else {
         initialised = false;
-        // Recreate a detached iframe cleanly so Chromium COOP/moveBefore state cannot stall reload.
-        if (popup.firstElementChild) {
-            popup.replaceChildren(createPopupFrame());
-        }
         host.prepend(popup);
     }
 }

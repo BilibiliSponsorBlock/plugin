@@ -349,8 +349,10 @@ describe("LocalAiDetectCoordinator", () => {
         const p1 = h.coordinator.detect(makeRequest({ tabId: 1 }));
         await new Promise((r) => setTimeout(r, 0));
 
-        h.coordinator.onCacheCleared();
+        await h.coordinator.onCacheCleared();
         expect(h.disposeEngine).not.toHaveBeenCalled();
+        expect(h.resultCache.clear).toHaveBeenCalledTimes(1);
+        expect(h.clearJobs).toHaveBeenCalledTimes(1);
 
         // Pre-clear run still reports progress to its subscriber.
         progressHandlers[0]({ done: 1, total: 2 });

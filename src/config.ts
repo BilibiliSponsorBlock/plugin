@@ -35,7 +35,6 @@ import type { LanguageSetting } from "./utils/i18n";
 import { ExtensionUpdateState, UpdateChannel, UpdateFrequency, normalizeUpdateFrequency } from "./config/extensionUpdate";
 import shippedSponsorRegexConfig from "../ota/sponsorRegex.json";
 import {
-    DEFAULT_LOCAL_AI_REPO,
     LocalAiDevicePreference,
     LocalAiModelHost,
     LocalAiSensitivity,
@@ -87,7 +86,6 @@ interface SBConfig {
     localAiPreferredVariant: ModelVariant | "auto";
     localAiModelHost: LocalAiModelHost;
     localAiCustomMirrorUrl: string;
-    localAiModelRepo: string;
     muteSegments: boolean;
     fullVideoSegments: boolean;
     fullVideoLabelsOnThumbnailsMode: number;
@@ -304,7 +302,6 @@ class ConfigClass extends ProtoConfig<SBConfig, SBStorage> {
 
 function migrateOldSyncFormats(config: SBConfig, initialSyncKeys: ReadonlySet<string>) {
     migrateCategorySelections(config, getCategoryList());
-
     // Unbind key if it matches a previous one set by the user (should be ordered oldest to newest)
     const keybinds = ["skipKeybind", "startSponsorKeybind", "submitKeybind"];
     for (let i = keybinds.length - 1; i >= 0; i--) {
@@ -489,7 +486,6 @@ const syncDefaults = {
     localAiPreferredVariant: "auto" as ModelVariant | "auto",
     localAiModelHost: "auto" as LocalAiModelHost,
     localAiCustomMirrorUrl: "",
-    localAiModelRepo: DEFAULT_LOCAL_AI_REPO,
 
     muteSegments: true,
     fullVideoSegments: true,

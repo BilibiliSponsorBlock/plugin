@@ -869,4 +869,219 @@ describe("localAiManager lifecycle & offscreen resilience", () => {
         expect(contentState.sponsorTimes[0].source).toBe(SponsorSourceType.LocalAI);
         expect(fetchSubMock).toHaveBeenCalledTimes(1);
     });
+
+    test("recordSkippedSegments never reports viewedVideoSponsorTime for LocalAI segments", async () => {
+        jest.resetModules();
+        installChromeMock();
+        const video = makeVideo();
+        const asyncReqMock = jest.fn(async () => ({ ok: true, status: 200 }));
+        installCoreModuleMocks(video, { asyncRequestToServerMock: asyncReqMock });
+
+        const { createContentApp } = await import("../src/content/app");
+        createContentApp();
+        const { recordSkippedSegments } = await import("../src/content/skipScheduler");
+
+        const aiSeg: SponsorTime = {
+            cid: "7001" as CID,
+            segment: [10, 30],
+            UUID: "local-ai-BV1test-7001-0" as SegmentUUID,
+            category: "sponsor" as Category,
+            actionType: ActionType.Skip,
+            source: SponsorSourceType.LocalAI,
+        };
+        const serverSeg: SponsorTime = {
+            cid: "7001" as CID,
+            segment: [40, 55],
+            UUID: "server-real-uuid" as SegmentUUID,
+            category: "sponsor" as Category,
+            actionType: ActionType.Skip,
+            source: SponsorSourceType.Server,
+        };
+
+        recordSkippedSegments([aiSeg], () => 20, true);
+        expect(asyncReqMock).not.toHaveBeenCalled();
+
+        recordSkippedSegments([serverSeg], () => 15, true);
+        expect(asyncReqMock).toHaveBeenCalledTimes(1);
+        expect(asyncReqMock).toHaveBeenCalledWith("POST", "/api/viewedVideoSponsorTime?UUID=server-real-uuid");
+    });
+
+    test("hideSegment on LocalAI does not persist to downvotedSegments, and localAiProgress ignores mismatched cid", async () => {
+        jest.resetModules();
+        jest.unmock("../src/utils/videoIdUtils");
+        installChromeMock();
+        (chrome as unknown as { i18n: unknown }).i18n = { getMessage: jest.fn(() => "") };
+        const video = makeVideo();
+        installCoreModuleMocks(video);
+
+        const addHiddenSegmentMock = jest.fn();
+        jest.doMock("../src/utils", () => ({
+            __esModule: true,
+            default: jest.fn().mockImplementation(() => ({
+                getSponsorTimeFromUUID: jest.fn((segments: SponsorTime[], uuid: string) =>
+                    segments.find((s) => s.UUID === uuid)
+                ),
+                addHiddenSegment: addHiddenSegmentMock,
+            })),
+        }));
+        jest.doMock("../src/utils/video", () => ({
+            checkIfNewVideoID: jest.fn(async () => false),
+            checkVideoIDChange: jest.fn(),
+            getChannelIDInfo: jest.fn(() => ({ status: 1 })),
+            getVideo: jest.fn(() => video),
+            getVideoID: jest.fn(() => "BV1multi+2001"),
+            getCid: jest.fn(() => "2001"),
+        }));
+        jest.doMock("../src/thumbnail-utils/thumbnailManagement", () => ({
+            checkPageForNewThumbnails: jest.fn(),
+        }));
+        jest.doMock("../src/content/skipRules/bridge", () => ({
+            isRuleEngineEnabled: jest.fn(() => false),
+            getRuleRuntime: jest.fn(),
+        }));
+
+        const { createContentApp } = await import("../src/content/app");
+        createContentApp();
+        const { contentState } = await import("../src/content/state");
+        const { handleContentMessage } = await import("../src/content/messageHandler");
+
+        const aiSeg: SponsorTime = {
+            cid: "2001" as CID,
+            segment: [5, 25],
+            UUID: "local-ai-BV1multi-2001-0" as SegmentUUID,
+            category: "sponsor" as Category,
+            actionType: ActionType.Skip,
+            source: SponsorSourceType.LocalAI,
+        };
+        const serverSeg: SponsorTime = {
+            cid: "2001" as CID,
+            segment: [30, 50],
+            UUID: "server-uuid-1" as SegmentUUID,
+            category: "sponsor" as Category,
+            actionType: ActionType.Skip,
+            source: SponsorSourceType.Server,
+        };
+        contentState.sponsorTimes = [aiSeg, serverSeg];
+
+        handleContentMessage(
+            { message: "hideSegment", UUID: aiSeg.UUID, type: SponsorHideType.Hidden },
+            null,
+            jest.fn()
+        );
+        expect(aiSeg.hidden).toBe(SponsorHideType.Hidden);
+        expect(addHiddenSegmentMock).not.toHaveBeenCalled();
+
+        handleContentMessage(
+            { message: "hideSegment", UUID: serverSeg.UUID, type: SponsorHideType.Hidden },
+            null,
+            jest.fn()
+        );
+        expect(addHiddenSegmentMock).toHaveBeenCalledWith("BV1multi+2001", serverSeg.UUID, SponsorHideType.Hidden);
+
+        contentState.localAiState = { status: "inferring" };
+        handleContentMessage(
+            { message: "localAiProgress", videoID: "BV1multi+2001", cid: "1999", done: 1, total: 5 } as never,
+            null,
+            jest.fn()
+        );
+        expect(contentState.localAiState.progress).toBeUndefined();
+
+        handleContentMessage(
+            { message: "localAiProgress", videoID: "BV1multi+2001", cid: "2001", done: 3, total: 5 } as never,
+            null,
+            jest.fn()
+        );
+        expect(contentState.localAiState.progress).toEqual({ done: 3, total: 5 });
+    });
+
+    test("localAi config changes re-evaluate AI without triggering server segments/lookup or thumbnail scan", async () => {
+        jest.resetModules();
+        jest.unmock("../src/utils/videoIdUtils");
+        installChromeMock();
+        (chrome as unknown as { i18n: unknown }).i18n = { getMessage: jest.fn(() => "") };
+        const video = makeVideo();
+        const configListeners: Array<(changes: Record<string, chrome.storage.StorageChange>) => void> = [];
+        const configObj: Record<string, unknown> = {
+            minDuration: 0,
+            localAiEnabled: true,
+            localAiTriggerMode: "fallback",
+            localAiSensitivity: "balanced",
+            localAiWindowOverlap: 128,
+            localAiDevicePreference: "auto",
+            localAiPreferredVariant: "auto",
+        };
+
+        jest.doMock("../src/config", () => ({
+            __esModule: true,
+            default: {
+                config: configObj,
+                configSyncListeners: configListeners,
+            },
+        }));
+        jest.doMock("../src/utils", () => ({
+            __esModule: true,
+            default: jest.fn().mockImplementation(() => ({
+                getCategorySelection: jest.fn(() => ({ option: CategorySkipOption.AutoSkip })),
+            })),
+        }));
+        jest.doMock("../src/utils/video", () => ({
+            checkIfNewVideoID: jest.fn(async () => false),
+            checkVideoIDChange: jest.fn(),
+            getChannelIDInfo: jest.fn(() => ({ status: 1 })),
+            getVideo: jest.fn(() => video),
+            getVideoID: jest.fn(() => "BV1cfg+3001"),
+            getCid: jest.fn(() => "3001"),
+        }));
+        const checkThumbnailsMock = jest.fn();
+        jest.doMock("../src/thumbnail-utils/thumbnailManagement", () => ({
+            checkPageForNewThumbnails: checkThumbnailsMock,
+        }));
+        jest.doMock("../src/ai/subtitleFetcher", () => ({
+            fetchSubtitleCuesForVideo: jest.fn(async () => ({
+                status: "ok",
+                source: "bili_cc",
+                cues: [{ from: 15, to: 35, text: "赞助广告" }],
+            })),
+        }));
+        (chrome.runtime as unknown as { onMessage: unknown }).onMessage = { addListener: jest.fn() };
+        chrome.runtime.sendMessage = jest.fn((msg, cb) => {
+            if (msg?.message === "localAiDetect" && typeof cb === "function") {
+                cb({
+                    ok: true,
+                    spans: [{ start: 15, end: 35, confidence: 0.94, cueCount: 2 }],
+                    device: "webgpu",
+                    variant: "fp16",
+                    threads: 1,
+                    latencyMs: 50,
+                    loadMs: 0,
+                    windowCount: 1,
+                });
+            }
+        }) as unknown as typeof chrome.runtime.sendMessage;
+
+        const { createContentApp } = await import("../src/content/app");
+        const app = createContentApp();
+        const lookupSpy = jest.fn();
+        app.commands.register("segments/lookup", lookupSpy);
+
+        const { setupMessageListener } = await import("../src/content/messageHandler");
+        const { registerLocalAiManager } = await import("../src/content/localAiManager");
+        const { contentState } = await import("../src/content/state");
+
+        setupMessageListener();
+        registerLocalAiManager();
+        contentState.lastResponseStatus = 404;
+        contentState.sponsorTimes = [];
+
+        configObj.localAiSensitivity = "aggressive";
+        configListeners[0]({
+            localAiSensitivity: { oldValue: "balanced", newValue: "aggressive" },
+        });
+        await new Promise((r) => setTimeout(r, 0));
+
+        expect(lookupSpy).not.toHaveBeenCalled();
+        expect(checkThumbnailsMock).not.toHaveBeenCalled();
+        expect(contentState.localAiState.status).toBe("done");
+        expect(contentState.sponsorTimes).toHaveLength(1);
+    });
 });

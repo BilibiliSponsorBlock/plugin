@@ -150,18 +150,22 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
         this.closeListener();
     }
 
+    private queueLocalSegmentCopy(segment: SponsorTime): void {
+        this.props.contentContainer().addSubmittingSegment({
+            cid: getCid(),
+            segment: [...segment.segment] as SponsorTime["segment"],
+            UUID: generateUserID() as SegmentUUID,
+            category: segment.category,
+            actionType: segment.actionType,
+            source: SponsorSourceType.Local,
+        });
+        this.props.contentContainer().resetSponsorSubmissionNotice();
+    }
+
     private copyLocalAiToSubmitting(): void {
         for (const seg of this.segments) {
-            this.props.contentContainer().addSubmittingSegment({
-                cid: getCid(),
-                segment: [...seg.segment] as SponsorTime["segment"],
-                UUID: generateUserID() as SegmentUUID,
-                category: seg.category,
-                actionType: seg.actionType,
-                source: SponsorSourceType.Local,
-            });
+            this.queueLocalSegmentCopy(seg);
         }
-        this.props.contentContainer().resetSponsorSubmissionNotice();
         this.setState({
             thanksForVotingText: tLocalAi("addedToSubmitting"),
         });
@@ -718,17 +722,7 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
     }
 
     copyDownvote(index: number): void {
-        const sponsorTimesSubmitting: SponsorTime = {
-            cid: getCid(),
-            segment: this.segments[index].segment,
-            UUID: generateUserID() as SegmentUUID,
-            category: this.segments[index].category,
-            actionType: this.segments[index].actionType,
-            source: SponsorSourceType.Local,
-        };
-
-        this.props.contentContainer().addSubmittingSegment(sponsorTimesSubmitting);
-        this.props.contentContainer().resetSponsorSubmissionNotice();
+        this.queueLocalSegmentCopy(this.segments[index]);
 
         this.contentContainer().vote(0, this.segments[index].UUID, undefined, this);
 

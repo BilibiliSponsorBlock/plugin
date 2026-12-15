@@ -131,14 +131,12 @@ export class LocalAiEngine {
                     onBatchDone: () => this.touchIdleTimer(host.ephemeral),
                 });
             }
-            const protocol =
-                typeof __BSB_LOCAL_AI_PROTOCOL__ !== "undefined" ? __BSB_LOCAL_AI_PROTOCOL__ : LOCAL_AI_PROTOCOL;
             return await this.runRequest<LocalAiDetectResult>(
                 host,
                 {
                     type: "detect",
                     id: this.nextRequestId(),
-                    protocol,
+                    protocol: LOCAL_AI_PROTOCOL,
                     repo: params.repo || DEFAULT_LOCAL_AI_REPO,
                     cues: params.cues,
                     sensitivity: params.sensitivity,

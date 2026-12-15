@@ -7,21 +7,13 @@ import { reportCidReplacement } from "./requests/background/cidReplacement";
 import { checkExtensionUpdate, setupExtensionUpdates } from "./requests/background/extensionUpdate";
 import { checkSponsorRegexConfigUpdate } from "./requests/background/sponsorRegexConfigUpdate";
 import { callAPI, serverRouter } from "./requests/background-request-proxy";
-import { LocalAiDetectCoordinator } from "./ai/detectCoordinator";
-import { localAiEngine } from "./ai/engine";
-import { clearAllLocalAiJobs } from "./ai/job";
-import { LOCAL_AI_KEEPALIVE_PORT, LocalAiKeepaliveTracker } from "./ai/keepalive";
-import { LOCAL_AI_SELF_TEST_CUES } from "./ai/offscreen/protocol";
-import { normalizeWindowOverlap } from "./ai/postprocess";
 import {
-    DEFAULT_LOCAL_AI_REPO,
-    LocalAiDevice,
-    LocalAiDevicePreference,
-    LocalAiSensitivity,
-    ModelVariant,
-    SubtitleCue,
-} from "./ai/types";
-import { clearAllCacheBackground, localAiResultCache, segmentsCache, videoLabelCache } from "./requests/background/backgroundCache";
+    attachLocalAiKeepalivePort,
+    clearLocalAiCache,
+    handleLocalAiMessage,
+} from "./ai/backgroundHandlers";
+import { LOCAL_AI_KEEPALIVE_PORT } from "./ai/keepalive";
+import { clearAllCacheBackground, segmentsCache, videoLabelCache } from "./requests/background/backgroundCache";
 import { getSegmentsBackground } from "./requests/background/segmentRequest";
 import { getVideoLabelBackground } from "./requests/background/videoLabelRequest";
 import { submitVote } from "./requests/background/voteRequest";
@@ -34,42 +26,6 @@ import { generateUserID } from "./utils/setup";
 import { setupTabUpdates } from "./utils/tab-updates";
 
 const popupPort: Record<string, chrome.runtime.Port> = {};
-const localAiKeepalive = new LocalAiKeepaliveTracker();
-
-function respondTrackedLocalAi<T>(
-    callback: (response: unknown) => void,
-    fn: () => Promise<T>,
-    onError: (message: string) => unknown
-): true {
-    localAiKeepalive
-        .track(fn)
-        .then(callback)
-        .catch((error: Error) => callback(onError(error?.message || String(error))));
-    return true;
-}
-
-const localAiDetectCoordinator = new LocalAiDetectCoordinator({
-    runDetect: (params) => localAiEngine.detect(params),
-    resultCache: localAiResultCache,
-    clearJobs: () => clearAllLocalAiJobs(),
-    disposeEngine: () => localAiEngine.disposeAndClose(),
-    publishProgress: (tabId, payload) => {
-        if (typeof chrome.tabs?.sendMessage !== "function") return;
-        chrome.tabs.sendMessage(
-            tabId,
-            {
-                message: "localAiProgress",
-                videoID: payload.videoID,
-                cid: payload.cid,
-                done: payload.done,
-                total: payload.total,
-            },
-            () => {
-                void chrome.runtime?.lastError;
-            }
-        );
-    },
-});
 
 // Used only on Firefox, which does not support non persistent background pages.
 const contentScriptRegistrations = {};
@@ -177,7 +133,7 @@ chrome.runtime.onConnect.addListener((port) => {
     }
 
     if (port.name === LOCAL_AI_KEEPALIVE_PORT) {
-        localAiKeepalive.attachPort(port);
+        attachLocalAiKeepalivePort(port);
     }
 });
 
@@ -401,86 +357,15 @@ function setupBackgroundRequestProxy() {
         }
 
         if (request.message === "clearAllCache") {
-            localAiDetectCoordinator.onCacheCleared();
-            clearAllCacheBackground()
+            Promise.all([clearAllCacheBackground(), clearLocalAiCache()])
                 .then(() => callback({ ok: true }))
                 .catch((error: Error) => callback({ ok: false, error: error.message }));
             return true;
         }
 
-        // ============ Local AI Inference Handlers ============
-        if (request.message === "localAiDetect") {
-            return respondTrackedLocalAi(
-                callback,
-                () =>
-                    localAiDetectCoordinator.detect({
-                        videoID: String(request.videoID || ""),
-                        cid: String(request.cid || ""),
-                        cues: Array.isArray(request.cues) ? (request.cues as SubtitleCue[]) : [],
-                        sensitivity: (request.sensitivity || Config.config.localAiSensitivity) as LocalAiSensitivity,
-                        windowOverlap: normalizeWindowOverlap(request.windowOverlap ?? Config.config.localAiWindowOverlap),
-                        devicePreference: (request.devicePreference || Config.config.localAiDevicePreference) as LocalAiDevicePreference,
-                        preferredVariant: (request.preferredVariant || Config.config.localAiPreferredVariant) as ModelVariant | "auto",
-                        repo: String(request.repo || Config.config.localAiModelRepo || DEFAULT_LOCAL_AI_REPO),
-                        ignoreCache: Boolean(request.ignoreCache),
-                        isAutoResume: Boolean(request.isAutoResume),
-                        tabId: sender?.tab?.id,
-                    }),
-                (message) => ({ ok: false, code: "worker-error", message })
-            );
-        }
-
-        if (request.message === "localAiProbe") {
-            localAiEngine
-                .probe(String(request.repo || Config.config.localAiModelRepo || DEFAULT_LOCAL_AI_REPO))
-                .then(callback)
-                .catch((error: Error) => callback({ ok: false, message: error?.message || String(error) }));
-            return true;
-        }
-
-        if (request.message === "localAiSelfTest") {
-            return respondTrackedLocalAi(
-                callback,
-                () =>
-                    localAiEngine.detect({
-                        cues: [...LOCAL_AI_SELF_TEST_CUES],
-                        sensitivity: (request.sensitivity || Config.config.localAiSensitivity) as LocalAiSensitivity,
-                        windowOverlap: normalizeWindowOverlap(request.windowOverlap ?? Config.config.localAiWindowOverlap),
-                        devicePreference: (request.devicePreference || Config.config.localAiDevicePreference) as LocalAiDevicePreference,
-                        preferredVariant: (request.preferredVariant || Config.config.localAiPreferredVariant) as ModelVariant | "auto",
-                        repo: String(request.repo || Config.config.localAiModelRepo || DEFAULT_LOCAL_AI_REPO),
-                    }),
-                (message) => ({ ok: false, code: "worker-error", message })
-            );
-        }
-
-        if (request.message === "localAiBenchmark") {
-            return respondTrackedLocalAi(
-                callback,
-                () =>
-                    localAiEngine.benchmark({
-                        variant: request.variant as ModelVariant,
-                        device: request.device as LocalAiDevice,
-                        sensitivity: (request.sensitivity || Config.config.localAiSensitivity) as LocalAiSensitivity,
-                        repo: String(request.repo || Config.config.localAiModelRepo || DEFAULT_LOCAL_AI_REPO),
-                    }),
-                (error) => ({
-                    key: `${request.variant}:${request.device}`,
-                    ok: false,
-                    variant: request.variant,
-                    device: request.device,
-                    threads: 1,
-                    error,
-                })
-            );
-        }
-
-        if (request.message === "localAiInvalidate") {
-            localAiDetectCoordinator
-                .invalidate()
-                .then(() => callback({ ok: true }))
-                .catch((error: Error) => callback({ ok: false, error: error?.message || String(error) }));
-            return true;
+        const localAiHandled = handleLocalAiMessage(request as Record<string, unknown>, sender, callback);
+        if (localAiHandled !== undefined) {
+            return localAiHandled;
         }
 
         return false;

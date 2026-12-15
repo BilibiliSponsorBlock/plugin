@@ -23,7 +23,7 @@ import {
     SponsorTime,
 } from "../types";
 import { logDebug } from "../utils/logger";
-import { getVideo, getVideoID } from "../utils/video";
+import { getCid, getVideo, getVideoID } from "../utils/video";
 import { parseBvidAndCidFromVideoId } from "../utils/videoIdUtils";
 import { getContentApp } from "./app";
 import { CONTENT_EVENTS } from "./app/events";
@@ -32,8 +32,30 @@ import { contentState, syncContentStateStore } from "./state";
 let runSeq = 0;
 let stopActiveKeepalive: (() => void) | null = null;
 
+const LOCAL_AI_RE_EVALUATE_KEYS = [
+    "localAiEnabled",
+    "localAiTriggerMode",
+    "localAiSensitivity",
+    "localAiWindowOverlap",
+    "localAiDevicePreference",
+    "localAiPreferredVariant",
+] as const;
+
+function getVisibleServerSponsorSegments(segments: readonly SponsorTime[] | null | undefined): SponsorTime[] {
+    return (segments ?? []).filter(
+        (s) =>
+            s.source === SponsorSourceType.Server &&
+            s.category === ("sponsor" as Category) &&
+            s.hidden === SponsorHideType.Visible
+    );
+}
+
+export function hasVisibleServerSponsorSegments(segments: readonly SponsorTime[] | null | undefined): boolean {
+    return getVisibleServerSponsorSegments(segments).length > 0;
+}
+
 function isLocalAiCompiled(): boolean {
-    return typeof __BSB_LOCAL_AI_SUPPORTED__ !== "undefined" ? __BSB_LOCAL_AI_SUPPORTED__ : true;
+    return typeof __BSB_LOCAL_AI_SUPPORTED__ !== "undefined" ? __BSB_LOCAL_AI_SUPPORTED__ : false;
 }
 
 function publishInfoUpdated(): void {
@@ -84,13 +106,81 @@ export function resetLocalAiState(): void {
     contentState.localAiState = { status: "idle" };
 }
 
-export function updateLocalAiProgress(params: { videoID: string; done: number; total: number }): void {
-    if (getVideoID() !== params.videoID) return;
+export function updateLocalAiProgress(params: {
+    videoID: string;
+    cid?: string;
+    done: number;
+    total: number;
+}): void {
+    const currentVideoID = getVideoID();
+    if (currentVideoID !== params.videoID) return;
+    if (params.cid) {
+        const currentCid =
+            parseBvidAndCidFromVideoId(currentVideoID).cid ||
+            (typeof getCid === "function" ? getCid() : null);
+        if (currentCid && currentCid !== params.cid) return;
+    }
     const status = contentState.localAiState.status;
     if (status !== "inferring" && status !== "resuming") return;
     setLocalAiState({
         ...contentState.localAiState,
         progress: { done: params.done, total: params.total },
+    });
+}
+
+function handleLocalAiConfigChanged(changes: Record<string, chrome.storage.StorageChange>): void {
+    if (!LOCAL_AI_RE_EVALUATE_KEYS.some((key) => key in changes)) return;
+    const videoID = getVideoID();
+    if (!videoID) return;
+    const { cid } = parseBvidAndCidFromVideoId(videoID);
+    const effectiveCid = (cid || (typeof getCid === "function" ? getCid() : "") || "") as CID;
+
+    if (!Config.config.localAiEnabled) {
+        resetLocalAiState();
+        clearStaleLocalAiSegments(videoID);
+        setLocalAiState({ status: "disabled" });
+        if (changes.localAiEnabled?.oldValue === true && Config.config.localAiTriggerMode === "offlineOnly") {
+            void getContentApp().commands.execute("segments/lookup", {});
+        }
+        return;
+    }
+
+    if (changes.localAiTriggerMode?.oldValue === "offlineOnly" && Config.config.localAiTriggerMode !== "offlineOnly") {
+        void getContentApp().commands.execute("segments/lookup", {});
+        return;
+    }
+
+    if (
+        tryOfflineOnlyLocalAiLookup({
+            videoID,
+            cid: effectiveCid,
+            keepOldSubmissions: true,
+            ignoreCache: false,
+            emitLoaded: () => {
+                getContentApp().bus.emit(
+                    CONTENT_EVENTS.SEGMENTS_LOADED,
+                    {
+                        sponsorTimes: contentState.sponsorTimes,
+                        status: contentState.lastResponseStatus || 200,
+                        videoID,
+                    },
+                    { source: "localAiManager.offlineOnly" }
+                );
+            },
+        })
+    ) {
+        return;
+    }
+
+    const serverFailed =
+        contentState.lastResponseStatus !== 200 && contentState.lastResponseStatus !== 404;
+    void triggerLocalAiDetection({
+        videoID,
+        cid: effectiveCid,
+        hasServerSponsorSegments: hasVisibleServerSponsorSegments(contentState.sponsorTimes),
+        serverFailed,
+        ignoreCache: false,
+        forceRedetect: false,
     });
 }
 
@@ -108,6 +198,74 @@ export function registerLocalAiManager(): void {
             ignoreCache: true,
             forceRedetect: true,
         });
+    });
+    app.bus.on(CONTENT_EVENTS.CONFIG_CHANGED, ({ changes }) => {
+        handleLocalAiConfigChanged(changes);
+    });
+}
+
+export function tryOfflineOnlyLocalAiLookup(params: {
+    videoID: NewVideoID;
+    cid: CID;
+    keepOldSubmissions: boolean;
+    ignoreCache: boolean;
+    emitLoaded: () => void;
+}): boolean {
+    if (!(Config.config.localAiEnabled && Config.config.localAiTriggerMode === "offlineOnly")) {
+        return false;
+    }
+    const preservedLocal = (contentState.sponsorTimes ?? []).filter(
+        (s) =>
+            s.source === SponsorSourceType.Local ||
+            (params.keepOldSubmissions && !params.ignoreCache && s.source === SponsorSourceType.LocalAI)
+    );
+    contentState.lastResponseStatus = 200;
+    contentState.rawSegments = [];
+    contentState.sponsorTimes = preservedLocal;
+    contentState.sponsorDataFound = preservedLocal.some((s) => s.source !== SponsorSourceType.LocalAI);
+    params.emitLoaded();
+    void triggerLocalAiDetection({
+        videoID: params.videoID,
+        cid: params.cid,
+        hasServerSponsorSegments: false,
+        serverFailed: false,
+        ignoreCache: params.ignoreCache,
+        forceRedetect: false,
+    });
+    return true;
+}
+
+export function prepareLocalAiOnServerMiss(params: {
+    status: number;
+    keepOldSubmissions: boolean;
+    ignoreCache: boolean;
+}): void {
+    if (!Config.config.localAiEnabled || params.status !== 404) return;
+    const preserved = (contentState.sponsorTimes ?? []).filter(
+        (s) =>
+            (params.keepOldSubmissions && s.source === SponsorSourceType.Local) ||
+            (params.keepOldSubmissions && !params.ignoreCache && s.source === SponsorSourceType.LocalAI)
+    );
+    contentState.rawSegments = [];
+    contentState.sponsorTimes = preserved;
+    contentState.sponsorDataFound = preserved.some((s) => s.source !== SponsorSourceType.LocalAI);
+}
+
+export function triggerLocalAiAfterServerLookup(params: {
+    videoID: NewVideoID;
+    cid: CID;
+    status: number;
+    ignoreCache: boolean;
+}): void {
+    if (!Config.config.localAiEnabled || params.videoID !== getVideoID()) return;
+    const serverFailed = params.status !== 200 && params.status !== 404;
+    void triggerLocalAiDetection({
+        videoID: params.videoID,
+        cid: params.cid,
+        hasServerSponsorSegments: hasVisibleServerSponsorSegments(contentState.sponsorTimes),
+        serverFailed,
+        ignoreCache: params.ignoreCache,
+        forceRedetect: false,
     });
 }
 
@@ -246,7 +404,7 @@ export async function triggerLocalAiDetection(options: TriggerLocalAiOptions): P
                         windowOverlap: Config.config.localAiWindowOverlap,
                         devicePreference: Config.config.localAiDevicePreference,
                         preferredVariant: Config.config.localAiPreferredVariant,
-                        repo: Config.config.localAiModelRepo || DEFAULT_LOCAL_AI_REPO,
+                        repo: DEFAULT_LOCAL_AI_REPO,
                         ignoreCache: Boolean(options.ignoreCache),
                         isAutoResume: attempt > 0,
                     },
@@ -303,14 +461,8 @@ export async function triggerLocalAiDetection(options: TriggerLocalAiOptions): P
     }
 
     // In `always` mode, suppress AI spans that overlap >=50% with verified server sponsor segments.
-    const serverSponsorRanges: Array<[number, number]> = (contentState.sponsorTimes ?? [])
-        .filter(
-            (s) =>
-                s.source === SponsorSourceType.Server &&
-                s.category === ("sponsor" as Category) &&
-                s.hidden === SponsorHideType.Visible &&
-                s.segment.length === 2
-        )
+    const serverSponsorRanges: Array<[number, number]> = getVisibleServerSponsorSegments(contentState.sponsorTimes)
+        .filter((s) => s.segment.length === 2)
         .map((s) => [s.segment[0], s.segment[1]]);
 
     const keptSpans =

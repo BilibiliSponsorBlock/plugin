@@ -14,7 +14,7 @@ export interface LocalAiCapability {
 }
 
 export function isWasmAllowed(): boolean {
-    return typeof __BSB_LOCAL_AI_WASM_ALLOWED__ !== "undefined" ? __BSB_LOCAL_AI_WASM_ALLOWED__ : true;
+    return typeof __BSB_LOCAL_AI_WASM_ALLOWED__ !== "undefined" ? __BSB_LOCAL_AI_WASM_ALLOWED__ : false;
 }
 
 export function resolveCapability(

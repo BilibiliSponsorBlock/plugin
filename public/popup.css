@@ -348,6 +348,17 @@ select {
 	border-color: var(--sb-grey-fg-color);
 }
 
+.sbAiSegmentBadge {
+	display: inline-block;
+	margin-right: 4px;
+	padding: 0 4px;
+	border-radius: 3px;
+	font-size: 10px;
+	font-weight: 700;
+	background: rgba(0, 212, 0, 0.2);
+	border: 1px solid rgba(0, 212, 0, 0.55);
+}
+
 #issueReporterImportExport {
 	position: relative;
 	margin-top: 4px;

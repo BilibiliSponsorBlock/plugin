@@ -1,5 +1,5 @@
 import { getRuleRuntime } from "./skipRules/bridge";
-import { SponsorHideType } from "../types";
+import { SponsorHideType, SponsorSourceType } from "../types";
 import Config from "../config";
 import { StorageChangesObject } from "../config/config";
 import { Message, MessageResponse } from "../messageTypes";
@@ -139,6 +139,7 @@ export function handleContentMessage(
         case "localAiProgress":
             updateLocalAiProgress({
                 videoID: request.videoID,
+                cid: request.cid,
                 done: request.done,
                 total: request.total,
             });
@@ -192,7 +193,9 @@ export function handleContentMessage(
                     return;
                 }
                 segment.hidden = request.type;
-                utils.addHiddenSegment(getVideoID(), request.UUID, request.type);
+                if (segment.source !== SponsorSourceType.LocalAI) {
+                    utils.addHiddenSegment(getVideoID(), request.UUID, request.type);
+                }
                 syncContentStateStore("messageHandler.hideSegment");
                 app.bus.emit(
                     CONTENT_EVENTS.SEGMENT_UPDATED,
@@ -266,12 +269,6 @@ function contentConfigUpdateListener(changes: StorageChangesObject) {
                 break;
             case "categorySelections":
             case "muteSegments":
-            case "localAiEnabled":
-            case "localAiTriggerMode":
-            case "localAiSensitivity":
-            case "localAiWindowOverlap":
-            case "localAiDevicePreference":
-            case "localAiPreferredVariant":
                 void app.commands.execute("segments/lookup", {});
                 checkPageForNewThumbnails(true);
                 break;

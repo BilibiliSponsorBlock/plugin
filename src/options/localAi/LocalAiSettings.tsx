@@ -72,7 +72,7 @@ function sendRuntimeMessage<T>(payload: Record<string, unknown>): Promise<T> {
 }
 
 function isSupportedRuntime(): boolean {
-    return typeof __BSB_LOCAL_AI_SUPPORTED__ !== "undefined" ? __BSB_LOCAL_AI_SUPPORTED__ : true;
+    return typeof __BSB_LOCAL_AI_SUPPORTED__ !== "undefined" ? __BSB_LOCAL_AI_SUPPORTED__ : false;
 }
 
 export const LocalAiSettings: React.FC = () => {
@@ -120,7 +120,7 @@ export const LocalAiSettings: React.FC = () => {
     const downloadTabRef = React.useRef<HTMLButtonElement | null>(null);
     const importTabRef = React.useRef<HTMLButtonElement | null>(null);
 
-    const repo = Config.config.localAiModelRepo || DEFAULT_LOCAL_AI_REPO;
+    const repo = DEFAULT_LOCAL_AI_REPO;
 
     const bindDirInput = React.useCallback((node: HTMLInputElement | null) => {
         dirInputRef.current = node;
