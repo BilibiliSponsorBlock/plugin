@@ -1,9 +1,18 @@
+import type { RuleCard } from "../content/skipRules/types";
 import { ActionType, NoticeVisibilityMode } from "../types";
 import { getNoticeAppearance, NoticeAppearanceScope } from './noticeAppearance';
 
 export enum SegmentPlaybackState {
     Skipped,
     Pending,
+}
+
+export function isUpcomingCard(card: Pick<RuleCard, "phase">): boolean {
+    return card.phase === "preview";
+}
+
+export function isAutoSkipCard(card: Pick<RuleCard, "phase" | "automatic">): boolean {
+    return card.phase === "completed" || card.phase === "muted" || (card.phase === "preview" && card.automatic);
 }
 
 /** Two actions only for mute segments: mute/unmute and optionally seek past them. */

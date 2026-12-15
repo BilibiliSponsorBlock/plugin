@@ -93,11 +93,9 @@ export interface ContentEventMap {
         reason: "popupHide" | "voteDown" | "voteUp" | "categoryVote";
     };
     [CONTENT_EVENTS.SKIP_NOTICE_REQUESTED]: {
-        noticeKind: "skip" | "advance";
         ruleCard: RuleCard;
         noticeClock?: NoticeClock;
         skippingSegments: SponsorTime[];
-        autoSkip: boolean;
     };
     [CONTENT_EVENTS.SKIP_BUTTON_STATE_CHANGED]: { enabled: boolean; segment: SponsorTime | null; duration?: number };
     [CONTENT_EVENTS.PLAYER_TIME_UPDATED]: { time: number };

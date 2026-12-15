@@ -549,9 +549,6 @@
         "message": "已跳至 {0}",
         "description": "Used for skipping to things (Skipped to Highlight)"
     },
-    "disableAutoSkip": {
-        "message": "停用自動跳過"
-    },
     "enableAutoSkip": {
         "message": "啟用自動跳過"
     },
@@ -684,12 +681,6 @@
     "enableSkipOnSeekToSegment": {
         "message": "快進到片段中間時仍然跳過"
     },
-    "whatSkipOnSeekToSegment": {
-        "message": "啟用後，當您透過方向鍵快進跳過了廣告片段的開頭、但仍處於片段中間時，外掛依然會自動跳過該片段。"
-    },
-    "optionSectionSkipNotice": {
-        "message": "跳過提醒跳出視窗"
-    },
     "optionSectionPlayerAndButtons": {
         "message": "播放器和按鈕"
     },
@@ -708,14 +699,8 @@
     "skipNoticeDurationBefore": {
         "message": "跳過提醒提前跳出視窗時間（秒）："
     },
-    "skipNoticeDurationBeforeDescription": {
-        "message": "跳過提醒提前跳出視窗的提前時常。"
-    },
     "skipNoticeDuration": {
         "message": "跳過後或跳過提醒顯示時間（秒）："
-    },
-    "skipNoticeDurationDescription": {
-        "message": "您跳過片段或者跳過提醒跳出視窗的顯示時常。用於您對片段進行投票或者跳過/取消跳過。\n手動跳過的提醒可能會顯示更久。"
     },
     "shortCheck": {
         "message": "以下的提交短於您的最小持續時間選項。這代表它們可能已經被提交，只是由於該選項被忽略了。您確定要提交嗎？"
@@ -1377,14 +1362,8 @@
     "enableSpeedUp": {
         "message": "將跳過替換為倍速快進"
     },
-    "whatEnableSpeedUp": {
-        "message": "啟用後，自動跳過的片段將不會被直接跳過，而是以設定的倍速快速播放。快進過程中可照常觀看內容，適合不想完全錯過但希望快速略過的場景。"
-    },
     "speedUpPlaybackRate": {
         "message": "快進倍速"
-    },
-    "speedUpPlaybackRateDescription": {
-        "message": "設定快進時的播放倍速，範圍 2x ~ 16x。例如 3x 表示以 3 倍速播放廣告片段，結束後自動恢復原速。當前播放倍速與設定倍速相同時改為疊加快進（如當前 2x、設定 2x，則以 4x 快進）。拖動進度條或手動調整倍速會立即退出快進狀態。"
     },
     "downvoteDescription": {
         "message": "不正確/錯誤的時間"

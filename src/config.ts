@@ -308,6 +308,11 @@ function migrateOldSyncFormats(config: SBConfig, initialSyncKeys: ReadonlySet<st
         );
     }
 
+    // Remove retired skip engine and rollout keys from existing sync profiles.
+    for (const retiredKey of ["skipEngineMode", "skipRulesRollout", "skipRulesNotice", "useVirtualTime"]) {
+        if (initialSyncKeys.has(retiredKey)) delete config[retiredKey];
+    }
+
     // "danmakuRegexPattern" 在 0.6.0 版本中被移除，
     // 取而代之的是 "danmakuTimeMatchingRegexPattern" 和 "danmakuOffsetMatchingRegexPattern"
     delete config["danmakuRegexPattern"];

@@ -10,13 +10,12 @@ import SkipNoticeComponent, { SkipNoticeProps } from "../components/SkipNoticeCo
 import { ContentContainer } from "../ContentContainerTypes";
 import { ActionType, SponsorTime } from "../types";
 import { SkipNoticeAction } from "../utils/noticeUtils";
+import { isUpcomingCard } from "../notices/SkipNoticeModel";
 import { dismissStackCard } from "./SkipNoticeStack";
 import { getPlayerSurface } from "../player/PlayerSurface";
 
 export interface SkipNoticeUpdate {
     segments: SponsorTime[];
-    autoSkip: boolean;
-    upcoming: boolean;
     ruleCard: RuleCard;
     noticeClock?: NoticeClock;
 }
@@ -95,19 +94,17 @@ export default class SkipNotice {
 
     get segments(): SponsorTime[] { return this.props.segments; }
     get actionable(): boolean {
-        return !this.closed && this.skipNoticeRef.current?.state.showSkipButton?.[0] !== false &&
-            (this.segments.length > 1 || this.segments[0].actionType !== ActionType.Poi);
+        return !this.closed && (this.segments.length > 1 || this.segments[0].actionType !== ActionType.Poi);
     }
 
     get focused(): boolean { return this.noticeElement.contains(this.noticeElement.ownerDocument.activeElement); }
     get hovered(): boolean { return !!this.noticeElement.querySelector(".sponsorSkipStackCard:hover"); }
 
-    get upcoming(): boolean { return !!this.props.advanceSkipNotice; }
+    get upcoming(): boolean { return isUpcomingCard(this.props.ruleCard); }
 
     private toProps(update: SkipNoticeUpdate) {
         return {
             segments: [...update.segments].sort((a, b) => a.segment[0] - b.segment[0]),
-            autoSkip: update.autoSkip, advanceSkipNotice: update.upcoming,
             ruleCard: update.ruleCard, noticeClock: update.noticeClock,
         };
     }

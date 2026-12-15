@@ -128,11 +128,11 @@ runtime 通过 `recordSkippedSegments()` 复用统计入口，通过 `notifyAuto
 
 `registerSkipRules()` 订阅片段、配置、白名单及视频生命周期事件。runtime 直接监听当前 video 的 `timeupdate`、`seeking`、`seeked`、`pause`、`waiting`、`playing`、`ratechange` 和 `volumechange`。
 
-runtime 每次评估先取消上一轮调度。播放中按下一个片段边界与当前倍速计算延迟，限制为 8 到 100 毫秒。暂停或缓冲时使用 100 毫秒。另有一个 250 毫秒的检查用于发现模式或视频元素变化，不承担片段边界判断。
+runtime 每次评估先取消上一轮调度。播放中按下一个片段边界与当前倍速计算延迟，限制为 8 到 100 毫秒。暂停或缓冲时使用 100 毫秒。另有一个 250 毫秒的检查用于发现视频元素变化，不承担片段边界判断。
 
 身份由视频 ID 和 CID 组成。身份变化会清空经过、卡片发布缓存和隐藏快捷键目标。同一身份仅更换 video 元素时，runtime 保留经过状态，重新绑定监听器。`reset()` 取消调度并恢复仍由插件控制的播放器属性。
 
-执行异常会设置 `failed`、释放播放器效果并停止当前 runtime 的规则执行。异常不会立即切换到旧调度器，避免发生第二次自动处理。
+执行异常会设置 `failed`、释放播放器效果并停止当前 runtime 的规则执行。
 
 ## 卡片与快捷键
 
@@ -140,7 +140,7 @@ runtime 每次评估先取消上一轮调度。播放中按下一个片段边界
 
 [NoticeClock.ts](../src/notices/NoticeClock.ts) 分开处理两种时间。媒体倒计时读取视频当前位置和倍速，视频暂停时不会自行减少。完成提示按实际经过的时间退出，悬停会暂停计时而不重置剩余时间。
 
-规则模式下，runtime 与实际卡片共用同一个完成计时器，通过 notice 参数传递，不放进纯数据 `RuleCard`。隐藏提醒后计时继续；重新显示保留剩余时间，已到期的完成卡片不再发布。模拟器也按本次经过和卡片阶段保留计时，不因展示开关变化重置。
+runtime 与实际卡片共用同一个完成计时器，通过 notice 参数传递，不放进纯数据 `RuleCard`。隐藏提醒后计时继续；重新显示保留剩余时间，已到期的完成卡片不再发布。模拟器也按本次经过和卡片阶段保留计时，不因展示开关变化重置。
 
 `publish()` 只在卡片投影变化时发送 `SKIP_NOTICE_REQUESTED`。[skipUIManager.ts](../src/content/skipUIManager.ts) 负责选择或更新 notice。[SkipNotice.tsx](../src/render/SkipNotice.tsx) 保留已有 notice 的 React 实例，[SkipNoticeStack.ts](../src/render/SkipNoticeStack.ts) 负责堆叠位置和动画。尚未销毁的同片段卡片可以从预告更新为完成，不需要再次入场。各片段的预告独立保留，创建新预告不会关闭其他片段的取消入口。
 
@@ -166,7 +166,7 @@ runtime 每次评估先取消上一轮调度。播放中按下一个片段边界
 
 精彩时刻由服务端确保每个视频只返回一个。`engine.ts` 单独处理该目标，不参与普通区间合并；不为多个精彩点定义额外的选择顺序。
 
-runtime 的播放器精彩点按钮发布缓存只比较目标 ID。只修改 `hideSkipButtonPlayerControls` 且目标不变时，runtime 不重新发布按钮状态。
+runtime 的播放器精彩点按钮发布缓存会结合 `hideSkipButtonPlayerControls` 与目标 ID 一起比较；切换隐藏开关时会同步重新发布按钮状态。
 
 规则解释来自 `RULES`、`ruleDefinitions` 和 `plan.trace`。用户可以修改现有配置，不能在页面上编写任意规则或为每个矩阵格子定义动作。弹幕来源只保留 runtime 中原有的配置映射，不属于设置页示例模型。
 

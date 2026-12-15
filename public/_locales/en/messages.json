@@ -549,9 +549,6 @@
         "message": "Jumped to {0}",
         "description": "Used for skipping to things (Skipped to Highlight)"
     },
-    "disableAutoSkip": {
-        "message": "Disable Auto-Skip"
-    },
     "enableAutoSkip": {
         "message": "Enable Auto-Skip"
     },
@@ -684,12 +681,6 @@
     "enableSkipOnSeekToSegment": {
         "message": "Still Skip When Seeking Into the Middle of a Segment"
     },
-    "whatSkipOnSeekToSegment": {
-        "message": "When enabled, if you use arrow keys to seek past the start of a sponsor segment and land in the middle of it, the extension will still auto-skip the segment."
-    },
-    "optionSectionSkipNotice": {
-        "message": "Skip Notice"
-    },
     "optionSectionPlayerAndButtons": {
         "message": "Player and Buttons"
     },
@@ -708,14 +699,8 @@
     "skipNoticeDurationBefore": {
         "message": "\"Skip Notice\" advance display time (seconds):"
     },
-    "skipNoticeDurationBeforeDescription": {
-        "message": "How early to display the notice reminding you to skip an upcoming segment."
-    },
     "skipNoticeDuration": {
         "message": "\"Skip Notice\" display duration after skip or reminder (seconds):"
-    },
-    "skipNoticeDurationDescription": {
-        "message": "How long the notice stays visible after you skip a segment or are reminded to skip, giving you time to vote or skip/unskip.\nNotices for manually skipped segments may stay visible longer."
     },
     "shortCheck": {
         "message": "The following submissions are shorter than your minimum duration option. This means they may already have been submitted and were simply ignored by that setting. Are you sure you want to submit?"
@@ -1378,14 +1363,8 @@
     "enableSpeedUp": {
         "message": "Speed up instead of skipping"
     },
-    "whatEnableSpeedUp": {
-        "message": "When enabled, auto-skipped segments are played at the configured speed instead of being skipped immediately, allowing you to skim through them without missing anything."
-    },
     "speedUpPlaybackRate": {
         "message": "Speed-up Playback Rate"
-    },
-    "speedUpPlaybackRateDescription": {
-        "message": "Sets the playback speed for fast-forwarding segments (2x–16x). For example, 3x plays sponsor segments at 3x speed and restores normal speed afterward. If your current speed matches the configured rate, it multiplies (e.g., 2x current + 2x setting = 4x). Seeking or manually changing playback speed exits fast-forward immediately."
     },
     "downvoteDescription": {
         "message": "Incorrect/Wrong Time"

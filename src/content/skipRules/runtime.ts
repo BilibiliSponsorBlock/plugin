@@ -232,8 +232,9 @@ export class SkipRulesRuntime implements RuleRuntime {
             const segment = segments.find(s => s.UUID === id);
             if (!segment) continue;
             app.bus.emit(CONTENT_EVENTS.SKIP_NOTICE_REQUESTED, {
-                noticeKind: card.phase === 'preview' ? 'advance' : 'skip', skippingSegments: [segment],
-                autoSkip: card.phase === 'completed' || card.phase === 'muted' || (card.phase === 'preview' && card.automatic), ruleCard: card, noticeClock: clock,
+                skippingSegments: [segment],
+                ruleCard: card,
+                noticeClock: clock,
             }, { source: 'skipRules' });
         }
         for (const id of this.published.keys()) if (!plan.cards[id]) this.published.delete(id);

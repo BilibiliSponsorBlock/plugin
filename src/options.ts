@@ -86,13 +86,12 @@ async function init() {
     // setup message component
     void setMessageNotice(Config.config.darkMode);
 
-    // Retired links only select the behavior section, never enable the experiment.
+    // Redirect retired #skip-rules links to the behavior tab.
     if (location.hash === "#skip-rules") {
         const url = new URL(location.href);
         url.hash = "behavior";
         window.history.replaceState(null, "", url.toString());
     }
-    // The public rollout switch has exactly two states. Shadow remains an internal diagnostic mode.
     // selected tab
     if (location.hash != "") {
         const substr = location.hash.slice(1);
@@ -136,9 +135,9 @@ async function init() {
 
     for (let i = 0; i < optionsElements.length; i++) {
         const dependentOnName = optionsElements[i].getAttribute("data-dependent-on");
-        const dependentOn = optionsContainer.querySelector(`[data-sync='${dependentOnName}']`);
-        const isDependentOnReversed = dependentOn?.getAttribute("data-toggle-type") === "reverse" ||
-            optionsElements[i].getAttribute("data-dependent-on-inverted") === "true";
+        const isDependentOnReversed = dependentOnName
+            ? isDependentOptionReversed(optionsContainer, optionsElements[i], dependentOnName)
+            : false;
 
         if (
             (await shouldHideOption(optionsElements[i])) ||
@@ -480,12 +479,17 @@ async function shouldHideOption(element: Element): Promise<boolean> {
     );
 }
 
+function isDependentOptionReversed(container: Element, dependent: Element, key: string): boolean {
+    const source = container.querySelector(`[data-sync='${key}']`);
+    return source?.getAttribute("data-toggle-type") === "reverse" ||
+        dependent.getAttribute("data-dependent-on-inverted") === "true";
+}
+
 /** Local clicks and storage updates share one cancellable visibility transition. */
 async function updateDependentOptions(container: Element, key: string): Promise<void> {
     for (const dependent of container.querySelectorAll(`[data-dependent-on='${key}']`)) {
         const forceHide = await shouldHideOption(dependent);
-        const source = container.querySelector(`[data-sync='${key}']`);
-        const reverse = source?.getAttribute("data-toggle-type") === "reverse" || dependent.getAttribute("data-dependent-on-inverted") === "true";
+        const reverse = isDependentOptionReversed(container, dependent, key);
         // Read the current setting after the async check, including any intervening clicks.
         const hidden = forceHide || (reverse ? !!Config.config[key] : !Config.config[key]);
         clearTimeout(dependentOptionTimers.get(dependent));

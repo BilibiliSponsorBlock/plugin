@@ -15,16 +15,27 @@ import { getContentApp } from "./app";
 
 let danmakuObserver: MutationObserver = null;
 const processedDanmaku = new Set<string>();
+const pendingTimers = new Set<ReturnType<typeof setTimeout>>();
 
-function checkDanmaku(text: string, offset: number, targetTime?: number | null) {
-    const currentTime = getVideo().currentTime;
+function scheduleDanmakuTimer(callback: () => void, delayMs: number): void {
+    const timer = setTimeout(() => {
+        pendingTimers.delete(timer);
+        callback();
+    }, Math.max(0, delayMs));
+    pendingTimers.add(timer);
+}
+
+export function checkDanmaku(text: string, offset: number, targetTime?: number | null): void {
+    const video = getVideo();
+    if (!video) return;
+    const currentTime = video.currentTime;
     if (targetTime === undefined) targetTime = parseTargetTimeFromDanmaku(text, currentTime);
     if (targetTime === null) return;
 
     const startTime = currentTime + offset;
 
     if (targetTime < startTime + 5) return;
-    if (targetTime > getVideo().duration) return;
+    if (targetTime > video.duration) return;
 
     if (
         Config.config.checkTimeDanmakuSkip &&
@@ -33,28 +44,33 @@ function checkDanmaku(text: string, offset: number, targetTime?: number | null) 
         return;
     }
 
-    const skippingSegments: SponsorTime[] = [
-        {
-            cid: getCid(),
-            actionType: ActionType.Skip,
-            segment: [startTime, targetTime],
-            source: SponsorSourceType.Danmaku,
-            UUID: generateUserID() as SegmentUUID,
-            category: "sponsor" as Category,
-        },
-    ];
+    const danmakuSegment: SponsorTime = {
+        cid: getCid(),
+        actionType: ActionType.Skip,
+        segment: [startTime, targetTime],
+        source: SponsorSourceType.Danmaku,
+        UUID: generateUserID() as SegmentUUID,
+        category: "sponsor" as Category,
+    };
 
-    setTimeout(() => {
-        if (Config.config.enableAutoSkipDanmakuSkip) {
-            void getContentApp().commands.execute("skip/reskip", { segment: skippingSegments[0], forceSeek: true });
-        } else {
-            void getContentApp().commands.execute("skip/observe", undefined);
+    scheduleDanmakuTimer(() => {
+        if (!Config.config.enableDanmakuSkip || Config.config.disableSkipping) return;
+        if (getCid() !== danmakuSegment.cid) return;
+        if (
+            Config.config.checkTimeDanmakuSkip &&
+            contentState.sponsorTimes?.some(({ segment: [start, end] }) => start <= startTime + 5 && end >= startTime - 5)
+        ) {
+            return;
         }
+        contentState.sponsorTimes = [...(contentState.sponsorTimes ?? []), danmakuSegment];
+        void getContentApp().commands.execute("skip/observe", undefined);
+
         if (Config.config.enableMenuDanmakuSkip) {
-            setTimeout(() => {
-                if (!contentState.sponsorTimesSubmitting?.some((s) => s.segment[1] === skippingSegments[0].segment[1])) {
+            scheduleDanmakuTimer(() => {
+                if (getCid() !== danmakuSegment.cid) return;
+                if (!contentState.sponsorTimesSubmitting?.some((s) => s.segment[1] === danmakuSegment.segment[1])) {
                     void getContentApp().commands.execute("segments/addSubmitting", {
-                        segment: skippingSegments[0],
+                        segment: danmakuSegment,
                         source: "danmakuSkip.checkDanmaku",
                     });
                 }
@@ -131,6 +147,8 @@ export function danmakuForSkip(): void {
     danmakuObserver = new MutationObserver(callback);
     danmakuObserver.observe(targetNode, config);
     addCleanupListener(() => {
+        for (const timer of pendingTimers) clearTimeout(timer);
+        pendingTimers.clear();
         if (danmakuObserver) {
             danmakuObserver.disconnect();
             danmakuObserver = null;

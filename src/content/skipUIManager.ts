@@ -1,6 +1,7 @@
 import { getRuleRuntime } from "./skipRules/bridge";
 import Config from "../config";
 import SkipNotice, { SkipNoticeUpdate } from "../render/SkipNotice";
+import { isUpcomingCard } from "../notices/SkipNoticeModel";
 import { SponsorTime } from "../types";
 import { getContentApp } from "./app";
 import { CONTENT_EVENTS } from "./app/events";
@@ -60,16 +61,17 @@ function dontShowNoticeAgain(): void {
 }
 
 function showNotice(update: SkipNoticeUpdate): void {
-    const { segments: skippingSegments, autoSkip, upcoming, ruleCard } = update;
+    const { segments: skippingSegments, ruleCard } = update;
     if (skippingSegments.length > 1) {
         for (const segment of [...skippingSegments].sort((a, b) => a.segment[0] - b.segment[0])) {
             showNotice({ ...update, segments: [segment] });
         }
         return;
     }
+    const upcoming = isUpcomingCard(ruleCard);
     const existing = contentState.skipNotices.find(notice => !notice.closed && notice.isCurrentVideo() &&
         (notice.sameNotice(skippingSegments) || (!upcoming && notice.upcoming && notice.contains(skippingSegments))));
-    if (existing && existing.upcoming === upcoming && existing.props.autoSkip === autoSkip && JSON.stringify(existing.props.ruleCard) === JSON.stringify(ruleCard)) return;
+    if (existing && JSON.stringify(existing.props.ruleCard) === JSON.stringify(ruleCard)) return;
     if (existing) {
         existing.update(update);
         selectNoticeTarget(existing);
@@ -112,10 +114,10 @@ export function registerSkipUIManager(): void {
     app.commands.register("skip/closeNotices", ({ includeAdvance, dismiss }) => closeSkipNotices(includeAdvance, dismiss));
     app.commands.register("skip/dontShowNoticeAgain", () => dontShowNoticeAgain());
 
-    app.bus.on(CONTENT_EVENTS.SKIP_NOTICE_REQUESTED, ({ noticeKind, skippingSegments, autoSkip, ruleCard, noticeClock }) => {
-        const upcoming = noticeKind === "advance";
+    app.bus.on(CONTENT_EVENTS.SKIP_NOTICE_REQUESTED, ({ skippingSegments, ruleCard, noticeClock }) => {
+        const upcoming = isUpcomingCard(ruleCard);
         if (Config.config.dontShowNotice || (upcoming && (!Config.config.advanceSkipNotice || Config.config.skipNoticeDurationBefore <= 0))) return;
-        showNotice({ segments: skippingSegments, autoSkip, upcoming, ruleCard, noticeClock });
+        showNotice({ segments: skippingSegments, ruleCard, noticeClock });
     });
 
     app.bus.on(CONTENT_EVENTS.CONFIG_CHANGED, ({ changes }) => {
