@@ -1,3 +1,4 @@
+import Config from "../config";
 import type { DouyinSegment } from "./protocol";
 
 const progressSelectors = [
@@ -78,8 +79,14 @@ export function createDouyinTimeline(player: HTMLElement, fallback: HTMLElement)
         mount,
         render(segments: DouyinSegment[], videoDuration: number): void {
             duration = videoDuration;
-            const shared = segments.map(({ segment }) => {
+            const shared = segments.map(({ segment, category }) => {
                 const element = marker("shared");
+                element.dataset.bsbDouyinCategory = category;
+                const color = Config.config?.barTypes[category];
+                if (color) {
+                    element.style.backgroundColor = color.color;
+                    element.style.opacity = color.opacity;
+                }
                 position(element, segment);
                 return element;
             });

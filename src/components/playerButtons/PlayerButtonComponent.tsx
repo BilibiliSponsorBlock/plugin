@@ -10,20 +10,23 @@ interface PlayerButtonProps {
     keybind?: Keybind;
     isDraggable?: boolean;
     show?: boolean;
+    disabled?: boolean;
     onClick?: () => void;
 }
 
 const PlayerButtonComponent = forwardRef<HTMLButtonElement, PlayerButtonProps>(function (
-    { baseID, title, imageName, keybind, isDraggable = false, show = true, onClick },
+    { baseID, title, imageName, keybind, isDraggable = false, show = true, disabled, onClick },
     ref
 ) {
     return (
         <button
             ref={ref}
             id={baseID + "Button"}
+            type="button"
             className="playerButton bpx-player-ctrl-btn"
             style={{ maxWidth: "40px", display: show ? "unset" : "none" }}
             draggable={isDraggable}
+            disabled={disabled}
             onClick={onClick}
         >
             <img

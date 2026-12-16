@@ -1104,8 +1104,37 @@ select {
     gap: 8px;
 }
 
-.douyin-popup-actions button {
+.douyin-popup-actions button,
+.douyin-owned-row button {
     font: inherit;
     padding: 5px 9px;
     cursor: pointer;
+}
+
+.douyin-owned {
+    margin-top: 16px;
+}
+
+.douyin-owned h3,
+.douyin-owned p {
+    margin: 6px 0;
+}
+
+.douyin-owned-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    max-height: 200px;
+    overflow: auto;
+}
+
+.douyin-owned-list li {
+    padding: 6px 2px;
+}
+
+.douyin-owned-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
 }

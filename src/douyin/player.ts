@@ -4,6 +4,7 @@ const MODAL_SELECTOR = '[data-e2e="modal-video-container"]';
 const DIALOG_SELECTOR = '[role="dialog"]';
 const ACTIVE_SLIDE_SELECTOR = '[data-e2e="feed-active-video"]';
 const PLAYER_SELECTOR = ".basePlayerContainer, .douyin-player, .xgplayer";
+const RIGHT_CONTROLS_SELECTOR = "xg-right-grid, .xg-right-grid, .douyin-player-controls-right";
 
 export interface DouyinPlayback {
     kind: DouyinVideoLocation["kind"];
@@ -73,20 +74,38 @@ export function isDouyinPlaybackCurrent(playback: DouyinPlayback): boolean {
         player.contains(video) && matchesWork(player, videoID, kind) && (kind === "detail" || isVisible(video));
 }
 
+export function getDouyinRightControls({ player, video, container }: DouyinPlayback): HTMLElement | null {
+    const controls = player.querySelector<HTMLElement>(RIGHT_CONTROLS_SELECTOR);
+    if (controls) return controls;
+
+    const base = player.closest(".basePlayerContainer");
+    for (const scope of [base, container]) {
+        if (!scope || !scope.contains(player)) continue;
+        const candidates = Array.from(scope.querySelectorAll<HTMLElement>(RIGHT_CONTROLS_SELECTOR)).filter((node) => {
+            const owner = node.closest(PLAYER_SELECTOR);
+            return owner ? owner.contains(video) : node.closest(ACTIVE_SLIDE_SELECTOR)?.contains(video);
+        });
+        if (candidates.length === 1) return candidates[0];
+    }
+    return null;
+}
+
 export function getPlayableSegments(segments: DouyinSegment[], duration: number): DouyinSegment[] {
     return segments.filter(({ segment, videoDuration }) => isValidDouyinRange(segment, duration) &&
         Math.abs(videoDuration - duration) < 2).sort((a, b) => a.segment[0] - b.segment[0]);
 }
 
-export function getDouyinSkipTarget(time: number, segments: DouyinSegment[], seekable: TimeRanges): number | null {
-    let target = time;
-    for (const { segment: [start, end] } of segments) {
-        if (start > target) break;
-        target = Math.max(target, end);
+export function getDouyinSkipRange(time: number, segments: DouyinSegment[], seekable: TimeRanges): [number, number] | null {
+    let start = time;
+    let end = -Infinity;
+    for (const { segment: [segmentStart, segmentEnd] } of segments) {
+        if (segmentStart > Math.max(time, end)) break;
+        if (segmentStart > end) start = segmentStart;
+        end = Math.max(end, segmentEnd);
     }
-    if (target === time) return null;
+    if (end <= time) return null;
     for (let i = 0; i < seekable.length; i++) {
-        if (seekable.start(i) <= target && target <= seekable.end(i)) return target;
+        if (seekable.start(i) <= end && end <= seekable.end(i)) return [start, end];
     }
     return null;
 }

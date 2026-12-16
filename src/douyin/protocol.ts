@@ -1,3 +1,6 @@
+import { getCategoryList, getCategorySupport } from "../config/categoryGroups";
+import { ActionType, Category } from "../types";
+
 export const DOUYIN_API = "/api/douyin/v1/skipSegments";
 const DOUYIN_ORIGIN = "https://www.douyin.com";
 const VIDEO_ID = /^[1-9]\d{0,19}$/;
@@ -9,21 +12,26 @@ export interface DouyinVideoLocation {
 
 export interface DouyinSegment {
     UUID: string;
+    category: Category;
     segment: [number, number];
     videoDuration: number;
 }
 
+export type DouyinOwnershipRequest =
+    | { message: "douyin/getOwnedSegments"; videoID: string }
+    | { message: "douyin/withdrawSegment"; videoID: string; UUID: string };
+
 export type DouyinRequest =
     | { message: "douyin/getSegments"; videoID: string }
-    | { message: "douyin/submitSegment"; videoID: string; videoDuration: number; segment: [number, number] }
-    | { message: "douyin/syncRegistration" };
+    | { message: "douyin/submitSegment"; videoID: string; videoDuration: number; segment: [number, number]; category: Category }
+    | { message: "douyin/syncRegistration" }
+    | DouyinOwnershipRequest;
 
-export type DouyinResponse = { ok: true; segments?: DouyinSegment[] } | { ok: false; message: string };
+export type DouyinResponse = { ok: true; segments?: DouyinSegment[]; skipCategories?: Category[] }
+    | { ok: false; message: string };
 
-export interface DouyinTabRequest {
-    message: "douyin/playerStatus" | "douyin/openPlayerPanel";
-    videoID: string;
-}
+export type DouyinTabRequest = { message: "douyin/playerStatus" | "douyin/openPlayerPanel"; videoID: string }
+    | DouyinOwnershipRequest;
 
 export interface DouyinPlayerStatus {
     ready: boolean;
@@ -68,12 +76,24 @@ export function isValidDouyinRange(range: unknown, duration: number): range is [
         range.every(Number.isFinite) && range[0] >= 0 && range[0] < range[1] && range[1] <= duration;
 }
 
-export function readDouyinSegments(data: unknown, videoID: string): DouyinSegment[] {
+export function getDouyinSkipCategories(advertised: unknown): Category[] {
+    const available = Array.isArray(advertised) ? advertised : ["sponsor"];
+    return getCategoryList().filter((category) =>
+        available.includes(category) && getCategorySupport(category).includes(ActionType.Skip));
+}
+
+export function readDouyinSegments(data: unknown, videoID: string, categories: Category[]): DouyinSegment[] {
     if (!Array.isArray(data)) throw new Error("抖音节点返回了无效的标记列表。");
     const bucket = data.find((row) => row?.videoID === videoID);
     if (!bucket) return [];
     if (!Array.isArray(bucket.segments)) throw new Error("抖音节点返回了无效的片段。");
-    return bucket.segments.filter((row) => row?.category === "sponsor" && row.actionType === "skip" && row.cid === "" &&
-        typeof row.UUID === "string" && isValidDouyinRange(row.segment, row.videoDuration))
-        .map(({ UUID, segment, videoDuration }) => ({ UUID, segment, videoDuration }));
+    return readDouyinSegmentRows(bucket.segments.filter((row) => row?.actionType === ActionType.Skip && row.cid === "" &&
+        categories.includes(row.category)));
+}
+
+export function readDouyinSegmentRows(data: unknown): DouyinSegment[] {
+    if (!Array.isArray(data)) throw new Error("抖音节点返回了无效的片段。");
+    return data.filter((row) => typeof row?.UUID === "string" && isValidDouyinRange(row.segment, row.videoDuration) &&
+        (row.category === undefined || (typeof row.category === "string" && /^[a-z][a-z_-]*$/.test(row.category))))
+        .map(({ UUID, category = "sponsor", segment, videoDuration }) => ({ UUID, category, segment, videoDuration }));
 }
