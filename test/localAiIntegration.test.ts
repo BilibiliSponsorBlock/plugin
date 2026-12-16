@@ -201,44 +201,7 @@ describe("localAi skip engine independence", () => {
         confidence: 0.94,
     };
 
-    test("legacy skipScheduler & speedUpManager honor localAiSkipOption independently of community sponsor config", async () => {
-        jest.resetModules();
-        installChromeMock();
-        const video = makeVideo();
-        installCoreModuleMocks(video, {
-            configOverrides: {
-                disableSkipping: false,
-                enableSpeedUp: true,
-                localAiEnabled: false,
-                localAiSkipOption: CategorySkipOption.AutoSkip,
-            },
-        });
-        const { default: Config } = await import("../src/config");
-        const { shouldAutoSkip, shouldSkip } = await import("../src/content/skipScheduler");
-        const { shouldUseSpeedUp } = await import("../src/content/speedUpManager");
-
-        expect(shouldSkip(aiSeg)).toBe(false);
-        expect(shouldAutoSkip(aiSeg)).toBe(false);
-        expect(shouldUseSpeedUp(aiSeg)).toBe(false);
-
-        Config.config.localAiEnabled = true;
-        Config.config.localAiSkipOption = CategorySkipOption.ShowOverlay;
-        expect(shouldSkip(aiSeg)).toBe(false);
-        expect(shouldAutoSkip(aiSeg)).toBe(false);
-        expect(shouldUseSpeedUp(aiSeg)).toBe(false);
-
-        Config.config.localAiSkipOption = CategorySkipOption.ManualSkip;
-        expect(shouldSkip(aiSeg)).toBe(true);
-        expect(shouldAutoSkip(aiSeg)).toBe(false);
-        expect(shouldUseSpeedUp(aiSeg)).toBe(false);
-
-        Config.config.localAiSkipOption = CategorySkipOption.AutoSkip;
-        expect(shouldSkip(aiSeg)).toBe(true);
-        expect(shouldAutoSkip(aiSeg)).toBe(true);
-        expect(shouldUseSpeedUp(aiSeg)).toBe(true);
-    });
-
-    test("SkipRulesRuntime maps LocalAI segments via localAiSkipOption independently of sponsor policy", async () => {
+    test("SkipRulesRuntime maps LocalAI segments via localAiSkipOption independently of community sponsor config", async () => {
         jest.resetModules();
         jest.useFakeTimers();
         installChromeMock();
@@ -246,10 +209,10 @@ describe("localAi skip engine independence", () => {
         video.currentTime = 29;
         installCoreModuleMocks(video, {
             configOverrides: {
-                skipEngineMode: "rules",
-                enableSpeedUp: false,
-                localAiEnabled: true,
-                localAiSkipOption: CategorySkipOption.ManualSkip,
+                disableSkipping: false,
+                enableSpeedUp: true,
+                localAiEnabled: false,
+                localAiSkipOption: CategorySkipOption.AutoSkip,
             },
         });
         const { default: Config } = await import("../src/config");
@@ -260,20 +223,38 @@ describe("localAi skip engine independence", () => {
         contentState.sponsorTimes = [aiSeg];
         const { SkipRulesRuntime } = await import("../src/content/skipRules/runtime");
         const runtime = new SkipRulesRuntime({
-            stopLegacy: jest.fn(),
-            startLegacy: jest.fn(),
             record: jest.fn(),
         });
 
-        // Under ManualSkip, entering [30, 60] during playback must NOT auto-seek past 60.
+        // Disabled -> never seeks or shows skip controls.
         runtime.attach();
         video.currentTime = 30.5;
         video.dispatchEvent(new Event("timeupdate"));
         expect(video.currentTime).toBe(30.5);
 
-        // Reset, switch localAiSkipOption to AutoSkip, and re-enter [30, 60] -> immediately skips to 60.
+        // Enabled + ShowOverlay (mark) -> never seeks.
         runtime.reset();
         video.currentTime = 29;
+        Config.config.localAiEnabled = true;
+        Config.config.localAiSkipOption = CategorySkipOption.ShowOverlay;
+        runtime.attach();
+        video.currentTime = 30.5;
+        video.dispatchEvent(new Event("timeupdate"));
+        expect(video.currentTime).toBe(30.5);
+
+        // Enabled + ManualSkip (manual) -> never auto-seeks past 60.
+        runtime.reset();
+        video.currentTime = 29;
+        Config.config.localAiSkipOption = CategorySkipOption.ManualSkip;
+        runtime.attach();
+        video.currentTime = 30.5;
+        video.dispatchEvent(new Event("timeupdate"));
+        expect(video.currentTime).toBe(30.5);
+
+        // Reset, switch localAiSkipOption to AutoSkip (without speedUp), and re-enter [30, 60] -> immediately skips to 60.
+        runtime.reset();
+        video.currentTime = 29;
+        Config.config.enableSpeedUp = false;
         Config.config.localAiSkipOption = CategorySkipOption.AutoSkip;
         runtime.attach();
         video.currentTime = 30.5;
@@ -879,7 +860,7 @@ describe("localAiManager lifecycle & offscreen resilience", () => {
 
         const { createContentApp } = await import("../src/content/app");
         createContentApp();
-        const { recordSkippedSegments } = await import("../src/content/skipScheduler");
+        const { recordSkippedSegments } = await import("../src/content/skipStats");
 
         const aiSeg: SponsorTime = {
             cid: "7001" as CID,
@@ -898,10 +879,10 @@ describe("localAiManager lifecycle & offscreen resilience", () => {
             source: SponsorSourceType.Server,
         };
 
-        recordSkippedSegments([aiSeg], () => 20, true);
+        recordSkippedSegments([aiSeg], 20);
         expect(asyncReqMock).not.toHaveBeenCalled();
 
-        recordSkippedSegments([serverSeg], () => 15, true);
+        recordSkippedSegments([serverSeg], 15);
         expect(asyncReqMock).toHaveBeenCalledTimes(1);
         expect(asyncReqMock).toHaveBeenCalledWith("POST", "/api/viewedVideoSponsorTime?UUID=server-real-uuid");
     });
@@ -935,9 +916,9 @@ describe("localAiManager lifecycle & offscreen resilience", () => {
         jest.doMock("../src/thumbnail-utils/thumbnailManagement", () => ({
             checkPageForNewThumbnails: jest.fn(),
         }));
+        const ruleActionMock = jest.fn();
         jest.doMock("../src/content/skipRules/bridge", () => ({
-            isRuleEngineEnabled: jest.fn(() => false),
-            getRuleRuntime: jest.fn(),
+            getRuleRuntime: jest.fn(() => ({ action: ruleActionMock })),
         }));
 
         const { createContentApp } = await import("../src/content/app");
@@ -952,6 +933,16 @@ describe("localAiManager lifecycle & offscreen resilience", () => {
             category: "sponsor" as Category,
             actionType: ActionType.Skip,
             source: SponsorSourceType.LocalAI,
+            hidden: SponsorHideType.Visible,
+        };
+        const aiHiddenSeg: SponsorTime = {
+            cid: "2001" as CID,
+            segment: [26, 29],
+            UUID: "local-ai-BV1multi-2001-1" as SegmentUUID,
+            category: "sponsor" as Category,
+            actionType: ActionType.Skip,
+            source: SponsorSourceType.LocalAI,
+            hidden: SponsorHideType.Hidden,
         };
         const serverSeg: SponsorTime = {
             cid: "2001" as CID,
@@ -960,23 +951,33 @@ describe("localAiManager lifecycle & offscreen resilience", () => {
             category: "sponsor" as Category,
             actionType: ActionType.Skip,
             source: SponsorSourceType.Server,
+            hidden: SponsorHideType.Hidden,
         };
-        contentState.sponsorTimes = [aiSeg, serverSeg];
+        contentState.sponsorTimes = [aiSeg, aiHiddenSeg, serverSeg];
 
         handleContentMessage(
             { message: "hideSegment", UUID: aiSeg.UUID, type: SponsorHideType.Hidden },
             null,
             jest.fn()
         );
-        expect(aiSeg.hidden).toBe(SponsorHideType.Hidden);
+        expect(ruleActionMock).toHaveBeenCalledWith({ kind: "dismiss", id: aiSeg.UUID });
         expect(addHiddenSegmentMock).not.toHaveBeenCalled();
 
         handleContentMessage(
-            { message: "hideSegment", UUID: serverSeg.UUID, type: SponsorHideType.Hidden },
+            { message: "hideSegment", UUID: aiHiddenSeg.UUID, type: SponsorHideType.Visible },
             null,
             jest.fn()
         );
-        expect(addHiddenSegmentMock).toHaveBeenCalledWith("BV1multi+2001", serverSeg.UUID, SponsorHideType.Hidden);
+        expect(aiHiddenSeg.hidden).toBe(SponsorHideType.Visible);
+        expect(addHiddenSegmentMock).not.toHaveBeenCalled();
+
+        handleContentMessage(
+            { message: "hideSegment", UUID: serverSeg.UUID, type: SponsorHideType.Visible },
+            null,
+            jest.fn()
+        );
+        expect(serverSeg.hidden).toBe(SponsorHideType.Visible);
+        expect(addHiddenSegmentMock).toHaveBeenCalledWith("BV1multi+2001", serverSeg.UUID, SponsorHideType.Visible);
 
         contentState.localAiState = { status: "inferring" };
         handleContentMessage(
