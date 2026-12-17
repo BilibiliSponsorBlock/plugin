@@ -73,12 +73,23 @@ export class PortVideoSection extends React.Component<PortVideoProps, PortVideoS
 
     private async vote(vote: number): Promise<void> {
         this.setState({ loading: true });
-        await this.props.sendTabMessageAsync({
-            message: "votePortVideo",
-            vote: vote,
-            bvid: this.state.portVideo.bvID,
-            UUID: this.state.portVideo.UUID,
-        });
+        try {
+            const response = (await this.props.sendTabMessageAsync({
+                message: "votePortVideo",
+                vote: vote,
+                bvid: this.state.portVideo.bvID,
+                UUID: this.state.portVideo.UUID,
+            })) as { ok?: boolean; error?: string } | undefined;
+            if (response?.ok) {
+                this.props.messageApi.success(chrome.i18n.getMessage("voted"));
+            } else {
+                this.props.messageApi.error(response?.error || "投票失败！");
+            }
+        } catch (error) {
+            this.props.messageApi.error(error instanceof Error ? error.message : String(error));
+        } finally {
+            this.setState({ loading: false });
+        }
     }
 
     private async updatePortedSegments(): Promise<void> {

@@ -47,9 +47,10 @@ export async function postPortVideo(videoId: NewVideoID, ytbID: YTID, duration: 
 }
 
 export async function postPortVideoVote(UUID: string, bvID: NewVideoID, voteType: number) {
+    const { bvId } = parseBvidAndCidFromVideoId(bvID);
     const response = await asyncRequestToServer("POST", "/api/votePort", {
         UUID: UUID,
-        bvID: bvID,
+        bvID: bvId,
         userID: Config.config.userID,
         type: voteType,
     });

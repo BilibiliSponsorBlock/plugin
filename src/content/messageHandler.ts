@@ -226,8 +226,12 @@ export function handleContentMessage(
             void app.commands.execute("port/submitVideo", { ytbID: request.ytbID });
             break;
         case "votePortVideo":
-            void app.commands.execute("port/voteVideo", { UUID: request.UUID, vote: request.vote });
-            break;
+            Promise.resolve(app.commands.execute("port/voteVideo", { UUID: request.UUID, vote: request.vote }))
+                .then(() => sendResponse({ ok: true }))
+                .catch((error) =>
+                    sendResponse({ ok: false, error: error instanceof Error ? error.message : String(error) })
+                );
+            return true;
         case "updatePortedSegments":
             void app.commands.execute("port/updateSegments", { UUID: request.UUID });
             break;

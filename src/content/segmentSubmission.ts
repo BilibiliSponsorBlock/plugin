@@ -456,8 +456,12 @@ export async function submitPortVideo(ytbID: YTID): Promise<PortVideo> {
 }
 
 export async function portVideoVote(UUID: string, voteType: number): Promise<void> {
+    const hadPortVideo = Boolean(contentState.portVideo?.UUID);
     await postPortVideoVote(UUID, getVideoID(), voteType);
     await getPortVideo(getVideoID(), true);
+    if (hadPortVideo && !contentState.portVideo) {
+        void sponsorsLookup(true, true, true);
+    }
 }
 
 export async function updateSegments(UUID: string): Promise<FetchResponse> {
