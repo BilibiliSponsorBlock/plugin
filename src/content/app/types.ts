@@ -90,7 +90,7 @@ export interface ContentEventMap {
         videoID: NewVideoID | null;
         UUID: SegmentUUID;
         segment: SponsorTime;
-        reason: "popupHide" | "voteDown" | "voteUp" | "categoryVote";
+        reason: "popupHide" | "voteDown" | "voteUp" | "categoryVote" | "voteUndo";
     };
     [CONTENT_EVENTS.SKIP_NOTICE_REQUESTED]: {
         ruleCard: RuleCard;

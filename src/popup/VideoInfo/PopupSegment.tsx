@@ -22,6 +22,7 @@ interface PopupSegmentProps {
 interface PopupSegmentState {
     isVoting: boolean;
     hidden: SponsorHideType;
+    voted: 0 | 1 | null;
 }
 
 class PopupSegment extends React.Component<PopupSegmentProps, PopupSegmentState> {
@@ -30,6 +31,7 @@ class PopupSegment extends React.Component<PopupSegmentProps, PopupSegmentState>
         this.state = {
             isVoting: false,
             hidden: props.segment.hidden,
+            voted: props.segment.hidden === SponsorHideType.Downvoted ? 0 : null,
         };
     }
 
@@ -89,29 +91,52 @@ class PopupSegment extends React.Component<PopupSegmentProps, PopupSegmentState>
     }
 
     async vote(type: number, UUID: SegmentUUID) {
+        if (this.state.isVoting) return;
+        const effectiveType = (type === 0 || type === 1) && this.state.voted === type ? 20 : type;
         this.startVoting();
-        const response = (await this.props.sendTabMessageAsync({
-            message: "submitVote",
-            type: type,
-            UUID: UUID,
-        })) as VoteResponse;
-        this.stopVoting();
+        let response: VoteResponse;
+        try {
+            response = (await this.props.sendTabMessageAsync({
+                message: "submitVote",
+                type: effectiveType,
+                UUID: UUID,
+            })) as VoteResponse;
+        } finally {
+            this.stopVoting();
+        }
 
         if (response != undefined) {
             // see if it was a success or failure
             if (response.successType == 1) {
-                this.setState({
-                    hidden:
-                        type === 0
-                            ? SponsorHideType.Downvoted
-                            : type === 1
-                              ? SponsorHideType.Visible
-                              : this.state.hidden,
-                });
-                this.props.messageApi.success(chrome.i18n.getMessage("voted"));
+                if (effectiveType === 20) {
+                    this.setState((prev) => ({
+                        voted: null,
+                        hidden:
+                            prev.hidden === SponsorHideType.Downvoted
+                                ? SponsorHideType.Visible
+                                : prev.hidden,
+                    }));
+                    this.props.messageApi.success(chrome.i18n.getMessage("voteUndone"));
+                } else if (effectiveType === 0) {
+                    this.setState({
+                        voted: 0,
+                        hidden: SponsorHideType.Downvoted,
+                    });
+                    this.props.messageApi.success(chrome.i18n.getMessage("voted"));
+                } else if (effectiveType === 1) {
+                    this.setState({
+                        voted: 1,
+                        hidden: SponsorHideType.Visible,
+                    });
+                    this.props.messageApi.success(chrome.i18n.getMessage("voted"));
+                } else {
+                    this.props.messageApi.success(chrome.i18n.getMessage("voted"));
+                }
             } else if (response.successType == -1 && response.statusCode == 429) {
                 //success (treat rate limits as a success)
-                this.props.messageApi.success(chrome.i18n.getMessage("voted"));
+                this.props.messageApi.success(
+                    chrome.i18n.getMessage(effectiveType === 20 ? "voteUndone" : "voted")
+                );
             } else {
                 this.props.messageApi.error(getErrorMessage(response.statusCode, response.responseText));
             }
@@ -169,18 +194,22 @@ class PopupSegment extends React.Component<PopupSegmentProps, PopupSegmentState>
                     <div className="sbVoteButtonsContainer">
                         <img
                             className="voteButton"
-                            title={chrome.i18n.getMessage("upvote")}
+                            title={chrome.i18n.getMessage(this.state.voted === 1 ? "undoVote" : "upvote")}
+                            data-voted={this.state.voted === 1 ? "true" : undefined}
+                            style={this.state.voted === 1 ? { opacity: 0.55 } : undefined}
                             src="/icons/thumbs_up.svg"
-                            onClick={() => this.vote.bind(this)(1, UUID)}
+                            onClick={() => this.vote(1, UUID)}
                         ></img>
 
                         <img
                             className="voteButton"
-                            title={chrome.i18n.getMessage("downvote")}
+                            title={chrome.i18n.getMessage(this.state.voted === 0 ? "undoVote" : "downvote")}
+                            data-voted={this.state.voted === 0 ? "true" : undefined}
+                            style={this.state.voted === 0 ? { opacity: 0.55 } : undefined}
                             src={
                                 locked && Config.config.isVip ? "icons/thumbs_down_locked.svg" : "icons/thumbs_down.svg"
                             }
-                            onClick={() => this.vote.bind(this)(0, UUID)}
+                            onClick={() => this.vote(0, UUID)}
                         ></img>
 
                         <img

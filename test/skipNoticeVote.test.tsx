@@ -4,7 +4,8 @@ import { act } from "react";
 import { createRoot, Root } from "react-dom/client";
 import SkipNoticeComponent from "../src/components/SkipNoticeComponent";
 import { RuleCard } from "../src/content/skipRules/types";
-import { ActionType, Category, SegmentUUID, SponsorSourceType, SponsorTime } from "../src/types";
+import PopupSegment from "../src/popup/VideoInfo/PopupSegment";
+import { ActionType, Category, SegmentUUID, SponsorHideType, SponsorSourceType, SponsorTime } from "../src/types";
 
 jest.mock("../src/config", () => ({
     __esModule: true,
@@ -185,5 +186,154 @@ describe("SkipNoticeComponent category vote options", () => {
             (btn) => btn.textContent === "incorrectCategory"
         );
         expect(incorrectCatBtn).toBeUndefined();
+    });
+
+    test("upvote -> undo button sends type=20 and updates message to voteUndone", async () => {
+        const segment = makeSegment(ActionType.Skip, "sponsor", "seg-up-1");
+        const { notice, voteMock } = await renderNotice([segment]);
+
+        const upvoteBtn = container.querySelector(
+            "#sponsorTimesDownvoteButtonsContainerUpvotetest-notice"
+        ) as HTMLButtonElement;
+        await act(async () => {
+            upvoteBtn.click();
+        });
+        expect(voteMock).toHaveBeenCalledWith(1, "seg-up-1", undefined, notice);
+
+        await act(async () => {
+            notice.afterVote(segment, 1, undefined);
+        });
+
+        const undoBtn = container.querySelector("#sponsorTimesUndoVoteContainertest-notice") as HTMLButtonElement;
+        expect(undoBtn).not.toBeNull();
+        expect(undoBtn.textContent).toBe("undoVote");
+
+        await act(async () => {
+            undoBtn.click();
+        });
+        expect(voteMock).toHaveBeenCalledWith(20, "seg-up-1", undefined, notice);
+
+        await act(async () => {
+            notice.afterVote(segment, 20, undefined);
+        });
+
+        expect(container.querySelector("#sponsorTimesUndoVoteContainertest-notice")).toBeNull();
+        expect(container.querySelector("#sponsorTimesVoteButtonInfoMessagetest-notice")?.textContent).toContain(
+            "voteUndone"
+        );
+    });
+
+    test("downvote -> ContinueVoting -> clicking downvote again sends type=20 and clears wiki link", async () => {
+        const segment = makeSegment(ActionType.Skip, "sponsor", "seg-down-1");
+        const { notice, voteMock } = await renderNotice([segment]);
+
+        const downvoteBtn = container.querySelector(
+            "#sponsorTimesDownvoteButtonsContainerDownvotetest-notice"
+        ) as HTMLButtonElement;
+        await act(async () => {
+            downvoteBtn.click();
+        });
+        expect(voteMock).toHaveBeenCalledWith(0, "seg-down-1", undefined, notice);
+
+        await act(async () => {
+            notice.afterVote(segment, 0, undefined);
+        });
+        expect(container.textContent).toContain("OpenCategoryWikiPage");
+
+        const continueBtn = container.querySelector(
+            "#sponsorTimesContinueVotingContainertest-notice"
+        ) as HTMLButtonElement;
+        await act(async () => {
+            continueBtn.click();
+        });
+
+        const downvoteAfterContinue = container.querySelector(
+            "#sponsorTimesDownvoteButtonsContainerDownvotetest-notice"
+        ) as HTMLButtonElement;
+        expect(downvoteAfterContinue.title).toBe("undoVote");
+
+        await act(async () => {
+            downvoteAfterContinue.click();
+        });
+        expect(voteMock).toHaveBeenCalledWith(20, "seg-down-1", undefined, notice);
+
+        await act(async () => {
+            notice.afterVote(segment, 20, undefined);
+        });
+        expect(container.textContent).not.toContain("OpenCategoryWikiPage");
+        expect(container.querySelector("#sponsorTimesVoteButtonInfoMessagetest-notice")?.textContent).toContain(
+            "voteUndone"
+        );
+    });
+
+    test("PopupSegment toggles repeat upvote/downvote into type=20 undo votes", async () => {
+        const segment: SponsorTime = {
+            ...makeSegment(ActionType.Skip, "sponsor", "seg-popup-1"),
+            hidden: SponsorHideType.Visible,
+        };
+        const sendTabMessageAsync = jest.fn(async () => ({ successType: 1, statusCode: 200, responseText: "" }));
+        const messageApi = {
+            success: jest.fn(),
+            error: jest.fn(),
+        };
+
+        await act(async () => {
+            root.render(
+                <PopupSegment
+                    segment={segment}
+                    time={0}
+                    messageApi={messageApi as never}
+                    sendTabMessage={jest.fn()}
+                    sendTabMessageAsync={sendTabMessageAsync}
+                    copyToClipboard={jest.fn()}
+                />
+            );
+        });
+
+        const getVoteButtons = () => container.querySelectorAll<HTMLImageElement>(".sbVoteButtonsContainer .voteButton");
+
+        await act(async () => {
+            getVoteButtons()[0].click();
+        });
+        expect(sendTabMessageAsync).toHaveBeenLastCalledWith({
+            message: "submitVote",
+            type: 1,
+            UUID: "seg-popup-1",
+        });
+        expect(messageApi.success).toHaveBeenLastCalledWith("voted");
+        expect(getVoteButtons()[0].getAttribute("data-voted")).toBe("true");
+        expect(getVoteButtons()[0].title).toBe("undoVote");
+
+        await act(async () => {
+            getVoteButtons()[0].click();
+        });
+        expect(sendTabMessageAsync).toHaveBeenLastCalledWith({
+            message: "submitVote",
+            type: 20,
+            UUID: "seg-popup-1",
+        });
+        expect(messageApi.success).toHaveBeenLastCalledWith("voteUndone");
+        expect(getVoteButtons()[0].getAttribute("data-voted")).toBeNull();
+
+        await act(async () => {
+            getVoteButtons()[1].click();
+        });
+        expect(sendTabMessageAsync).toHaveBeenLastCalledWith({
+            message: "submitVote",
+            type: 0,
+            UUID: "seg-popup-1",
+        });
+        expect(container.querySelector(".summaryLabel")?.textContent).toContain("hiddenDueToDownvote");
+
+        await act(async () => {
+            getVoteButtons()[1].click();
+        });
+        expect(sendTabMessageAsync).toHaveBeenLastCalledWith({
+            message: "submitVote",
+            type: 20,
+            UUID: "seg-popup-1",
+        });
+        expect(messageApi.success).toHaveBeenLastCalledWith("voteUndone");
+        expect(container.querySelector(".summaryLabel")?.textContent).not.toContain("hiddenDueToDownvote");
     });
 });

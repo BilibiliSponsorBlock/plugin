@@ -217,7 +217,7 @@ function emitSegmentsLoaded(source: string): void {
 
 function emitSegmentUpdated(
     segment: SponsorTime,
-    reason: "popupHide" | "voteDown" | "voteUp" | "categoryVote",
+    reason: "popupHide" | "voteDown" | "voteUp" | "categoryVote" | "voteUndo",
     source: string
 ): void {
     syncContentStateStore(source);
@@ -786,7 +786,8 @@ export async function voteAsync(type: number, UUID: SegmentUUID, category?: Cate
                             Config.config.skipCount = Config.config.skipCount + 1;
                         }
 
-                        let reason: "voteDown" | "voteUp" | "categoryVote" | null = null;
+                        let reason: "voteDown" | "voteUp" | "categoryVote" | "voteUndo" | null = null;
+                        let shouldClearDownvoteStorage = false;
                         if (type === 0) {
                             segment.hidden = SponsorHideType.Downvoted;
                             reason = "voteDown";
@@ -796,10 +797,22 @@ export async function voteAsync(type: number, UUID: SegmentUUID, category?: Cate
                         } else if (type === 1) {
                             segment.hidden = SponsorHideType.Visible;
                             reason = "voteUp";
+                        } else if (type === 20) {
+                            if (segment.hidden === SponsorHideType.Downvoted) {
+                                segment.hidden = SponsorHideType.Visible;
+                                shouldClearDownvoteStorage = true;
+                            }
+                            reason = "voteUndo";
                         }
 
                         if (!category && !Config.config.isVip) {
-                            utils.addHiddenSegment(getVideoID(), segment.UUID, segment.hidden);
+                            if (type === 20) {
+                                if (shouldClearDownvoteStorage) {
+                                    utils.addHiddenSegment(getVideoID(), segment.UUID, SponsorHideType.Visible);
+                                }
+                            } else {
+                                utils.addHiddenSegment(getVideoID(), segment.UUID, segment.hidden);
+                            }
                         }
 
                         if (reason) {

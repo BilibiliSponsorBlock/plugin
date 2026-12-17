@@ -1536,6 +1536,12 @@
     "ContinueVoting": {
         "message": "Continue Voting"
     },
+    "undoVote": {
+        "message": "Undo Vote"
+    },
+    "voteUndone": {
+        "message": "Vote undone"
+    },
     "ChangeCategoryTooltip": {
         "message": "This will immediately apply to all of your segments"
     },
