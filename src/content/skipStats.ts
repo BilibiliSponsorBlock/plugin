@@ -14,6 +14,10 @@ export function isSponsorCounted(uuid: string): boolean {
     return countedSponsorUuids.has(uuid);
 }
 
+export function markSponsorCounted(uuid: string): void {
+    countedSponsorUuids.add(uuid);
+}
+
 export function unmarkSponsorCounted(uuid: string): void {
     countedSponsorUuids.delete(uuid);
 }

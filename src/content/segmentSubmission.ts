@@ -49,7 +49,7 @@ import { CONTENT_EVENTS } from "./app/events";
 import { seekFrameByKeyPressListener } from "./hotkeyHandler";
 import type { PlayerUIReadySnapshot } from "./playerUi";
 import { getSkipNoticeContentContainer } from "./skipNoticeContentContainer";
-import { isSponsorCounted, unmarkSponsorCounted } from "./skipStats";
+import { isSponsorCounted, markSponsorCounted, unmarkSponsorCounted } from "./skipStats";
 import { contentState, syncContentStateStore } from "./state";
 
 const utils = new Utils();
@@ -726,21 +726,21 @@ export async function vote(
     }
 
     const response = await voteAsync(type, UUID, category);
-        if (response != undefined) {
-            if (skipNotice != null) {
-                if (response.successType == 1 || (response.successType == -1 && response.statusCode == 429)) {
-                    skipNotice.afterVote.bind(skipNotice)(utils.getSponsorTimeFromUUID(contentState.sponsorTimes, UUID), type, category);
-                } else if (response.successType == -1) {
-                    if (
-                        response.statusCode === 403 &&
-                        response.responseText.startsWith("Vote rejected due to a tip from a moderator.")
-                    ) {
-                        openWarningDialog();
-                    } else {
-                        skipNotice.setNoticeInfoMessage.bind(skipNotice)(
-                            getErrorMessage(response.statusCode, response.responseText)
-                        );
-                    }
+    if (response != undefined) {
+        if (skipNotice != null) {
+            if (response.successType == 1 || (response.successType == -1 && response.statusCode == 429)) {
+                skipNotice.afterVote.bind(skipNotice)(utils.getSponsorTimeFromUUID(contentState.sponsorTimes, UUID), type, category);
+            } else {
+                if (
+                    response.statusCode === 403 &&
+                    response.responseText.startsWith("Vote rejected due to a tip from a moderator.")
+                ) {
+                    openWarningDialog();
+                } else {
+                    skipNotice.setNoticeInfoMessage.bind(skipNotice)(
+                        getErrorMessage(response.statusCode, response.responseText)
+                    );
+                }
 
                 skipNotice.resetVoteButtonInfo.bind(skipNotice)();
             }
@@ -755,22 +755,6 @@ export async function voteAsync(type: number, UUID: SegmentUUID, category?: Cate
 
     if (sponsorIndex == -1 || contentState.sponsorTimes[sponsorIndex].source !== SponsorSourceType.Server)
         return Promise.resolve(undefined);
-
-    const counted = isSponsorCounted(UUID);
-    if ((type === 0 && counted) || (type === 1 && !counted)) {
-        let factor = 1;
-        if (type == 0) {
-            factor = -1;
-
-            unmarkSponsorCounted(UUID);
-        }
-
-        Config.config.minutesSaved =
-            Config.config.minutesSaved +
-            (factor * (contentState.sponsorTimes[sponsorIndex].segment[1] - contentState.sponsorTimes[sponsorIndex].segment[0])) / 60;
-
-        Config.config.skipCount = Config.config.skipCount + factor;
-    }
 
     return new Promise((resolve) => {
         chrome.runtime.sendMessage(
@@ -789,6 +773,19 @@ export async function voteAsync(type: number, UUID: SegmentUUID, category?: Cate
                 if (response.successType === 1) {
                     const segment = utils.getSponsorTimeFromUUID(contentState.sponsorTimes, UUID);
                     if (segment) {
+                        const counted = isSponsorCounted(UUID);
+                        if (type === 0 && counted) {
+                            unmarkSponsorCounted(UUID);
+                            Config.config.minutesSaved =
+                                Config.config.minutesSaved - (segment.segment[1] - segment.segment[0]) / 60;
+                            Config.config.skipCount = Config.config.skipCount - 1;
+                        } else if (type === 1 && !counted) {
+                            markSponsorCounted(UUID);
+                            Config.config.minutesSaved =
+                                Config.config.minutesSaved + (segment.segment[1] - segment.segment[0]) / 60;
+                            Config.config.skipCount = Config.config.skipCount + 1;
+                        }
+
                         let reason: "voteDown" | "voteUp" | "categoryVote" | null = null;
                         if (type === 0) {
                             segment.hidden = SponsorHideType.Downvoted;

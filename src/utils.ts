@@ -138,7 +138,10 @@ export default class Utils {
         currentVideoData.lastAccess = Date.now();
         const existingData = currentVideoData.segments.find((segment) => segment.uuid === UUIDHash);
         if (hidden === SponsorHideType.Visible) {
-            currentVideoData.segments.splice(currentVideoData.segments.indexOf(existingData), 1);
+            if (!existingData) return;
+            const existingIndex = currentVideoData.segments.indexOf(existingData);
+            if (existingIndex === -1) return;
+            currentVideoData.segments.splice(existingIndex, 1);
 
             if (currentVideoData.segments.length === 0) {
                 delete allDownvotes[hashedVideoID];
@@ -159,7 +162,7 @@ export default class Utils {
         const entries = Object.entries(allDownvotes);
         if (entries.length > 10000) {
             let min: [string, VideoDownvotes] = null;
-            for (let i = 0; i < entries[0].length; i++) {
+            for (let i = 0; i < entries.length; i++) {
                 if (min === null || entries[i][1].lastAccess < min[1].lastAccess) {
                     min = entries[i];
                 }

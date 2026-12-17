@@ -500,4 +500,81 @@ describe("segment submission business events", () => {
         }
     });
 
+    test("voteAsync only updates skip stats on success and deduplicates repeated upvotes", async () => {
+        const { createContentApp } = await import("../src/content/app");
+        createContentApp();
+        const Config = (await import("../src/config")).default;
+        const { contentState } = await import("../src/content/state");
+        const { ActionType, SponsorSourceType } = await import("../src/types");
+        const { voteAsync } = await import("../src/content/segmentSubmission");
+
+        contentState.sponsorTimes = [
+            {
+                UUID: "seg-stats-1" as SegmentUUID,
+                cid: "1" as never,
+                segment: [0, 60] as [number, number],
+                category: "sponsor" as never,
+                actionType: ActionType.Skip,
+                source: SponsorSourceType.Server,
+            } as unknown as SponsorTime,
+        ];
+
+        (chrome.runtime.sendMessage as jest.Mock).mockImplementationOnce((_msg, cb) =>
+            cb?.({ successType: -1, statusCode: 500, responseText: "fail" })
+        );
+        await voteAsync(1, "seg-stats-1" as SegmentUUID);
+        expect(Config.config.skipCount).toBe(0);
+        expect(Config.config.minutesSaved).toBe(0);
+
+        (chrome.runtime.sendMessage as jest.Mock).mockImplementation((_msg, cb) =>
+            cb?.({ successType: 1, statusCode: 200, responseText: "" })
+        );
+        await voteAsync(1, "seg-stats-1" as SegmentUUID);
+        expect(Config.config.skipCount).toBe(1);
+        expect(Config.config.minutesSaved).toBe(1);
+
+        await voteAsync(1, "seg-stats-1" as SegmentUUID);
+        expect(Config.config.skipCount).toBe(1);
+        expect(Config.config.minutesSaved).toBe(1);
+
+        await voteAsync(0, "seg-stats-1" as SegmentUUID);
+        expect(Config.config.skipCount).toBe(0);
+        expect(Config.config.minutesSaved).toBe(0);
+    });
+
+    test("vote() clears loading text and shows error on HTTP 405 (successType 0)", async () => {
+        const { createContentApp } = await import("../src/content/app");
+        createContentApp();
+        const { contentState } = await import("../src/content/state");
+        const { ActionType, SponsorSourceType } = await import("../src/types");
+        const { vote } = await import("../src/content/segmentSubmission");
+
+        contentState.sponsorTimes = [
+            {
+                UUID: "seg-405" as SegmentUUID,
+                cid: "1" as never,
+                segment: [0, 10] as [number, number],
+                category: "sponsor" as never,
+                actionType: ActionType.Skip,
+                source: SponsorSourceType.Server,
+            } as unknown as SponsorTime,
+        ];
+
+        (chrome.runtime.sendMessage as jest.Mock).mockImplementationOnce((_msg, cb) =>
+            cb?.({ successType: 0, statusCode: 405, responseText: "Duplicate vote" })
+        );
+
+        const skipNotice = {
+            addVoteButtonInfo: jest.fn(),
+            setNoticeInfoMessage: jest.fn(),
+            afterVote: jest.fn(),
+            resetVoteButtonInfo: jest.fn(),
+        };
+
+        const result = await vote(1, "seg-405" as SegmentUUID, undefined, skipNotice as never);
+        expect(result).toEqual({ successType: 0, statusCode: 405, responseText: "Duplicate vote" });
+        expect(skipNotice.afterVote).not.toHaveBeenCalled();
+        expect(skipNotice.setNoticeInfoMessage).toHaveBeenLastCalledWith("error");
+        expect(skipNotice.resetVoteButtonInfo).toHaveBeenCalledTimes(1);
+    });
 });

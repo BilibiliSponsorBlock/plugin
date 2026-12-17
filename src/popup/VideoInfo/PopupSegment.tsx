@@ -99,10 +99,20 @@ class PopupSegment extends React.Component<PopupSegmentProps, PopupSegmentState>
 
         if (response != undefined) {
             // see if it was a success or failure
-            if (response.successType == 1 || (response.successType == -1 && response.statusCode == 429)) {
+            if (response.successType == 1) {
+                this.setState({
+                    hidden:
+                        type === 0
+                            ? SponsorHideType.Downvoted
+                            : type === 1
+                              ? SponsorHideType.Visible
+                              : this.state.hidden,
+                });
+                this.props.messageApi.success(chrome.i18n.getMessage("voted"));
+            } else if (response.successType == -1 && response.statusCode == 429) {
                 //success (treat rate limits as a success)
                 this.props.messageApi.success(chrome.i18n.getMessage("voted"));
-            } else if (response.successType == -1) {
+            } else {
                 this.props.messageApi.error(getErrorMessage(response.statusCode, response.responseText));
             }
         }
