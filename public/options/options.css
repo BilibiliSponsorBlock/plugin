@@ -537,6 +537,21 @@ button {
 	margin-top: 18px;
 }
 
+/*
+ * The scroll container's own bottom padding is not part of the scrollable
+ * overflow when a tab's content is taller than the viewport. Keep the last
+ * container clear of the edge with the same gap used between sections.
+ */
+.option-group > div:last-child {
+	margin-bottom: 0;
+}
+
+.option-group::after {
+	content: "";
+	display: block;
+	height: 18px;
+}
+
 #notice-controls + div.section {
 	margin-top: 16px;
 }
