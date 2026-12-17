@@ -18,16 +18,18 @@ class WhitelistManagerComponent extends React.Component<WhitelistManagerProps, W
         return (
             <>
                 <h2>{chrome.i18n.getMessage("whitelistManagement")}</h2>
-                <div style={{ marginBottom: "10px" }}>
-                    {channelCount === 0
-                        ? chrome.i18n.getMessage("whitelistCountZero")
-                        : chrome.i18n.getMessage("whitelistCount").replace("{0}", channelCount.toString())}
+                <div className="whitelist-toolbar">
+                    <span>
+                        {channelCount === 0
+                            ? chrome.i18n.getMessage("whitelistCountZero")
+                            : chrome.i18n.getMessage("whitelistCount").replace("{0}", channelCount.toString())}
+                    </span>
+                    {channelCount > 0 && (
+                        <button type="button" className="option-button inline" onClick={this.clearWhitelist.bind(this)}>
+                            {chrome.i18n.getMessage("clearWhitelist")}
+                        </button>
+                    )}
                 </div>
-                {channelCount > 0 && (
-                    <div className="option-button inline" onClick={this.clearWhitelist.bind(this)}>
-                        {chrome.i18n.getMessage("clearWhitelist")}
-                    </div>
-                )}
                 <WhitelistListComponent />
             </>
         );
