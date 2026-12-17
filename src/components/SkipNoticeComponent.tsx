@@ -329,20 +329,22 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
                             </button>
 
                             {/* Category vote */}
-                            <button
-                                className="sponsorSkipObject sponsorSkipNoticeButton"
-                                title={chrome.i18n.getMessage("ChangeCategoryTooltip")}
-                                style={{
-                                    color:
-                                        this.state.actionState === SkipNoticeAction.CategoryVote &&
-                                        this.state.editing == true
-                                            ? this.selectedColor
-                                            : this.unselectedColor,
-                                }}
-                                onClick={() => this.resetStateToStart(SkipNoticeAction.CategoryVote, true, true)}
-                            >
-                                {chrome.i18n.getMessage("incorrectCategory")}
-                            </button>
+                            {this.getEligibleCategories().length > 1 && (
+                                <button
+                                    className="sponsorSkipObject sponsorSkipNoticeButton"
+                                    title={chrome.i18n.getMessage("ChangeCategoryTooltip")}
+                                    style={{
+                                        color:
+                                            this.state.actionState === SkipNoticeAction.CategoryVote &&
+                                            this.state.editing == true
+                                                ? this.selectedColor
+                                                : this.unselectedColor,
+                                    }}
+                                    onClick={() => this.resetStateToStart(SkipNoticeAction.CategoryVote, true, true)}
+                                >
+                                    {chrome.i18n.getMessage("incorrectCategory")}
+                                </button>
+                            )}
                         </td>
                     </tr>
                 ),
@@ -670,12 +672,17 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
         this.resetStateToStart(undefined, true);
     }
 
+    getEligibleCategories(): Category[] {
+        const actionTypes = new Set(this.segments.map((segment) => segment.actionType));
+        const targetActionType = actionTypes.size === 1 ? this.segments[0].actionType : ActionType.Skip;
+        if (targetActionType === ActionType.Full) return [];
+        return getCategoryList().filter((cat) => getCategorySupport(cat).includes(targetActionType)) as Category[];
+    }
+
     getCategoryOptions(): React.ReactElement[] {
         const elements = [];
 
-        const categories = getCategoryList().filter((cat) =>
-            getCategorySupport(cat).includes(ActionType.Skip)
-        ) as Category[];
+        const categories = this.getEligibleCategories();
         for (const category of categories) {
             elements.push(
                 <option value={category} key={category} className={this.getCategoryNameClass(category)}>
