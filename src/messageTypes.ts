@@ -39,8 +39,10 @@ interface SkipMessage {
 
 interface SubmitVoteMessage {
     message: "submitVote";
-    type: number;
+    type?: number;
     UUID: SegmentUUID;
+    category?: string;
+    videoID?: NewVideoID;
 }
 
 interface HideSegmentMessage {

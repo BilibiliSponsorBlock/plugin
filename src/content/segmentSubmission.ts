@@ -775,8 +775,13 @@ export async function voteAsync(type: number, UUID: SegmentUUID, category?: Cate
                 type: type,
                 UUID: UUID,
                 category: category,
+                videoID: getVideoID(),
             },
             (response) => {
+                if (chrome.runtime.lastError || !response) {
+                    resolve({ successType: -1, statusCode: -1, responseText: "" });
+                    return;
+                }
                 if (response.successType === 1) {
                     const segment = utils.getSponsorTimeFromUUID(contentState.sponsorTimes, UUID);
                     if (segment) {
