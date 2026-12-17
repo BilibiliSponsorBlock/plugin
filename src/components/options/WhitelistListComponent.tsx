@@ -1,5 +1,6 @@
 import * as React from "react";
 import Config from "../../config";
+import type { WhitelistedChannel } from "../../types";
 
 export interface WhitelistListProps {}
 
@@ -23,48 +24,49 @@ class WhitelistListComponent extends React.Component<WhitelistListProps, Whiteli
         }
 
         return (
-            <div style={{ maxHeight: "300px", overflowY: "auto", marginTop: "15px" }}>
-                <table className="categoryChooserTable">
-                    <thead>
-                        <tr className="categoryTableElement categoryTableHeader">
-                            <th>{chrome.i18n.getMessage("whitelistUploaderName")}</th>
-                            <th>{chrome.i18n.getMessage("whitelistUploaderId")}</th>
-                            <th>{chrome.i18n.getMessage("whitelistActions")}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {whitelistedChannels.map((channel) => (
-                            <tr key={channel.id} className="categoryTableElement">
-                                <td>
-                                    <a
-                                        href={`https://space.bilibili.com/${channel.id}`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        style={{ color: "inherit", textDecoration: "underline" }}
-                                    >
-                                        {channel.name}
-                                    </a>
-                                </td>
-                                <td>{channel.id}</td>
-                                <td>
-                                    <div
-                                        className="option-button inline"
-                                        onClick={() => this.removeChannel(channel.id)}
-                                        style={{ fontSize: "0.9em", padding: "5px 10px" }}
-                                    >
-                                        {chrome.i18n.getMessage("whitelistRemove")}
-                                    </div>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
+            <div className="whitelist-grid">
+                {whitelistedChannels.map((channel) => this.renderCard(channel))}
+            </div>
+        );
+    }
+
+    renderCard(channel: WhitelistedChannel): React.ReactElement {
+        const name =
+            channel.name?.trim() ||
+            chrome.i18n.getMessage("whitelistUnknownUploader") ||
+            "Unknown UP";
+
+        return (
+            <div className="whitelist-card" key={channel.id}>
+                <button
+                    type="button"
+                    className="whitelist-card-remove"
+                    title={chrome.i18n.getMessage("whitelistRemove")}
+                    aria-label={`${chrome.i18n.getMessage("whitelistRemove")} ${name}`}
+                    onClick={() => this.removeChannel(channel.id)}
+                >
+                    ×
+                </button>
+                <a
+                    className="whitelist-card-name"
+                    href={`https://space.bilibili.com/${channel.id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={name}
+                >
+                    {name}
+                </a>
+                <div className="whitelist-card-uid" title={`UID ${channel.id}`}>
+                    UID {channel.id}
+                </div>
             </div>
         );
     }
 
     removeChannel(channelId: string): void {
-        if (!confirm(chrome.i18n.getMessage("removeFromWhitelistConfirm"))) {
+        const channel = (Config.config.whitelistedChannels || []).find((ch) => ch.id === channelId);
+        const detail = channel ? `\n\n${channel.name} (UID ${channel.id})` : "";
+        if (!confirm(chrome.i18n.getMessage("removeFromWhitelistConfirm") + detail)) {
             return;
         }
 
@@ -78,4 +80,3 @@ class WhitelistListComponent extends React.Component<WhitelistListProps, Whiteli
 }
 
 export default WhitelistListComponent;
-
