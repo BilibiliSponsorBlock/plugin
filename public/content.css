@@ -10,33 +10,99 @@
 }
 
 #sponsorBlockPopupContainer {
-	position: relative;
-	margin-bottom: 16px;
+	box-sizing: border-box;
+	position: fixed;
+	top: 12px;
+	right: 12px;
+	width: min(374px, calc(100vw - 24px));
+	height: auto;
+	max-height: min(600px, calc(100vh - 24px));
+	max-height: min(600px, calc(100dvh - 24px));
+	margin: 0;
+	z-index: 2147483000;
+	border-radius: 14px;
+	border: 1px solid rgba(0, 174, 236, 0.3);
+	background: #111216;
+	box-shadow: 0 18px 48px rgba(12, 15, 22, 0.48),
+		0 2px 16px rgba(0, 174, 236, 0.14),
+		inset 0 0 0 1px rgba(251, 114, 153, 0.07);
+	overflow: hidden;
+	transform-origin: right center;
+	animation: sb-popup-enter 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+	transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+#sponsorBlockPopupContainer.sb-popup-loading {
+	opacity: 0;
+	pointer-events: none;
+	animation: none;
+}
+
+#sponsorBlockPopupContainer:hover {
+	border-color: rgba(0, 174, 236, 0.48);
+	box-shadow: 0 20px 52px rgba(12, 15, 22, 0.52),
+		0 3px 20px rgba(0, 174, 236, 0.2),
+		inset 0 0 0 1px rgba(251, 114, 153, 0.1);
 }
 
 #sponsorBlockPopupContainer iframe {
-	box-sizing: border-box;
-	width: 100%;
-}
-
-#sponsorBlockPopupContainer.sb-popup-wide {
-	box-sizing: border-box;
-	position: absolute;
-	top: 12px;
-	right: 12px;
-	width: min(374px, calc(100% - 24px));
-	height: min(500px, calc(100% - 72px));
-	margin: 0;
-	z-index: 80;
-	border-radius: 12px;
-	border: 1px solid rgba(255, 255, 255, 0.12);
-	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
-	overflow: hidden;
-}
-
-#sponsorBlockPopupContainer.sb-popup-wide iframe {
 	display: block;
-	height: 100%;
+	box-sizing: border-box;
+	border: 0;
+	width: 100%;
+	height: auto;
+	max-height: min(598px, calc(100vh - 26px));
+	max-height: min(598px, calc(100dvh - 26px));
+}
+
+/* 退出动画 */
+#sponsorBlockPopupContainer.sb-popup-exiting {
+    pointer-events: none;
+    animation: sb-popup-exit 260ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+/* Enter: Smooth slide-in with subtle overshoot */
+@keyframes sb-popup-enter {
+    0% {
+        opacity: 0;
+        transform: translate3d(24px, 0, 0) scale(0.985);
+    }
+
+    78% {
+        opacity: 1;
+        transform: translate3d(-2px, 0, 0) scale(1.002);
+    }
+
+    100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+/* Exit: Smooth slide-out and fade */
+@keyframes sb-popup-exit {
+    0% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    14% {
+        opacity: 1;
+        transform: translate3d(-2px, 0, 0) scale(1.001);
+    }
+
+    100% {
+        opacity: 0;
+        transform: translate3d(22px, 0, 0) scale(0.985);
+    }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+    #sponsorBlockPopupContainer,
+    #sponsorBlockPopupContainer.sb-popup-exiting {
+        animation: none;
+    }
 }
 
 .sbhidden {

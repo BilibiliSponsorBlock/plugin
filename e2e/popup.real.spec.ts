@@ -4,7 +4,7 @@ import { openEmbeddedPopup } from "./support/popup";
 import { openRealBilibiliPage } from "./support/realBilibili";
 import { waitForBilibiliContentScript } from "./support/submissionNotice";
 
-test("@real popup follows wide mode on the real Bilibili player", async ({
+test("@real popup remains globally floating on the real Bilibili player", async ({
     extensionPage: page,
     extensionServiceWorker,
     sendContentMessage,
@@ -21,32 +21,33 @@ test("@real popup follows wide mode on the real Bilibili player", async ({
     await expect(player).toHaveAttribute("data-screen", "normal");
     const popup = await openEmbeddedPopup(page);
     const container = page.locator("#sponsorBlockPopupContainer");
-    await expect(container.locator("..")).toHaveAttribute("id", "danmukuBox");
+    await expect(container).toHaveClass("sb-popup-floating");
+    await expect.poll(() => container.evaluate((element) => element.parentElement === document.documentElement)).toBe(true);
     await expect(popup.locator(".sb-icon-spin")).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath("normal.png") });
 
     await wideButton.click({ force: true });
     await expect(player).toHaveAttribute("data-screen", "wide");
-    await expect(container).toHaveClass("sb-popup-wide");
+    await expect(container).toHaveClass("sb-popup-floating");
     await expect(popup.locator("#mainControls")).toBeVisible();
     for (const width of [1440, 1920]) {
         await page.setViewportSize({ width, height: 1080 });
         await expect.poll(async () => {
             const panel = await container.boundingBox();
-            const video = await page.locator(".bpx-player-video-area").boundingBox();
-            return panel && video && panel.x >= video.x && panel.x + panel.width <= video.x + video.width
-                && panel.y >= video.y && panel.y + panel.height <= video.y + video.height;
+            const viewport = page.viewportSize();
+            return panel && viewport && panel.x >= 0 && panel.x + panel.width <= viewport.width
+                && panel.y >= 0 && panel.y + panel.height <= viewport.height;
         }).toBe(true);
         await page.screenshot({ path: testInfo.outputPath(`wide-${width}.png`) });
     }
     // The live site's redraw may discard extension-inserted children.
     await container.evaluate((element) => element.remove());
-    await expect(container).toHaveClass("sb-popup-wide");
+    await expect(container).toHaveClass("sb-popup-floating");
     await expect(popup.locator("#mainControls")).toBeVisible();
     await popup.locator("#toggleSwitch").click();
     await expect(popup.locator("#toggleSwitch")).toHaveAttribute("aria-checked", "false");
     await wideButton.click({ force: true });
-    await expect(container.locator("..")).toHaveAttribute("id", "danmukuBox");
+    await expect.poll(() => container.evaluate((element) => element.parentElement === document.documentElement)).toBe(true);
     await expect(popup.locator("#mainControls")).toBeVisible();
     await popup.locator(".sbCloseButton").click();
     await expect(container).toHaveCount(0);

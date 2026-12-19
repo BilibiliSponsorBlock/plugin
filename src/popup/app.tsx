@@ -63,6 +63,58 @@ function app() {
     }, [darkMode]);
 
     React.useEffect(() => {
+        if (window === window.top) return undefined;
+
+        const root = document.documentElement;
+        const body = document.body;
+        const appRoot = document.getElementById("app");
+        let scheduledFrame: number | null = null;
+
+        const sendSize = () => {
+            scheduledFrame = null;
+            const height = Math.max(
+                root.scrollHeight,
+                body.scrollHeight,
+                body.offsetHeight,
+                appRoot?.scrollHeight ?? 0
+            );
+            const borderColor = window.getComputedStyle(root).getPropertyValue("--sb-border").trim();
+
+            window.parent.postMessage({ type: "SB_POPUP_RESIZE", height, borderColor }, "*");
+        };
+
+        const scheduleSize = () => {
+            if (scheduledFrame === null) scheduledFrame = window.requestAnimationFrame(sendSize);
+        };
+
+        const resizeObserver = new ResizeObserver(scheduleSize);
+        resizeObserver.observe(root);
+        resizeObserver.observe(body);
+        if (appRoot) resizeObserver.observe(appRoot);
+
+        const mutationObserver = new MutationObserver(scheduleSize);
+        mutationObserver.observe(appRoot ?? body, {
+            childList: true,
+            subtree: true,
+            characterData: true,
+            attributes: true,
+        });
+        mutationObserver.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+
+        window.addEventListener("load", scheduleSize);
+        window.addEventListener("resize", scheduleSize);
+        scheduleSize();
+
+        return () => {
+            resizeObserver.disconnect();
+            mutationObserver.disconnect();
+            window.removeEventListener("load", scheduleSize);
+            window.removeEventListener("resize", scheduleSize);
+            if (scheduledFrame !== null) window.cancelAnimationFrame(scheduledFrame);
+        };
+    }, []);
+
+    React.useEffect(() => {
         const onDarkModeChange = (changes: StorageChangesObject) => {
             if ("darkMode" in changes) {
                 setDarkMode(Boolean(changes.darkMode.newValue));

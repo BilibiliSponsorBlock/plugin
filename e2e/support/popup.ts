@@ -12,5 +12,14 @@ export async function openEmbeddedPopup(page: Page): Promise<FrameLocator> {
 
     const popup = page.frameLocator("#sponsorBlockPopupContainer iframe");
     await expect(popup.locator("#sponsorblockPopup")).toBeVisible();
+
+    // The iframe renders before its parent receives the first size and starts sliding into place.
+    await expect(popupContainer).toHaveJSProperty("inert", false);
+    await popupContainer.evaluate(async (container) => {
+        const entrance = container.getAnimations().find(
+            (animation) => animation instanceof CSSAnimation && animation.animationName === "sb-popup-enter"
+        );
+        await entrance?.finished;
+    });
     return popup;
 }

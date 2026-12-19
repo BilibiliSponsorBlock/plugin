@@ -28,26 +28,28 @@ test("opens and closes the embedded popup from the player info button", async ({
     await expect(extensionPage.locator("#infoButton")).toBeVisible();
 });
 
-test("fits the embedded popup within a narrow sidebar", async ({ extensionPage }) => {
-    await extensionPage.locator("#danmukuBox").evaluate((element) => {
+test("floats above the page without changing the sidebar layout", async ({ extensionPage }) => {
+    const sidebar = extensionPage.locator("#danmukuBox");
+    await sidebar.evaluate((element) => {
         (element as HTMLElement).style.width = "320px";
     });
+    const sidebarBefore = await sidebar.evaluate((element) => ({
+        width: element.getBoundingClientRect().width,
+        height: element.getBoundingClientRect().height,
+    }));
 
-    const popup = await openEmbeddedPopup(extensionPage);
+    await openEmbeddedPopup(extensionPage);
     const popupContainer = extensionPage.locator("#sponsorBlockPopupContainer");
     const frame = popupContainer.locator("iframe");
 
-    await expect
-        .poll(() =>
-            frame.evaluate((iframe) => ({
-                containerWidth: iframe.parentElement.clientWidth,
-                frameWidth: iframe.offsetWidth,
-            }))
-        )
-        .toEqual({ containerWidth: 320, frameWidth: 320 });
-    await expect
-        .poll(() => popup.locator("html").evaluate((html) => html.scrollWidth === html.clientWidth))
-        .toBe(true);
+    await expect(popupContainer).toHaveCSS("position", "fixed");
+    await expect.poll(() => popupContainer.evaluate((element) => element.parentElement === document.documentElement)).toBe(true);
+    await expect.poll(() => frame.evaluate((iframe) => iframe.offsetWidth)).toBeGreaterThan(320);
+    const sidebarAfter = await sidebar.evaluate((element) => ({
+        width: element.getBoundingClientRect().width,
+        height: element.getBoundingClientRect().height,
+    }));
+    expect(sidebarAfter).toEqual(sidebarBefore);
 });
 
 test("toggles skipping from the popup and persists the setting", async ({
@@ -120,7 +122,7 @@ test("adds and removes the current channel from the whitelist", async ({
         .toEqual([]);
 });
 
-test("moves only in wide mode and preserves the open form across mode changes", async ({ extensionPage }) => {
+test("stays globally floating and preserves the open form across player modes", async ({ extensionPage }) => {
     const popup = await openEmbeddedPopup(extensionPage);
     await popup.locator("#issueReporterImportExport > div button").first().click();
     await popup.locator("#importSegmentsText").fill("0:10 - 0:20 draft");
@@ -128,41 +130,36 @@ test("moves only in wide mode and preserves the open form across mode changes", 
     const container = extensionPage.locator("#sponsorBlockPopupContainer");
 
     await player.evaluate((element) => element.setAttribute("data-screen", "wide"));
-    await expect(container).toHaveClass("sb-popup-wide");
-    await expect(container.locator("..")).toHaveClass("bpx-player-video-area");
+    await expect(container).toHaveClass("sb-popup-floating");
+    await expect.poll(() => container.evaluate((element) => element.parentElement === document.documentElement)).toBe(true);
     await expect(popup.locator("#importSegmentsText")).toHaveValue("0:10 - 0:20 draft");
 
     for (const mode of ["normal", "web", "full"]) {
         await player.evaluate((element, screen) => element.setAttribute("data-screen", screen), mode);
-        await expect(container.locator("..")).toHaveAttribute("id", "danmukuBox");
-        await expect(container).not.toHaveClass("sb-popup-wide");
+        await expect.poll(() => container.evaluate((element) => element.parentElement === document.documentElement)).toBe(true);
+        await expect(container).toHaveClass("sb-popup-floating");
     }
     await expect(popup.locator("#importSegmentsText")).toHaveValue("0:10 - 0:20 draft");
 });
 
-test("recovers after wide-player and sidebar hosts are removed and recreated", async ({ extensionPage }) => {
+test("stays open when player and sidebar elements are replaced", async ({ extensionPage }) => {
     const popup = await openEmbeddedPopup(extensionPage);
     const container = extensionPage.locator("#sponsorBlockPopupContainer");
     const player = extensionPage.locator(".bpx-player-container");
-    await player.evaluate((element) => element.setAttribute("data-screen", "wide"));
-    await expect(container).toHaveClass("sb-popup-wide");
 
-    for (const selector of [".bpx-player-video-area", "#danmukuBox"]) {
-        if (selector === "#danmukuBox") {
-            await player.evaluate((element) => element.setAttribute("data-screen", "normal"));
-            await expect(container.locator("..")).toHaveAttribute("id", "danmukuBox");
-        }
+    for (const [index, selector] of [".bpx-player-video-area", "#danmukuBox"].entries()) {
         await extensionPage.locator(selector).evaluate((host) => {
             const replacement = host.cloneNode(true) as HTMLElement;
-            replacement.querySelector("#sponsorBlockPopupContainer")?.remove();
             const parent = host.parentElement;
             host.remove();
             setTimeout(() => parent.appendChild(replacement), 100);
         });
+        await expect(extensionPage.locator(selector)).toHaveCount(1);
         await expect(container).toHaveCount(1);
+        await expect.poll(() => container.evaluate((element) => element.parentElement === document.documentElement)).toBe(true);
         await expect(popup.locator("#mainControls")).toBeVisible();
         await popup.locator("#toggleSwitch").click();
-        await expect(popup.locator("#toggleSwitch")).toHaveAttribute("aria-checked", selector === "#danmukuBox" ? "true" : "false");
+        await expect(popup.locator("#toggleSwitch")).toHaveAttribute("aria-checked", index === 0 ? "false" : "true");
     }
 
     await popup.locator(".sbCloseButton").click();
@@ -171,7 +168,7 @@ test("recovers after wide-player and sidebar hosts are removed and recreated", a
     await expect(container).toHaveCount(0);
 });
 
-test("opens inside a short wide player and closes when opening the submission editor", async ({ extensionPage }) => {
+test("floats over a short wide player and closes when opening the submission editor", async ({ extensionPage }) => {
     await extensionPage.locator("#bilibili-player").evaluate((element) => {
         element.style.width = "600px";
         element.style.height = "300px";
@@ -179,11 +176,12 @@ test("opens inside a short wide player and closes when opening the submission ed
     await extensionPage.locator(".bpx-player-container").evaluate((element) => element.setAttribute("data-screen", "wide"));
     const popup = await openEmbeddedPopup(extensionPage);
     const container = extensionPage.locator("#sponsorBlockPopupContainer");
-    await expect(container).toHaveClass("sb-popup-wide");
+    await expect(container).toHaveClass("sb-popup-floating");
     const bounds = await container.boundingBox();
-    const playerBounds = await extensionPage.locator(".bpx-player-video-area").boundingBox();
-    expect(bounds.x).toBeGreaterThanOrEqual(playerBounds.x);
-    expect(bounds.y + bounds.height).toBeLessThanOrEqual(playerBounds.y + playerBounds.height - 60);
+    const viewport = extensionPage.viewportSize();
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height);
     await popup.locator("#issueReporterImportExport > div button").first().click();
     await popup.locator("#importSegmentsText").fill("0:10 - 0:20 sponsor");
     await popup.locator("#importSegmentsMenu button").click();
