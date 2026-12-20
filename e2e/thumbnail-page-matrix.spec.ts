@@ -69,9 +69,9 @@ const nativeScenarios: PageScenario[] = [
         body: `
             <header class="bili-header"><div class="right-entry">
                 <div class="v-popover-wrap"></div><div class="v-popover-wrap"></div>
-                <div class="v-popover-wrap"><a data-mod="top_right_bar_window_dynamic" href="https://www.bilibili.com/video/${bvids.popupDynamic}"><div><picture>${image()}</picture></div></a></div>
-                <div class="v-popover-wrap"><a data-mod="top_right_bar_window_default_collection" href="https://www.bilibili.com/video/${bvids.popupFavorite}"><div><picture>${image()}</picture></div></a></div>
-                <div class="v-popover-wrap"><a class="header-history-card" href="https://www.bilibili.com/video/${bvids.popupHistory}"><div><picture>${image()}</picture></div></a></div>
+                <div class="v-popover-wrap dynamic-entry"><a data-mod="top_right_bar_window_dynamic" href="https://www.bilibili.com/video/${bvids.popupDynamic}"><div><picture>${image()}</picture></div></a></div>
+                <div class="v-popover-wrap favorite-entry"><a data-mod="top_right_bar_window_default_collection" href="https://www.bilibili.com/video/${bvids.popupFavorite}"><div><picture>${image()}</picture></div></a></div>
+                <div class="v-popover-wrap history-entry"><a class="header-history-card" href="https://www.bilibili.com/video/${bvids.popupHistory}"><div><picture>${image()}</picture></div></a></div>
             </div></header>`,
         expectedBvids: [bvids.popupDynamic, bvids.popupFavorite, bvids.popupHistory],
     },
