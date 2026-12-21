@@ -185,7 +185,7 @@
         "message": "片段"
     },
     "upvoteButtonInfo": {
-        "message": "給這個片段按讚"
+        "message": "確認此片段標記準確"
     },
     "reportButtonTitle": {
         "message": "回饋"
@@ -1524,13 +1524,13 @@
         "message": "全部細節"
     },
     "CopyDownvoteButtonInfo": {
-        "message": "倒讚並建立本機副本供您再次提交"
+        "message": "標記此片段有誤並建立本機副本供您再次提交"
     },
     "OpenCategoryWikiPage": {
         "message": "打開此類別的百科頁面。"
     },
     "CopyAndDownvote": {
-        "message": "複製並倒讚"
+        "message": "複製並標記有誤"
     },
     "ContinueVoting": {
         "message": "繼續投票"
@@ -1543,6 +1543,12 @@
     },
     "ChangeCategoryTooltip": {
         "message": "這會立即應用到您所有的片段"
+    },
+    "segmentAccurate": {
+        "message": "準確"
+    },
+    "segmentInaccurate": {
+        "message": "有誤"
     },
     "downvote": {
         "message": "倒讚"

@@ -185,7 +185,7 @@
         "message": "片段"
     },
     "upvoteButtonInfo": {
-        "message": "给这个片段点赞"
+        "message": "确认此片段标记准确"
     },
     "reportButtonTitle": {
         "message": "反馈"
@@ -1525,13 +1525,13 @@
         "message": "全部细节"
     },
     "CopyDownvoteButtonInfo": {
-        "message": "差评并创建本地副本供您再次提交"
+        "message": "标记此片段有误并创建本地副本供您再次提交"
     },
     "OpenCategoryWikiPage": {
         "message": "打开此类别的百科页面。"
     },
     "CopyAndDownvote": {
-        "message": "复制并差评"
+        "message": "复制并标记有误"
     },
     "ContinueVoting": {
         "message": "继续投票"
@@ -1544,6 +1544,12 @@
     },
     "ChangeCategoryTooltip": {
         "message": "这会立即应用到您所有的片段"
+    },
+    "segmentAccurate": {
+        "message": "准确"
+    },
+    "segmentInaccurate": {
+        "message": "有误"
     },
     "downvote": {
         "message": "点踩"

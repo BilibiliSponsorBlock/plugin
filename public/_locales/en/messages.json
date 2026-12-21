@@ -185,7 +185,7 @@
         "message": "Segments"
     },
     "upvoteButtonInfo": {
-        "message": "Upvote this segment"
+        "message": "Confirm this segment is accurate"
     },
     "reportButtonTitle": {
         "message": "Report"
@@ -1525,13 +1525,13 @@
         "message": "Full Details"
     },
     "CopyDownvoteButtonInfo": {
-        "message": "Downvote and create a local copy for resubmission"
+        "message": "Mark this segment as inaccurate and create a local copy for resubmission"
     },
     "OpenCategoryWikiPage": {
         "message": "Open the wiki page for this category."
     },
     "CopyAndDownvote": {
-        "message": "Copy and Downvote"
+        "message": "Copy and Report"
     },
     "ContinueVoting": {
         "message": "Continue Voting"
@@ -1544,6 +1544,12 @@
     },
     "ChangeCategoryTooltip": {
         "message": "This will immediately apply to all of your segments"
+    },
+    "segmentAccurate": {
+        "message": "Accurate"
+    },
+    "segmentInaccurate": {
+        "message": "Inaccurate"
     },
     "downvote": {
         "message": "Downvote"
