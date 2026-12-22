@@ -239,3 +239,18 @@ test('clock descriptors derive from card phase, not the playback method', () => 
         expect(step(20, { kind: 'applied', ids: ['A'] }).cards.A.clock).toEqual({ kind: 'display' });
     }
 });
+
+test('automatic poi runs once and does not re-trigger on sub-frame applied seek or rewind', () => {
+    const poi: RuleSegment = { id: 'P', start: 25.123, end: 25.123, policy: 'auto', action: 'poi' };
+    const step = sequence({ segments: [poi], skipOnEntry: false });
+    expect(step(0).seek).toEqual({ time: 25.123, ids: ['P'], reason: 'skip' });
+    expect(step(25.120, { kind: 'applied', ids: ['P'] }).seek).toBeUndefined();
+    expect(step(5, { kind: 'seek' }).seek).toBeUndefined();
+});
+
+test('draft poi is ignored unless explicitly selected as preview', () => {
+    const draftPoi: RuleSegment = { id: 'P', start: 25, end: 25, policy: 'auto', action: 'poi', draft: true };
+    const step = sequence({ segments: [draftPoi], skipOnEntry: false });
+    expect(step(0).seek).toBeUndefined();
+    expect(step(0, { kind: 'data' }, { previewId: 'P' }).seek?.time).toBe(25);
+});
