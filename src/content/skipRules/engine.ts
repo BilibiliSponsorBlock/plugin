@@ -27,9 +27,10 @@ export function evaluateRules(previous: RuleState, input: RuleInput, event: Rule
     // Point navigation is deliberately separate from interval merging.
     const highlights = input.segments.filter(s => s.action === 'poi' && s.end > input.time &&
         Number.isFinite(s.end) && !visits[s.id].excluded && !input.disabled &&
+        (!s.draft || input.previewId === s.id) &&
         (!input.editing || input.includeOtherSegments)).sort((a, b) => b.start - a.start);
     plan.poi = highlights.find(s => s.policy === 'manual')?.id;
-    const automaticPoint = highlights.find(s => s.policy === 'auto');
+    const automaticPoint = highlights.find(s => s.policy === 'auto' && visits[s.id].auto);
     if (!plan.seek && automaticPoint && canAutomaticallyPlay(input)) {
         plan.seek = { time: automaticPoint.end, ids: [automaticPoint.id], reason: 'skip' };
         plan.trace.push({ id: automaticPoint.id, rule: RULES.point, result: 'navigate-to-point' });
