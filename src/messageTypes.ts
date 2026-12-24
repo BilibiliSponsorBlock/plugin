@@ -161,6 +161,11 @@ export interface PageLogsResponse {
     };
 }
 
+export interface SubmitPortVideoResponse {
+    ok: boolean;
+    error?: string;
+}
+
 export interface VotePortVideoResponse {
     ok: boolean;
     error?: string;
@@ -175,6 +180,7 @@ export type MessageResponse =
     | IsChannelWhitelistedResponse
     | Record<string, never> // empty object response {}
     | VoteResponse
+    | SubmitPortVideoResponse
     | VotePortVideoResponse
     | ImportSegmentsResponse
     | RefreshSegmentsResponse
