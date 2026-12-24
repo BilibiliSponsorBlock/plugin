@@ -65,9 +65,17 @@ export class PortVideoSection extends React.Component<PortVideoProps, PortVideoS
         this.setState({ loading: true });
 
         try {
-            await this.props.sendTabMessageAsync({ message: "submitPortVideo", ytbID: ytbID });
-        } catch (e) {
-            this.props.messageApi.error(e.getMessage());
+            const response = (await this.props.sendTabMessageAsync({
+                message: "submitPortVideo",
+                ytbID: ytbID,
+            })) as { ok?: boolean; error?: string } | undefined;
+            if (!response?.ok) {
+                this.props.messageApi.error(response?.error || "视频提交失败！");
+            }
+        } catch (error) {
+            this.props.messageApi.error(error instanceof Error ? error.message : String(error));
+        } finally {
+            this.setState({ loading: false });
         }
     }
 
