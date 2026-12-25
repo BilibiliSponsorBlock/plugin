@@ -22,3 +22,12 @@ test.each([{today:"2026-02-30"},{timezone:"UTC"},{totals:{skips:-1,savedMs:0,con
 test("accepts community segment rankings without video metadata", () => {
     expect(isCommunityStats({...response(),topSegments:[{...segment(),part:null,title:null}]})).toBe(true);
 });
+test("accepts community stats without collectionStartedAt and rejects malformed values", () => {
+    const withoutStart = response();
+    delete withoutStart.collectionStartedAt;
+    expect(isCommunityStats(withoutStart)).toBe(true);
+    expect(isCommunityStats({ ...response(), collectionStartedAt: null })).toBe(false);
+    expect(isCommunityStats({ ...response(), collectionStartedAt: "" })).toBe(false);
+    expect(isCommunityStats({ ...response(), collectionStartedAt: "2026-11-01" })).toBe(false);
+    expect(isCommunityStats({ ...response(), collectionStartedAt: 123 })).toBe(false);
+});
