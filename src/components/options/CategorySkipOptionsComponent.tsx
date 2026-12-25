@@ -118,7 +118,7 @@ class CategorySkipOptionsComponent extends React.Component<CategorySkipOptionsPr
         );
     }
 
-    renderDescription(): JSX.Element {
+    renderDescription(): React.JSX.Element {
         const description = categoryDescription(this.props.category);
         return <><span title={description}>{description}</span>{" "}
             <a href={getCategoryWikiLink(this.props.category)} target="_blank" rel="noreferrer">
@@ -156,8 +156,8 @@ class CategorySkipOptionsComponent extends React.Component<CategorySkipOptionsPr
         Config.config.categorySelections = setCategorySelection(Config.config.categorySelections, this.props.category, option);
     }
 
-    getCategorySkipOptions(): JSX.Element[] {
-        const elements: JSX.Element[] = [];
+    getCategorySkipOptions(): React.JSX.Element[] {
+        const elements: React.JSX.Element[] = [];
 
         let optionNames = ["disable", "showOverlay", "manualSkip", "autoSkip"];
         // 整片标签不可跳过，只能选择“关闭”或“显示标签”
@@ -199,7 +199,7 @@ class CategorySkipOptionsComponent extends React.Component<CategorySkipOptionsPr
         }, 50);
     }
 
-    getExtraOptionComponents(category: string): JSX.Element[] {
+    getExtraOptionComponents(category: string): React.JSX.Element[] {
         const result = [];
         for (const option of this.getExtraOptions(category)) {
             result.push(
@@ -340,8 +340,8 @@ class DynamicSponsorHideOptionsComponent extends React.Component<CategorySkipOpt
         Config.forceSyncUpdate("dynamicSponsorSelections");
     }
 
-    getCategorySkipOptions(): JSX.Element[] {
-        const elements: JSX.Element[] = [];
+    getCategorySkipOptions(): React.JSX.Element[] {
+        const elements: React.JSX.Element[] = [];
 
         const optionNames = ["disable", "showOverlay_DynamicSponsor", "Hide_DynamicSponsor"];
 

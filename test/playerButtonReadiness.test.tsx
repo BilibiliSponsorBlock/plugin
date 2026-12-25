@@ -32,7 +32,7 @@ function commit() {
     container.innerHTML = '<button id="infoButton"><img id="infoImage"></button>' +
         '<button id="submitButton"><img id="submitImage"></button>';
     const group = { setSetgments: jest.fn() };
-    render.mock.calls[0][0].ref(group);
+    render.mock.calls[0][0].props.ref(group);
     return group;
 }
 

@@ -31,6 +31,8 @@ test('mouse skip leaves player shortcuts available and does not keep button focu
     await expect.poll(() => getMockVideoTime(page)).toBe(20);
     await page.keyboard.press('ArrowLeft');
     await expect.poll(() => getMockVideoTime(page)).toBe(15);
+    // Let the player report the first seek before starting the second one.
+    await expect(page.locator('#bilibili-player video')).toHaveJSProperty('seeking', false);
     await page.keyboard.press('ArrowRight');
     await expect.poll(() => getMockVideoTime(page)).toBe(20);
     expect(await page.evaluate(() => !!document.activeElement?.closest('.sponsorSkipStackCard button'))).toBe(false);

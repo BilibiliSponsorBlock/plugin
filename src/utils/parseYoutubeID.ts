@@ -39,7 +39,7 @@ export function parseYouTubeVideoIDFromURL(url: string): YTID | null {
     let urlObject: URL | null = null;
     try {
         urlObject = new URL(url);
-    } catch (e) {
+    } catch {
         return null;
     }
 
@@ -56,7 +56,7 @@ export function parseYouTubeVideoIDFromURL(url: string): YTID | null {
             if (id?.length >= 11) {
                 return id.slice(0, 11) as YTID;
             }
-        } catch (e) {
+        } catch {
             console.error("[SB] Video ID not valid for " + url);
             return null;
         }

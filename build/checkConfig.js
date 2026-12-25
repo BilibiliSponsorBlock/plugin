@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-var-requires */
 const { readFile } = require("fs/promises")
 let logger;
 
@@ -41,26 +40,12 @@ function printActualExpected(key, actual, expected, logger) {
   logger.error(`Expected: ${JSON.stringify(expected)}`)
 }
 
-class configDiffPlugin {
-  apply(compiler) {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    compiler.hooks.done.tapAsync("configDiffPlugin", async (stats, callback) => {
-      logger = compiler.getInfrastructureLogger('configDiffPlugin')
-      logger.log('Checking for config.json diff...')
-
-      // check example
-      const exampleConfig = await readFileContents("./config.json.example")
-      const currentConfig = await readFileContents("./config.json")
-
-      const difference = partialDeepEquals(currentConfig, exampleConfig, logger)
-      if (difference) {
-        logger.warn("config.json is missing values from config.json.example")
-      } else {
-        logger.info("config.json is not missing any values from config.json.example")
-      }
-      callback()
-    })
+async function checkConfig(logger = console) {
+  const example = await readFileContents("./config.json.example");
+  const current = await readFileContents("./config.json");
+  if (partialDeepEquals(current, example, logger)) {
+    logger.warn("config.json is missing values from config.json.example");
   }
 }
 
-module.exports = configDiffPlugin;
+module.exports = { checkConfig };

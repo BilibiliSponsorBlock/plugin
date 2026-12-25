@@ -33,6 +33,8 @@ npm run build:dev
 npm run test:e2e
 ```
 
+离线套件并行运行用例，本机按可用逻辑 CPU 的一半分配 worker，最多使用 8 个；CI 使用 3 个。带界面调试时默认使用 1 个。测试失败时会保留截图和 trace，本地默认关闭视频录制。可以临时调整并发，例如 `npm run test:e2e -- --workers=6`。
+
 如果已经构建当前代码，直接选择需要验证的文件。
 
 ```bash

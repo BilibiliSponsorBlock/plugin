@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures/extension";
-import { defaultMockBvid, defaultMockCid, pauseMockVideo, routeMockBilibiliVideoPage, setMockVideoTime } from "./support/bilibiliPage";
+import { defaultMockBvid, defaultMockCid, getMockVideoTime, pauseMockVideo, routeMockBilibiliVideoPage, setMockVideoTime } from "./support/bilibiliPage";
 import { writeSyncStorage } from "./support/extensionStorage";
 import { routeMockSponsorSegments } from "./support/sponsorBlockApi";
 import { waitForBilibiliContentScript } from "./support/submissionNotice";
@@ -21,6 +21,7 @@ test.beforeEach(async ({ extensionContext, extensionPage: page, extensionService
         message: 'isInfoFound', updating: false,
     })).sponsorTimes?.length).toBe(2);
     await setMockVideoTime(page, 6, true);
+    await expect.poll(() => getMockVideoTime(page)).toBeGreaterThanOrEqual(20);
     await expect(page.locator(cards)).toHaveCount(1);
     await pauseMockVideo(page);
     await page.mouse.move(1200, 700);
@@ -111,6 +112,8 @@ test('interpolates opacity before removing a closed card', async ({ extensionPag
 
 test('frequent short hover interruptions consume accumulated display time', async ({ extensionPage: page }) => {
     const card = page.locator(cards);
+    await page.bringToFront();
+    await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(true);
     // Use actual pointer movement: the notice may expire between two passes,
     // and locator.hover() would wait for that already removed card to return.
     const header = await card.locator('.sponsorSkipStackHeader').boundingBox();

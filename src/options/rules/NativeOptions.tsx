@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 /** Move the existing controls, including their listeners and React roots, without cloning them. */
-export function NativeOptions({ selectors, active }: { selectors: readonly string[]; active: boolean }): JSX.Element {
+export function NativeOptions({ selectors, active }: { selectors: readonly string[]; active: boolean }): React.JSX.Element {
     const target = React.useRef<HTMLDivElement>(null);
     React.useLayoutEffect(() => {
         if (!active) return undefined;

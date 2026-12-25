@@ -1,13 +1,10 @@
 /** @jest-environment jsdom */
-import * as fs from "fs";
-import * as path from "path";
 import * as React from "react";
 import { act } from "react";
 import { createRoot, Root } from "react-dom/client";
 import ExtensionUpdate from "../src/components/ExtensionUpdate";
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const BuildManifest = require("../webpack/webpack.manifest");
+import { createManifest } from "../build/manifest";
 
 jest.mock("../src/config", () => ({
     __esModule: true,
@@ -33,22 +30,8 @@ jest.mock("../src/config", () => ({
     },
 }));
 
-const distManifest = path.resolve(__dirname, "../dist/manifest.json");
-let previousManifest: string | null = null;
-
-beforeAll(() => {
-    previousManifest = fs.existsSync(distManifest) ? fs.readFileSync(distManifest, "utf8") : null;
-});
-
-afterAll(() => {
-    if (previousManifest !== null) {
-        fs.writeFileSync(distManifest, previousManifest);
-    }
-});
-
-function readGeneratedManifest(options: { browser: string; store?: boolean }) {
-    new BuildManifest({ pretty: true, ...options }).apply();
-    return JSON.parse(fs.readFileSync(distManifest, "utf8")) as {
+function readGeneratedManifest(browser: string) {
+    return createManifest(browser) as {
         permissions: string[];
         optional_permissions?: string[];
         host_permissions?: string[];
@@ -69,32 +52,24 @@ function readGeneratedManifest(options: { browser: string; store?: boolean }) {
     };
 }
 
-test("store manifest matches sideload permissions on Chrome", () => {
-    const sideload = readGeneratedManifest({ browser: "chrome", store: false });
-    expect(sideload.permissions).toContain("alarms");
-    expect(sideload.optional_permissions).toContain("webNavigation");
-    expect(sideload.host_permissions).toEqual(["https://*.bilibili.com/*"]);
-
-    const store = readGeneratedManifest({ browser: "chrome", store: true });
-    expect(store).toEqual(sideload);
-    expect(store.permissions).toContain("alarms");
-    expect(store.optional_permissions).toContain("webNavigation");
-    expect(store.host_permissions).toEqual(["https://*.bilibili.com/*"]);
-    expect(store.action?.default_title).toBe("__MSG_fullName__");
+test("Chrome manifest declares its expected permissions", () => {
+    const manifest = readGeneratedManifest("chrome");
+    expect(manifest.permissions).toContain("alarms");
+    expect(manifest.optional_permissions).toContain("webNavigation");
+    expect(manifest.host_permissions).toEqual(["https://*.bilibili.com/*"]);
+    expect(manifest.action?.default_title).toBe("__MSG_fullName__");
 });
 
-test("Firefox store manifest matches sideload permissions and uses the independent Gecko add-on ID", () => {
-    const sideload = readGeneratedManifest({ browser: "firefox", store: false });
-    const store = readGeneratedManifest({ browser: "firefox", store: true });
-    expect(store).toEqual(sideload);
-    expect(store.permissions).toContain("alarms");
-    expect(store.permissions).not.toContain("https://bsb.prts.cc/*");
-    expect(store.permissions).not.toContain("https://bsb.mugendaimewtype.com/*");
-    expect(store.browser_action?.default_title).toBe("__MSG_fullName__");
-    expect(store.browser_specific_settings?.gecko?.id).toBe("biliflashdrop@nkbe.top");
-    expect(store.browser_specific_settings?.gecko?.strict_min_version).toBe("140.0");
-    expect(store.browser_specific_settings?.gecko?.data_collection_permissions?.required).toEqual(["none"]);
-    expect(store.browser_specific_settings?.gecko_android?.strict_min_version).toBe("142.0");
+test("Firefox manifest declares its permissions and Gecko add-on ID", () => {
+    const manifest = readGeneratedManifest("firefox");
+    expect(manifest.permissions).toContain("alarms");
+    expect(manifest.permissions).not.toContain("https://bsb.prts.cc/*");
+    expect(manifest.permissions).not.toContain("https://bsb.mugendaimewtype.com/*");
+    expect(manifest.browser_action?.default_title).toBe("__MSG_fullName__");
+    expect(manifest.browser_specific_settings?.gecko?.id).toBe("biliflashdrop@nkbe.top");
+    expect(manifest.browser_specific_settings?.gecko?.strict_min_version).toBe("140.0");
+    expect(manifest.browser_specific_settings?.gecko?.data_collection_permissions?.required).toEqual(["none"]);
+    expect(manifest.browser_specific_settings?.gecko_android?.strict_min_version).toBe("142.0");
 });
 
 test("ExtensionUpdate renders nothing when __STORE_BUILD__ is enabled", async () => {

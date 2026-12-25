@@ -51,7 +51,7 @@ export function getHashParams(): Record<string, unknown> {
             const decoded = decodeURIComponent(value);
             try {
                 acc[key] = decoded?.match(/{|\[/) ? JSON.parse(decoded) : value;
-            } catch (e) {
+            } catch {
                 console.error(`Failed to parse hash parameter ${key}: ${value}`);
             }
 

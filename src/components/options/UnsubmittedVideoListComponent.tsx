@@ -37,8 +37,8 @@ class UnsubmittedVideoListComponent extends React.Component<UnsubmittedVideoList
         );
     }
 
-    getUnsubmittedVideos(): JSX.Element[] {
-        const elements: JSX.Element[] = [];
+    getUnsubmittedVideos(): React.JSX.Element[] {
+        const elements: React.JSX.Element[] = [];
 
         for (const videoID of Object.keys(Config.local.unsubmittedSegments)) {
             elements.push(<UnsubmittedVideoListItem videoID={videoID} key={videoID}></UnsubmittedVideoListItem>);

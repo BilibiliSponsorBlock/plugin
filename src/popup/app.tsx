@@ -178,7 +178,7 @@ function app() {
                 loadTabData(tabs, updating);
             } else {
                 // Handle error if it exists
-                chrome.runtime.lastError;
+                void chrome.runtime.lastError;
 
                 // This isn't a Bilibili video then, or at least the content script is not loaded
                 displayNoVideo();

@@ -218,8 +218,8 @@ class SubmissionNoticeComponent extends React.Component<SubmissionNoticeProps, S
         );
     }
 
-    getSponsorTimeMessages(): JSX.Element[] | JSX.Element {
-        const elements: JSX.Element[] = [];
+    getSponsorTimeMessages(): React.JSX.Element[] | React.JSX.Element {
+        const elements: React.JSX.Element[] = [];
         this.timeEditRefs = [];
 
         const sponsorTimes = this.props.contentContainer().sponsorTimesSubmitting;
@@ -245,8 +245,8 @@ class SubmissionNoticeComponent extends React.Component<SubmissionNoticeProps, S
         return elements;
     }
 
-    getMessageBoxes(): JSX.Element[] | JSX.Element {
-        const elements: JSX.Element[] = [];
+    getMessageBoxes(): React.JSX.Element[] | React.JSX.Element {
+        const elements: React.JSX.Element[] = [];
 
         for (let i = 0; i < this.state.messages.length; i++) {
             elements.push(

@@ -1,24 +1,30 @@
 {
     "compilerOptions": {
-        "module": "commonjs",
-        "moduleResolution": "node",
+        "module": "Node16",
+        "moduleResolution": "Node16",
+        "isolatedModules": true,
         "target": "es2022",
         "useDefineForClassFields": false,
         "noImplicitAny": false,
         "noImplicitReturns": true,
         "noFallthroughCasesInSwitch": true,
         "sourceMap": true,
-        "outDir": "dist/js",
-        "noEmitOnError": false,
-        "typeRoots": [ "node_modules/@types" ],
         "resolveJsonModule": true,
         "esModuleInterop": true,
-        "jsx": "react",
+        "jsx": "react-jsx",
         "lib": [
-            "es2019",
+            "es2022",
             "dom",
             "dom.iterable"
-        ]
+        ],
+        "strict": false,
+        "types": [
+            "node",
+            "jest",
+            "chrome",
+            "wicg-mediasession"
+        ],
+        "rootDir": "."
     },
     "include": [
         "src/**/*"

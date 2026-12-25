@@ -4,76 +4,74 @@
   "description": "",
   "main": "background.js",
   "dependencies": {
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@playwright/test": "^1.60.0",
-    "@types/chrome": " 0.1.37",
-    "@types/firefox-webext-browser": "^120.0.5",
-    "@types/jest": "^29.5.14",
-    "@types/react": "^18.3.28",
-    "@types/react-dom": "^18.3.7",
-    "@types/wicg-mediasession": "^1.1.4",
-    "@typescript-eslint/eslint-plugin": "^7.18.0",
-    "@typescript-eslint/parser": "^7.18.0",
-    "concurrently": "^7.6.0",
-    "copy-webpack-plugin": "^14.0.0",
-    "eslint": "^8.57.0",
-    "eslint-plugin-react": "^7.35.0",
-    "fork-ts-checker-webpack-plugin": "^7.3.0",
-    "jest": "^29.7.0",
-    "jest-environment-jsdom": "^29.5.0",
-    "rimraf": "^4.3.1",
-    "schema-utils": "^4.0.0",
-    "terser-webpack-plugin": "^5.3.17",
-    "ts-jest": "^29.3.4",
-    "ts-loader": "^9.5.2",
-    "ts-node": "^10.9.2",
-    "typescript": "5.9.2",
-    "web-ext": "^9.3.0",
-    "webpack": "^5.105.4",
-    "webpack-cli": "^5.1.4",
-    "webpack-merge": "^5.8.0"
+    "@playwright/test": "^1.66.1",
+    "@types/chrome": "^0.3.10",
+    "@types/jest": "^30.0.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/wicg-mediasession": "^1.1.9",
+    "@typescript-eslint/eslint-plugin": "^8.77.0",
+    "@typescript-eslint/parser": "^8.77.0",
+    "concurrently": "^10.1.0",
+    "eslint": "^9.39.4",
+    "eslint-plugin-react": "^7.37.5",
+    "jest": "^30.5.2",
+    "jest-environment-jsdom": "^30.5.2",
+    "ts-jest": "^29.4.15",
+    "typescript": "6.0.3",
+    "web-ext": "^10.10.0",
+    "vite": "^8.4.6",
+    "globals": "^17.15.1",
+    "@eslint/js": "^9.39.4",
+    "@types/node": "^26",
+    "tsx": "^4.23.16"
   },
   "scripts": {
     "web-run": "npm run web-run:chrome",
-    "web-sign": "web-ext sign --channel unlisted -s dist",
-    "web-run:firefox": "cd dist && web-ext run --start-url https://www.bilibili.com",
-    "web-run:firefox-android": "cd dist && web-ext run -t firefox-android --firefox-apk org.mozilla.fenix",
-    "web-run:chrome": "cd dist && web-ext run --start-url https://www.bilibili.com -t chromium",
-    "web-run:chrome-debug": "cd dist && web-ext run --start-url https://www.bilibili.com -t chromium --args=\"--remote-debugging-port=9230\"",
+    "web-sign": "node scripts/web-ext.mjs sign --channel unlisted -s dist",
+    "web-lint": "node scripts/web-ext.mjs lint --source-dir dist",
+    "web-run:firefox": "cd dist && node ../scripts/web-ext.mjs run --start-url https://www.bilibili.com",
+    "web-run:firefox-android": "cd dist && node ../scripts/web-ext.mjs run -t firefox-android --firefox-apk org.mozilla.fenix",
+    "web-run:chrome": "cd dist && node ../scripts/web-ext.mjs run --start-url https://www.bilibili.com -t chromium",
+    "web-run:chrome-debug": "cd dist && node ../scripts/web-ext.mjs run --start-url https://www.bilibili.com -t chromium --args=\"--remote-debugging-port=9230\"",
     "build": "npm run build:chrome",
-    "build:chrome": "webpack --env browser=chrome --config webpack/webpack.prod.js",
-    "build:chrome:store": "webpack --env browser=chrome --env store=true --config webpack/webpack.prod.js",
-    "build:firefox": "webpack --env browser=firefox --config webpack/webpack.prod.js",
-    "build:firefox:store": "webpack --env browser=firefox --env store=true --config webpack/webpack.prod.js",
-    "build:safari": "webpack --env browser=safari --config webpack/webpack.prod.js",
+    "build:chrome": "node scripts/build-extension.mjs chrome",
+    "build:chrome:store": "node scripts/build-extension.mjs chrome --store",
+    "build:firefox": "node scripts/build-extension.mjs firefox",
+    "build:firefox:store": "node scripts/build-extension.mjs firefox --store",
+    "build:safari": "node scripts/build-extension.mjs safari",
     "build:safari:macos": "bash ./scripts/build-safari-macos.sh",
     "build:safari:app": "bash ./scripts/package-safari-macos.sh",
-    "build:edge": "webpack --env browser=edge --config webpack/webpack.prod.js",
-    "build:edge:store": "webpack --env browser=edge --env store=true --config webpack/webpack.prod.js",
+    "build:edge": "node scripts/build-extension.mjs edge",
+    "build:edge:store": "node scripts/build-extension.mjs edge --store",
     "build:dev": "npm run build:dev:chrome",
-    "build:dev:chrome": "webpack --env browser=chrome --config webpack/webpack.dev.js",
-    "build:dev:firefox": "webpack --env browser=firefox --config webpack/webpack.dev.js",
+    "build:dev:chrome": "node scripts/build-extension.mjs chrome --development",
+    "build:dev:firefox": "node scripts/build-extension.mjs firefox --development",
     "build:watch": "npm run build:watch:chrome",
-    "build:watch:chrome": "webpack --env browser=chrome --config webpack/webpack.dev.js --watch",
-    "build:watch:firefox": "webpack --env browser=firefox --config webpack/webpack.dev.js --watch",
+    "build:watch:chrome": "node scripts/build-extension.mjs chrome --development --watch",
+    "build:watch:firefox": "node scripts/build-extension.mjs firefox --development --watch",
     "dev": "npm run build:dev && concurrently \"npm run web-run\" \"npm run build:watch\"",
     "dev:firefox": "npm run build:dev:firefox && concurrently \"npm run web-run:firefox\" \"npm run build:watch:firefox\"",
     "dev:firefox-android": "npm run build:dev:firefox && concurrently \"npm run web-run:firefox-android\" \"npm run build:watch:firefox\"",
-    "clean": "rimraf dist",
+    "clean": "node -e \"require('node:fs').rmSync('dist', {recursive:true, force:true})\"",
     "pack:crx": "node scripts/pack-crx3.mjs",
-    "test": "npm run build:chrome && npx jest",
-    "test:e2e": "npm run build:dev && playwright test --grep-invert \"@real|@local-server\"",
-    "test:e2e:real": "npm run build:dev && playwright test --grep @real --grep-invert @local-server",
-    "test:e2e:local-server": "npm run build:dev && playwright test --grep @local-server",
-    "test-without-building": "npx jest",
+    "test": "npm run build:chrome && npm run test:build && jest",
+    "test:build": "node --test scripts/build-extension.test.mjs",
+    "test:e2e": "npm run build:dev && playwright test --fully-parallel --grep-invert \"@real|@local-server\"",
+    "test:e2e:real": "npm run build:dev && playwright test --workers=1 --grep @real --grep-invert @local-server",
+    "test:e2e:local-server": "npm run build:dev && playwright test --workers=1 --grep @local-server",
+    "test-without-building": "jest",
     "lint": "eslint src",
-    "lint:fix": "eslint src --fix"
+    "lint:fix": "eslint src --fix",
+    "typecheck": "tsc --noEmit",
+    "validate:ota": "tsx scripts/validate-ota.ts"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=26"
   },
   "repository": {
     "type": "git",
@@ -81,5 +79,30 @@
   },
   "author": "HSSkyBoy",
   "license": "GPL-3.0",
-  "private": true
+  "private": true,
+  "overrides": {
+    "jest-environment-jsdom": {
+      "jsdom": "^31.3.0",
+      "@types/jsdom": "^30.0.0"
+    },
+    "web-ext": {
+      "addons-linter": {
+        "cheerio": {
+          "css-what": "^8.1.0",
+          "domutils": "^4.1.2",
+          "htmlparser2": "^12.0.0",
+          "parse5": "^8.1.1",
+          "parse5-htmlparser2-tree-adapter": "^8.0.2",
+          "parse5-parser-stream": "^8.1.1"
+        }
+      },
+      "multimatch": {
+        "minimatch": "^11.0.23"
+      }
+    },
+    "glob": "^15.0.12",
+    "test-exclude": {
+      "minimatch": "^11.0.23"
+    }
+  }
 }

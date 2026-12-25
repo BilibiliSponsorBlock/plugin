@@ -9,7 +9,7 @@ interface SpinProps {
 }
 
 /** Loading overlay for a block of content; a dependency-free stand-in for antd's Spin. */
-export function Spin({ spinning, delay = 0, children }: SpinProps): JSX.Element {
+export function Spin({ spinning, delay = 0, children }: SpinProps): React.JSX.Element {
     const [visible, setVisible] = React.useState(spinning && delay <= 0);
 
     React.useEffect(() => {

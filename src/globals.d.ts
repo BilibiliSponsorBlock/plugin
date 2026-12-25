@@ -7,7 +7,7 @@ import {
 } from "./requests/type/BilibiliRequestType";
 import { AID, BVID, CID } from "./types";
 declare global {
-    // Injected by webpack DefinePlugin when building store packages (--env store=true).
+    // Injected by Vite when building store packages.
     const __STORE_BUILD__: boolean | undefined;
     const __BROWSER_TARGET__: string | undefined;
 

@@ -2,7 +2,7 @@ import * as React from "react";
 
 const pencilSvg = ({
   fill = "#ffffff"
-  }): JSX.Element => (
+  }): React.JSX.Element => (
     <svg
       xmlns="http://www.w3.org/2000/svg"
       width="18"

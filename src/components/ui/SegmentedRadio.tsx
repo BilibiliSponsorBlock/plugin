@@ -16,7 +16,7 @@ interface SegmentedRadioProps {
  * Button-style radio group backed by native radio inputs (keyboard and form
  * semantics come for free); replaces antd's `Radio.Group optionType="button"`.
  */
-export function SegmentedRadio({ options, value, onChange }: SegmentedRadioProps): JSX.Element {
+export function SegmentedRadio({ options, value, onChange }: SegmentedRadioProps): React.JSX.Element {
     const name = React.useId();
     return (
         <div className="sbSegmentedRadio" role="radiogroup">

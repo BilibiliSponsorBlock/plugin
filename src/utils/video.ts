@@ -386,7 +386,7 @@ function setPageContext(nextPageType: PageType, url: string, source: string): Pa
                 },
                 { source }
             );
-        } catch (error) {
+        } catch {
             // Content app may not exist in isolated unit tests or very early module evaluation.
         }
     }

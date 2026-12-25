@@ -45,8 +45,8 @@ class CategoryChooserComponent extends React.Component<CategoryChooserProps, Cat
         );
     }
 
-    getCategorySkipOptions(): JSX.Element[] {
-        const elements: JSX.Element[] = [];
+    getCategorySkipOptions(): React.JSX.Element[] {
+        const elements: React.JSX.Element[] = [];
 
         for (const category of getCategoryList()) {
             elements.push(
@@ -96,8 +96,8 @@ class DynamicSponsorChooserComponent extends React.Component<CategoryChooserProp
         );
     }
 
-    getCategorySkipOptions(): JSX.Element[] {
-        const elements: JSX.Element[] = [];
+    getCategorySkipOptions(): React.JSX.Element[] {
+        const elements: React.JSX.Element[] = [];
         const list = ["dynamicSponsor_sponsor", "dynamicSponsor_forward_sponsor", "dynamicSponsor_suspicion_sponsor"]
 
         for (const category of list) {

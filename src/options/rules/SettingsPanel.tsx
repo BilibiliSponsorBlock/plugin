@@ -9,7 +9,7 @@ type Key = keyof typeof Config.config;
 function DurationSetting({ setting, label, disabled, update, inline }: {
     setting: 'skipNoticeDuration' | 'skipNoticeDurationBefore'; label: string; disabled?: boolean; inline?: boolean;
     update: (key: Key, value: number) => void;
-}): JSX.Element {
+}): React.JSX.Element {
     const value = Config.config[setting];
     const [draft, setDraft] = React.useState(String(value));
     React.useEffect(() => setDraft(String(value)), [value]);
@@ -29,7 +29,7 @@ export function currentSettings(): Settings {
 }
 type Update = <K extends Key>(key: K, value: typeof Config.config[K]) => void;
 
-export function RuleSetting({ setting, update, inline = false }: { setting: EditableSetting; update: Update; inline?: boolean }): JSX.Element {
+export function RuleSetting({ setting, update, inline = false }: { setting: EditableSetting; update: Update; inline?: boolean }): React.JSX.Element {
     const attributes = inline ? { 'data-inline-setting': setting } : { 'data-rule-setting': setting };
     function select(key: 'speedUpPlaybackRate' | 'skipResumeAction' | 'speedUpResumeAction', label: string, options: Array<[string | number, string]>) {
         return <label><span>{label}</span><select className="optionsSelector" {...attributes} value={String(Config.config[key])}
@@ -56,7 +56,7 @@ export function RuleSetting({ setting, update, inline = false }: { setting: Edit
     }
 }
 
-export function SettingsPanel({ group, update, children }: { group: SettingsGroup; update: Update; children?: React.ReactNode }): JSX.Element {
+export function SettingsPanel({ group, update, children }: { group: SettingsGroup; update: Update; children?: React.ReactNode }): React.JSX.Element {
     return <section className="rules-settings" data-settings-group={group} aria-label={t('settings_' + group)}>
         <div className="rules-settings-heading"><h3>{t('settings_' + group)}</h3><button type="button" className="rules-link" onClick={() => {
             for (const key of settingGroups[group]) update(key, Config.syncDefaults[key]);

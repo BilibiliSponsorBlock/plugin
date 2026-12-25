@@ -94,7 +94,7 @@ export async function getBvIDFromURL(url: string): Promise<BVID | null> {
     let urlObject: URL | null = null;
     try {
         urlObject = new URL(url, window.location.origin);
-    } catch (e) {
+    } catch {
         console.error("[BSB] Unable to parse URL: " + url);
         return null;
     }
@@ -150,7 +150,7 @@ export async function getVideoIDFromURL(url: string): Promise<NewVideoID | null>
     let urlObject: URL | null = null;
     try {
         urlObject = new URL(url, window.location.origin);
-    } catch (e) {
+    } catch {
         console.error("[BSB] Unable to parse URL: " + url);
         return null;
     }
