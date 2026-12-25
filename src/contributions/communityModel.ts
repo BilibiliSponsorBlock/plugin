@@ -17,7 +17,7 @@ export interface CommunityStats {
     today: string;
     timezone: "Asia/Shanghai";
     generatedAt: string;
-    collectionStartedAt: string;
+    collectionStartedAt?: string;
     totals: { skips: number; savedMs: number; contributors: number };
     topSaved: CommunitySavedUser[];
     topSubmissions: CommunitySubmittingUser[];
@@ -32,7 +32,8 @@ export function isCommunityStats(value: unknown): value is CommunityStats {
     if (!object(value) || value.apiVersion !== 1 || value.timezone !== "Asia/Shanghai"
         || typeof value.today !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value.today)
         || !Number.isFinite(Date.parse(value.today)) || new Date(value.today).toISOString().slice(0,10) !== value.today
-        || !timestamp(value.generatedAt) || !timestamp(value.collectionStartedAt)
+        || !timestamp(value.generatedAt)
+        || (value.collectionStartedAt !== undefined && !timestamp(value.collectionStartedAt))
         || !object(value.totals) || !count(value.totals.skips) || !count(value.totals.savedMs) || !count(value.totals.contributors)
         || !Array.isArray(value.topSaved) || value.topSaved.length > 5
         || !Array.isArray(value.topSubmissions) || value.topSubmissions.length > 5
