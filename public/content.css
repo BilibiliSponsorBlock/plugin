@@ -989,69 +989,92 @@ input::-webkit-inner-spin-button {
 	display: inherit;
 }
 
-/* full video labels on thumbnails */
-.sponsorThumbnailLabel {
+/* Generic expandable sponsor label component */
+.bsbSponsorLabel {
+	--bsb-label-bg: var(--category-color, #fff);
+	--bsb-label-fg: var(--category-text-color, #fff);
+	--bsb-label-icon-size: 1.5em;
+
+	display: flex;
+	align-items: center;
+	background-color: var(--bsb-label-bg);
+	border-radius: 2em;
+	padding: 0.4em;
+	margin: 0.4em;
+	transition: border-radius 0.4s 0.05s, opacity 0.25s ease;
+	z-index: 99;
+}
+
+.bsbSponsorLabel[hidden] {
 	display: none;
+}
+
+.bsbSponsorLabel[data-bsb-size="sm"] {
+	font-size: 0.75em;
+}
+
+.bsbSponsorLabel[data-bsb-variant="overlay"] {
+	--bsb-label-bg: var(--category-color, #000);
 	position: absolute;
 	top: 0;
 	left: 0;
-	padding: 0.5em;
-	margin: 0.5em;
-	border-radius: 2em;
 	z-index: 5;
-	background-color: var(--category-color, #000);
 	opacity: 0.7;
 	box-shadow: 0 0 8px 2px #333;
-	font-size: 10px;
+	font-size: 12.5px;
+	white-space: nowrap;
 }
 
-.sponsorThumbnailLabel.sponsorThumbnailLabelVisible {
-	display: flex;
-}
-
-.sponsorThumbnailLabel svg {
-	height: 2em;
-	fill: var(--category-text-color, #fff);
-}
-
-.sponsorThumbnailLabel span {
-	display: none;
-	padding-left: 0.25em;
-	font-size: 1.5em;
-	color: var(--category-text-color, #fff);
-}
-
-.sponsorThumbnailLabel:hover {
-	border-radius: 0.25em;
+.bsbSponsorLabel[data-bsb-variant="overlay"]:hover {
 	opacity: 1;
 }
 
-.sponsorThumbnailLabel:hover span {
-	display: inline;
+.bsbSponsorLabel svg {
+	width: var(--bsb-label-icon-size);
+	height: var(--bsb-label-icon-size);
+	flex-shrink: 0;
+	fill: var(--bsb-label-fg);
 }
 
-.pod-item .sponsorThumbnailLabel {
+.bsbSponsorLabel .Text-Group {
+	display: none;
+	flex-direction: column;
+	padding-left: 0.25em;
+	font-size: 1.2em;
+	line-height: 1.2;
+	color: var(--bsb-label-fg);
+}
+
+.bsbSponsorLabel .Label {
+	display: inline-block;
+}
+
+.bsbSponsorLabel .Subtitle {
+	margin-top: 5px;
+}
+
+.bsbSponsorLabel:hover {
+	border-radius: 0.5em;
+}
+
+.bsbSponsorLabel:hover .Text-Group {
+	display: flex;
+}
+
+/* Host-specific layout overrides (Bilibili playlist pod containers) */
+.pod-item .bsbSponsorLabel[data-bsb-variant="overlay"] {
 	position: relative;
 	margin: 0 0 0 0.5em;
 	box-shadow: none;
 }
 
-.pod-item.simple .sponsorThumbnailLabel {
+.pod-item.simple .bsbSponsorLabel[data-bsb-variant="overlay"] {
+	--bsb-label-bg: transparent;
+	--bsb-label-fg: var(--category-color, #000);
+	--bsb-label-icon-size: 18px;
 	flex-shrink: 0;
-	align-items: center;
 	margin: 0 6px;
 	padding: 2px;
-	background-color: transparent;
-}
-
-.pod-item.simple .sponsorThumbnailLabel svg {
-	width: 18px;
-	height: 18px;
-	fill: var(--category-color, #000);
-}
-
-.pod-item.simple .sponsorThumbnailLabel span {
-	color: var(--category-color, #000);
 }
 
 .sponsorblock-chapter-visible {
@@ -1396,41 +1419,7 @@ input::-webkit-inner-spin-button {
 	background-color: rgba(251, 114, 153, 0.15);
 }
 
-/*以下css更新时请同步更新DynamicAndCommentSponsorBlock中的shadowRootStyle函数内的css*/
-/*bilibili Dynamic sponsor label */
-#dynamicSponsorLabel {
-	display: flex;
-	background-color: var(--category-color, #fff);
-	border-radius: 2em;
-	padding: 0.4em;
-	margin: 0.4em;
-	align-items: center;
-	transition: border-radius 0.4s 0.05s;
-	z-index: 99;
-}
-
-#dynamicSponsorLabel svg {
-	width: 1.5em;
-	height: 1.5em;
-	fill: var(--category-text-color, #fff);
-}
-
-#dynamicSponsorLabel .Text-Group {
-	display: none;
-	flex-direction: column;
-	padding-left: 0.25em;
-    font-size: 1.2em;
-    color: var(--category-text-color, #fff);
-}
-
-#dynamicSponsorLabel .Label {
-	display: inline-block;
-}
-
-#dynamicSponsorLabel .Match {
-	margin-top: 5px;
-}
-
+/*以下按钮css更新时请同步更新DynamicAndCommentSponsorBlock中的shadowRootButtonStyle函数内的css*/
 #showDynamicSponsor {
     border: none;
     background: transparent;
@@ -1443,40 +1432,6 @@ input::-webkit-inner-spin-button {
 	height: 1.2em;
 	width: 1.2em;
     fill: var(--text2);
-}
-
-/*bilibili Comment sponsor label */
-#commentSponsorLabel {
-	display: flex;
-	background-color: var(--category-color, #fff);
-	border-radius: 1.5em;
-	padding: 0.3em;
-	margin: 0.3em;
-    align-items: center;
-	transition: border-radius 0.4s 0.05s;
-	z-index: 99;
-}
-
-#commentSponsorLabel svg {
-	width: 1.1em;
-	height: 1.1em;
-	fill: var(--category-text-color, #fff);
-}
-
-#commentSponsorLabel .Text-Group {
-	display: none;
-	flex-direction: column;
-	padding-left: 0.25em;
-    font-size: 0.8em;
-    color: var(--category-text-color, #fff);
-}
-
-#commentSponsorLabel .Label {
-	display: inline-block;
-}
-
-#commentSponsorLabel .Match {
-	margin-top: 5px;
 }
 
 /* B1 changes positioning and motion. Reuse the existing notice typography, icons and controls. */
