@@ -1,14 +1,14 @@
 import Config from "../config";
-import { getCategoryRecordKey } from "../config/categoryGroups";
 import { getSegmentsByVideoID } from "../requests/segments";
 import { getVideoLabel, getVideoLabels } from "../requests/videoLabels";
 import { LabelBlock } from "../requests/type/requestType";
-import { BVID, Category, NewVideoID } from "../types";
+import { BVID, Category, HideFullVideoLabels, NewVideoID } from "../types";
 import { waitFor } from "../utils/";
-import { categoryDisplayName } from "../utils/categoryUtils";
 import { getBvIDFromURL } from "../utils/parseVideoID";
+import { insertSBIconDefinition, isValidSponsorLabel, labelSponsorStyle } from "../utils/sponsorLabel";
 import { getLabelAnchorSelector, getLinkAttribute, getLinkSelectors } from "./thumbnail-selectors";
-import { HideFullVideoLabels } from "../types";
+
+export { insertSBIconDefinition };
 
 async function getThumbnailVideoId(thumbnail: HTMLElement, containerType: string): Promise<BVID | null> {
     const links: HTMLAnchorElement[] = thumbnail.matches(getLinkSelectors(containerType))
@@ -79,7 +79,7 @@ export async function labelThumbnailProcess(
         !Config.config?.fullVideoSegments ||
         Config.config?.fullVideoLabelsOnThumbnailsMode === HideFullVideoLabels.Disabled
     ) {
-        await hideThumbnailLabel(thumbnail);
+        hideThumbnailLabel(thumbnail);
         return null;
     }
 
@@ -87,60 +87,81 @@ export async function labelThumbnailProcess(
         knownBvId !== undefined ? knownBvId : await getThumbnailVideoId(thumbnail, containerType);
     if (!videoID) {
         // none or multiple video IDs found
-        await hideThumbnailLabel(thumbnail);
+        hideThumbnailLabel(thumbnail);
         return null;
     }
 
-    // 获取或创建缩略图标签
-    const thumbnailElements = await createOrGetThumbnail(thumbnail, containerType, videoID);
-    if (!thumbnailElements) return null;
-    const { overlay, text } = thumbnailElements;
+    bindThumbnailVideoId(thumbnail, videoID);
 
     const category: Category | null = labels
         ? (labels[videoID] ?? null)
         : await getVideoLabel(videoID);
     if (!thumbnail.isConnected || thumbnail.getAttribute("data-bsb-bvid") !== videoID) return null;
     if (!category) {
-        await hideThumbnailLabel(thumbnail);
+        hideThumbnailLabel(thumbnail);
         return null;
     }
 
-    if (overlay.getAttribute("data-category") !== category) {
-        overlay.setAttribute("data-category", category);
+    const existingLabel = getOldThumbnailLabel(thumbnail);
+    const hasValidExisting = isValidSponsorLabel(existingLabel);
+    let labelAnchor: Element | null = null;
+    if (!hasValidExisting) {
+        existingLabel?.remove();
+        // try append after image element, exclude avatar in feed popup
+        // wait until there is an anchor point, or the label might get inserted elsewhere and break the header
+        labelAnchor =
+            (await waitFor(() => thumbnail.querySelector(getLabelAnchorSelector(containerType)), 10000, 100).catch(
+                () => null
+            )) ?? thumbnail.lastElementChild;
+        if (!labelAnchor?.parentNode || !thumbnail.isConnected || thumbnail.getAttribute("data-bsb-bvid") !== videoID) {
+            return null;
+        }
+    }
 
-        const colorKey = getCategoryRecordKey(category);
-        overlay.style.setProperty(
-            "--category-color",
-            `var(--sb-category-preview-${colorKey}, var(--sb-category-${colorKey}))`
-        );
-        overlay.style.setProperty(
-            "--category-text-color",
-            `var(--sb-category-text-preview-${colorKey}, var(--sb-category-text-${colorKey}))`
-        );
-        text.innerText = categoryDisplayName(category);
-        overlay.classList.add("sponsorThumbnailLabelVisible");
+    const previousCategory = hasValidExisting ? existingLabel.getAttribute("data-category") : null;
+    const overlay = labelSponsorStyle({
+        existingLabel: hasValidExisting ? existingLabel : null,
+        anchor: labelAnchor as HTMLElement | null,
+        position: containerType === "playerListPod" ? "before" : "after",
+        className: "sponsorThumbnailLabel sponsorThumbnailLabelVisible",
+        variant: "overlay",
+        category,
+        onCreate: (el) => {
+            el.addEventListener("pointerenter", (e) => {
+                e.stopPropagation();
+                thumbnail.dispatchEvent(new PointerEvent("pointerleave", { bubbles: true }));
+            });
+            el.addEventListener("pointerleave", (e) => {
+                e.stopPropagation();
+                thumbnail.dispatchEvent(new PointerEvent("pointerenter", { bubbles: true }));
+            });
+        },
+    });
+    if (!overlay) return null;
 
-        if (
-            [
-                HideFullVideoLabels.Hide,
-                HideFullVideoLabels.BlurAlways,
-                HideFullVideoLabels.BlurRevealOnHover,
-                HideFullVideoLabels.SolidCover,
-            ].includes(Config.config.fullVideoLabelsOnThumbnailsMode)
-        )
-            hideVideoCard(thumbnail, containerType);
+    if (
+        previousCategory !== category &&
+        [
+            HideFullVideoLabels.Hide,
+            HideFullVideoLabels.BlurAlways,
+            HideFullVideoLabels.BlurRevealOnHover,
+            HideFullVideoLabels.SolidCover,
+        ].includes(Config.config.fullVideoLabelsOnThumbnailsMode)
+    ) {
+        hideVideoCard(thumbnail, containerType);
     }
 
     return overlay;
 }
 
-async function getOldThumbnailLabel(thumbnail: HTMLElement): Promise<HTMLElement> {
-    return waitFor(() => thumbnail.querySelector(".sponsorThumbnailLabel"), 50, 5).catch(() => null);
+function getOldThumbnailLabel(thumbnail: HTMLElement): HTMLElement | null {
+    return thumbnail.querySelector<HTMLElement>(".sponsorThumbnailLabel");
 }
 
-async function hideThumbnailLabel(thumbnail: HTMLElement): Promise<void> {
-    const oldLabel = await getOldThumbnailLabel(thumbnail);
+function hideThumbnailLabel(thumbnail: HTMLElement): void {
+    const oldLabel = getOldThumbnailLabel(thumbnail);
     if (oldLabel) {
+        oldLabel.hidden = true;
         oldLabel.classList.remove("sponsorThumbnailLabelVisible");
         oldLabel.removeAttribute("data-category");
     }
@@ -151,92 +172,13 @@ const preloadSegments = (e: MouseEvent) => {
     if (bvID) getSegmentsByVideoID((bvID + "+") as NewVideoID);
 };
 
-async function createOrGetThumbnail(
-    thumbnail: HTMLElement,
-    containerType: string,
-    videoID: BVID
-): Promise<{ overlay: HTMLElement; text: HTMLElement } | null> {
-    // only add evnet listener once, add preloadSegments to thumbnail when pointerenter
-    if (thumbnail.getAttribute("data-bsb-bvid") != videoID) {
+function bindThumbnailVideoId(thumbnail: HTMLElement, videoID: BVID): void {
+    // only add event listener once, preload segments when thumbnail is clicked
+    if (thumbnail.getAttribute("data-bsb-bvid") !== videoID) {
         thumbnail.setAttribute("data-bsb-bvid", videoID);
         thumbnail.removeEventListener("click", preloadSegments);
         thumbnail.addEventListener("click", preloadSegments);
     }
-
-    const oldLabelElement = await getOldThumbnailLabel(thumbnail);
-    if (oldLabelElement) {
-        const oldTextElement = oldLabelElement.querySelector("span") as HTMLElement | null;
-        if (oldTextElement) {
-            return {
-                overlay: oldLabelElement as HTMLElement,
-                text: oldTextElement,
-            };
-        }
-        oldLabelElement.remove();
-    }
-
-    const overlay = document.createElement("div") as HTMLElement;
-    overlay.classList.add("sponsorThumbnailLabel");
-    // Disable hover autoplay
-    overlay.addEventListener("pointerenter", (e) => {
-        e.stopPropagation();
-        thumbnail.dispatchEvent(new PointerEvent("pointerleave", { bubbles: true }));
-    });
-    overlay.addEventListener("pointerleave", (e) => {
-        e.stopPropagation();
-        thumbnail.dispatchEvent(new PointerEvent("pointerenter", { bubbles: true }));
-    });
-
-    const icon = createSBIconElement();
-    const text = document.createElement("span");
-    overlay.appendChild(icon);
-    overlay.appendChild(text);
-
-    // try append after image element, exclude avatar in feed popup
-    // wait until there is an anchor point, or the label might get inserted elsewhere and break the header
-    const labelAnchor =
-        (await waitFor(() => thumbnail.querySelector(getLabelAnchorSelector(containerType)), 10000, 100).catch(() => null)) ??
-        thumbnail.lastElementChild;
-    if (!labelAnchor?.parentNode || !thumbnail.isConnected) return null;
-    if (containerType === "playerListPod") {
-        labelAnchor.before(overlay);
-    } else {
-        labelAnchor.after(overlay);
-    }
-
-    return {
-        overlay,
-        text,
-    };
-}
-
-function createSBIconElement(): SVGSVGElement {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 565.15 568");
-    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-    use.setAttribute("href", "#SponsorBlockIcon");
-    svg.appendChild(use);
-    return svg;
-}
-
-// Inserts the icon svg definition, so it can be used elsewhere
-export function insertSBIconDefinition(element: HTMLElement | ShadowRoot = document.body) {
-    if (!element || element.querySelector("[data-bsb-icon-definition]")) return;
-
-    const container = document.createElement("span");
-    container.setAttribute("data-bsb-icon-definition", "");
-
-    // svg from /public/icons/PlayerStartIconSponsorBlocker.svg, with useless stuff removed
-    container.innerHTML = `
-<svg viewBox="0 0 565.15 568" style="display: none">
-  <defs>
-    <g id="SponsorBlockIcon">
-      <path d="M282.58,568a65,65,0,0,1-34.14-9.66C95.41,463.94,2.54,300.46,0,121A64.91,64.91,0,0,1,34,62.91a522.56,522.56,0,0,1,497.16,0,64.91,64.91,0,0,1,34,58.12c-2.53,179.43-95.4,342.91-248.42,437.3A65,65,0,0,1,282.58,568Zm0-548.31A502.24,502.24,0,0,0,43.4,80.22a45.27,45.27,0,0,0-23.7,40.53c2.44,172.67,91.81,330,239.07,420.83a46.19,46.19,0,0,0,47.61,0C453.64,450.73,543,293.42,545.45,120.75a45.26,45.26,0,0,0-23.7-40.54A502.26,502.26,0,0,0,282.58,19.69Z"/>
-      <path d="M 284.70508 42.693359 A 479.9 479.9 0 0 0 54.369141 100.41992 A 22.53 22.53 0 0 0 42.669922 120.41992 C 45.069922 290.25992 135.67008 438.63977 270.83008 522.00977 A 22.48 22.48 0 0 0 294.32031 522.00977 C 429.48031 438.63977 520.08047 290.25992 522.48047 120.41992 A 22.53 22.53 0 0 0 510.7793 100.41992 A 479.9 479.9 0 0 0 284.70508 42.693359 z M 220.41016 145.74023 L 411.2793 255.93945 L 220.41016 366.14062 L 220.41016 145.74023 z "/>
-    </g>
-  </defs>
-</svg>`;
-    element.appendChild(container);
 }
 
 function hideVideoCard(thumbnail: HTMLElement, containerType: string) {
@@ -316,7 +258,9 @@ function hideVideoCard(thumbnail: HTMLElement, containerType: string) {
         card.style.position = "relative";
         card.appendChild(mask);
 
-        const label = card.querySelector(".sponsorThumbnailLabel").cloneNode(true) as HTMLElement;
+        const sourceLabel = card.querySelector(".sponsorThumbnailLabel");
+        if (!sourceLabel) return;
+        const label = sourceLabel.cloneNode(true) as HTMLElement;
         label.style.zIndex = "100";
         label.style.transition = "all 0.5s ease";
         label.style.position = "absolute";

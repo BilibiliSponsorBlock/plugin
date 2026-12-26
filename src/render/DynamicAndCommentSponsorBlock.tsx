@@ -3,7 +3,7 @@ import { waitForPageReady } from "../content/pageReadiness";
 import { getPageLoaded } from "../content/state";
 import { DynamicSponsorOption, DynamicSponsorSelection } from "../types";
 import { addCleanupListener } from "../utils/cleanup";
-import { insertSBIconDefinition } from "../thumbnail-utils/thumbnails";
+import { createSBIconElement, insertSBIconDefinition, labelSponsorStyle } from "../utils/sponsorLabel";
 import { matchSponsorRules } from "../utils/sponsorRegex";
 import { getEffectiveSponsorRegexRules } from "../config/sponsorRegexOTA";
 
@@ -40,7 +40,7 @@ function DynamicListener() {
 
             let category = isSponsor(element);
             const action = getCategorySelection(category)?.option;
-            let dynamicSponsorMatch: string[] = [];
+            let matchedKeywords: string[] = [];
             let meetsKeywordThreshold = true;
             if (category === "dynamicSponsor_suspicion_sponsor") {
                 const result = matchSponsorRules(
@@ -49,12 +49,13 @@ function DynamicListener() {
                     Config.config.dynamicAndCommentSponsorRegexFlags,
                     Config.config.dynamicAndCommentSponsorRegexPatternKeywordNumber
                 );
-                dynamicSponsorMatch = result.matches;
+                matchedKeywords = result.matches;
                 meetsKeywordThreshold = result.matched;
-                category = dynamicSponsorMatch.length > 0 ? "dynamicSponsor_suspicion_sponsor" : null;
+                category = matchedKeywords.length > 0 ? "dynamicSponsor_suspicion_sponsor" : null;
             }
             if (category === null || action === DynamicSponsorOption.Disabled) continue;
-            const debugMode = category === "dynamicSponsor_suspicion_sponsor" && Config.config.dynamicSponsorBlockerDebug;
+            const showMatchedKeywords = category === "dynamicSponsor_suspicion_sponsor" &&
+                Config.config.dynamicSponsorBlockerDebug;
 
             const upId = element.querySelector('.bili-dyn-item__avatar')?.getAttribute('bilisponsor-userid');
             const upIdOrigin = element?.querySelector('.dyn-orig-author__face')?.getAttribute('bilisponsor-userid');
@@ -66,7 +67,14 @@ function DynamicListener() {
             ) {
                 const title = element.querySelector<HTMLElement>('.bili-dyn-title__text');
                 if (!title) continue;
-                labelSponsorStyle("dynamicSponsorLabel", title, category, debugMode, dynamicSponsorMatch);
+                labelSponsorStyle({
+                    id: "dynamicSponsorLabel",
+                    anchor: title,
+                    category,
+                    subtitle: showMatchedKeywords
+                        ? chrome.i18n.getMessage("DynamicSponsorMatch") + matchedKeywords.join(",")
+                        : undefined,
+                });
                 if (action !== DynamicSponsorOption.Hide) continue;
                 if (!meetsKeywordThreshold) continue;
 
@@ -190,15 +198,16 @@ function getCategorySelection(category: string): DynamicSponsorSelection {
 
 function hideSponsorContent(content: HTMLElement, button: HTMLElement, inShadeRoot?: boolean) {
     if (inShadeRoot) {
-        shadowRootStyle(button);
-        insertSBIconDefinition(button);
+        shadowRootButtonStyle(button);
+        const root = button.getRootNode();
+        insertSBIconDefinition(root instanceof ShadowRoot ? root : button);
     }
 
     content.style.display = 'none';
 
     const toggleButton = getButton();
     toggleButton.textContent = chrome.i18n.getMessage('dynamicSponsorShow');
-    toggleButton.insertBefore(getIcon(), toggleButton.firstChild);
+    toggleButton.insertBefore(createSBIconElement(), toggleButton.firstChild);
     toggleButton.addEventListener('click', () => {
         const isHidden = content.style.display === 'none' || !content.style.height === null;
 
@@ -229,53 +238,10 @@ function hideSponsorContent(content: HTMLElement, button: HTMLElement, inShadeRo
         }, { once: true });
 
         toggleButton.textContent = chrome.i18n.getMessage(isHidden ? 'dynamicSponsorHide' : 'dynamicSponsorShow');
-        toggleButton.insertBefore(getIcon(), toggleButton.firstChild);
+        toggleButton.insertBefore(createSBIconElement(), toggleButton.firstChild);
     });
 
     button.parentNode!.insertBefore(toggleButton, button.nextSibling);
-}
-
-function labelSponsorStyle(labelName: string, element: HTMLElement, category: string, debugMode: boolean = false, SponsorMatch?:string[], inShadeRoot?: boolean) {
-    if (inShadeRoot) {
-        shadowRootStyle(element);
-        insertSBIconDefinition(element);
-    }
-
-    const Sponsor = document.createElement('div');
-    Sponsor.id = labelName;
-    Sponsor.appendChild(getIcon());
-    const Group = document.createElement('div');
-    Group.className = 'Text-Group';
-
-    const SponsorText = document.createElement('span');
-    SponsorText.className = "Label";
-    SponsorText.textContent = chrome.i18n.getMessage(`category_${category}`);
-    Group.appendChild(SponsorText);
-    if (debugMode) {
-        const SponsorTextMatch = document.createElement('span');
-        SponsorTextMatch.className = "Match";
-        SponsorTextMatch.textContent =  chrome.i18n.getMessage("DynamicSponsorMatch") + SponsorMatch;
-        Group.appendChild(SponsorTextMatch);
-    }
-    Sponsor.style.setProperty(
-        "--category-color",
-        `var(--sb-category-${category})`
-    );
-    Sponsor.style.setProperty(
-        "--category-text-color",
-        `var(--sb-category-text-${category})`
-    );
-    Sponsor.appendChild(Group);
-    Sponsor.addEventListener('mouseenter', () => {
-        Group.style.display = 'flex';
-        Sponsor.style.borderRadius = '0.5em';
-    });
-    Sponsor.addEventListener('mouseleave', () => {
-        Group.style.display = null;
-        Sponsor.style.borderRadius = null;
-    });
-
-    element.parentNode!.insertBefore(Sponsor, element.nextSibling);
 }
 
 function isSponsor(element: HTMLElement) {
@@ -305,43 +271,13 @@ function isDynamicSponsorSuspicionSponsor(element: HTMLElement) {
     return combinedText;
 }
 
-function shadowRootStyle(element: HTMLElement) {
+function shadowRootButtonStyle(element: HTMLElement) {
+    const root = element.getRootNode();
+    if (root instanceof ShadowRoot && root.querySelector("style[data-bsb-sponsor-button-style]")) return;
+
     const style = document.createElement('style');
+    style.setAttribute("data-bsb-sponsor-button-style", "");
     style.textContent = `
-            /*bilibili Dynamic sponsor label */
-            #dynamicSponsorLabel {
-                display: flex;
-                background-color: var(--category-color, #fff);
-                border-radius: 2em;
-                padding: 0.4em;
-                margin: 0.4em;
-                align-items: center;
-                transition: border-radius 0.4s 0.05s;
-	            z-index: 99;
-            }
-
-            #dynamicSponsorLabel svg {
-                width: 1.5em;
-                height: 1.5em;
-                fill: var(--category-text-color, #fff);
-            }
-
-            #dynamicSponsorLabel .Text-Group {
-                display: none;
-                flex-direction: column;
-                padding-left: 0.25em;
-                font-size: 1.2em;
-                color: var(--category-text-color, #fff);
-            }
-
-            #dynamicSponsorLabel .Label {
-                display: inline-block;
-            }
-
-            #dynamicSponsorLabel .Match {
-                margin-top: 5px;
-            }
-
             #showDynamicSponsor {
                 border: none;
                 background: transparent;
@@ -354,51 +290,12 @@ function shadowRootStyle(element: HTMLElement) {
                 height: 1.2em;
                 width: 1.2em;
                 fill: var(--text2);
-            }
-
-            /*bilibili Comment sponsor label */
-            #commentSponsorLabel {
-                display: flex;
-                background-color: var(--category-color, #fff);
-                border-radius: 1.5em;
-                padding: 0.3em;
-                margin: 0.3em;
-                align-items: center;
-                transition: border-radius 0.4s 0.05s;
-	            z-index: 99;
-            }
-
-            #commentSponsorLabel svg {
-                width: 1.1em;
-                height: 1.1em;
-                fill: var(--category-text-color, #fff);
-            }
-
-            #commentSponsorLabel .Text-Group {
-                display: none;
-                flex-direction: column;
-                padding-left: 0.25em;
-                font-size: 0.8em;
-                color: var(--category-text-color, #fff);
-            }
-
-            #commentSponsorLabel .Label {
-                display: inline-block;
-            }
-
-            #commentSponsorLabel .Match {
-                margin-top: 5px;
             }`;
-    element.parentNode!.insertBefore(style, element.nextSibling);
-}
-
-function getIcon() {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 565.15 568");
-    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-    use.setAttribute("href", "#SponsorBlockIcon");
-    svg.appendChild(use);
-    return svg;
+    if (root instanceof ShadowRoot) {
+        root.appendChild(style);
+    } else {
+        element.parentNode!.insertBefore(style, element.nextSibling);
+    }
 }
 
 function getButton() {
@@ -431,7 +328,12 @@ function SponsorComment(root: HTMLElement) {
         const userInfo = shadow.querySelector("bili-comment-user-info")?.shadowRoot;
         const labelAnchor = userInfo?.querySelector<HTMLElement>("#user-up, #user-level");
         if (labelAnchor && !userInfo.querySelector("#commentSponsorLabel")) {
-            labelSponsorStyle("commentSponsorLabel", labelAnchor, "dynamicSponsor_sponsor", false, null, true);
+            labelSponsorStyle({
+                id: "commentSponsorLabel",
+                anchor: labelAnchor,
+                category: "dynamicSponsor_sponsor",
+                size: "sm",
+            });
         }
 
         if (action !== DynamicSponsorOption.Hide) continue;
