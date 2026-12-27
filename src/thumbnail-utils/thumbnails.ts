@@ -38,9 +38,21 @@ export async function labelThumbnails(thumbnails: HTMLElement[], containerType: 
     const ids = labelsEnabled
         ? await Promise.all(thumbnails.map((t) => getThumbnailVideoId(t as HTMLElement, containerType)))
         : [];
+    for (let i = 0; i < thumbnails.length; i++) {
+        const videoID = ids[i];
+        if (videoID && thumbnails[i].isConnected) {
+            bindThumbnailVideoId(thumbnails[i], videoID);
+        }
+    }
     const uniqueIds = [...new Set(ids.filter((id): id is BVID => !!id))];
     const labels = uniqueIds.length > 0 ? await getVideoLabels(uniqueIds) : ({} as LabelBlock);
-    await Promise.all(thumbnails.map((t, i) => labelThumbnail(t as HTMLElement, containerType, labels, ids[i])));
+    await Promise.all(
+        thumbnails.map((t, i) => {
+            const videoID = ids[i];
+            if (videoID && t.getAttribute("data-bsb-bvid") !== videoID) return null;
+            return labelThumbnail(t as HTMLElement, containerType, labels, videoID);
+        })
+    );
 }
 
 const labelingThumbnails = new Set<HTMLElement>();
@@ -151,17 +163,21 @@ const preloadSegments = (e: MouseEvent) => {
     if (bvID) getSegmentsByVideoID((bvID + "+") as NewVideoID);
 };
 
+function bindThumbnailVideoId(thumbnail: HTMLElement, videoID: BVID): void {
+    // only add event listener once, preload segments when thumbnail is clicked
+    if (thumbnail.getAttribute("data-bsb-bvid") !== videoID) {
+        thumbnail.setAttribute("data-bsb-bvid", videoID);
+        thumbnail.removeEventListener("click", preloadSegments);
+        thumbnail.addEventListener("click", preloadSegments);
+    }
+}
+
 async function createOrGetThumbnail(
     thumbnail: HTMLElement,
     containerType: string,
     videoID: BVID
 ): Promise<{ overlay: HTMLElement; text: HTMLElement } | null> {
-    // only add evnet listener once, add preloadSegments to thumbnail when pointerenter
-    if (thumbnail.getAttribute("data-bsb-bvid") != videoID) {
-        thumbnail.setAttribute("data-bsb-bvid", videoID);
-        thumbnail.removeEventListener("click", preloadSegments);
-        thumbnail.addEventListener("click", preloadSegments);
-    }
+    bindThumbnailVideoId(thumbnail, videoID);
 
     const oldLabelElement = await getOldThumbnailLabel(thumbnail);
     if (oldLabelElement) {
