@@ -70,7 +70,9 @@ export class PortVideoSection extends React.Component<PortVideoProps, PortVideoS
                 ytbID: ytbID,
             })) as { ok?: boolean; error?: string } | undefined;
             if (!response?.ok) {
-                this.props.messageApi.error(response?.error || "视频提交失败！");
+                this.props.messageApi.error(
+                    response?.error || chrome.i18n.getMessage("portVideoSubmitFailed")
+                );
             }
         } catch (error) {
             this.props.messageApi.error(error instanceof Error ? error.message : String(error));

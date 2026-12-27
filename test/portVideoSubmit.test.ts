@@ -129,6 +129,7 @@ describe("port video submission", () => {
         const sendTabMessageAsync = jest
             .fn()
             .mockResolvedValueOnce({ ok: false, error: "视频时长不一致" })
+            .mockResolvedValueOnce({ ok: false })
             .mockRejectedValueOnce(new Error("network error"))
             .mockResolvedValueOnce({ ok: true });
 
@@ -167,6 +168,12 @@ describe("port video submission", () => {
         await testAct(async () => {
             button.click();
         });
+        expect(messageApi.error).toHaveBeenCalledWith("portVideoSubmitFailed");
+        expect(ref.current.state.loading).toBe(false);
+
+        await testAct(async () => {
+            button.click();
+        });
         expect(messageApi.error).toHaveBeenCalledWith("network error");
         expect(ref.current.state.loading).toBe(false);
 
@@ -174,7 +181,7 @@ describe("port video submission", () => {
             button.click();
         });
         expect(ref.current.state.loading).toBe(false);
-        expect(messageApi.error).toHaveBeenCalledTimes(2);
+        expect(messageApi.error).toHaveBeenCalledTimes(3);
 
         await testAct(async () => {
             root.unmount();
