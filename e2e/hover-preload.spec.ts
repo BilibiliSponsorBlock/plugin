@@ -46,13 +46,25 @@ test("preloads segments on card hover into background cache and reuses cache on 
     await extensionPage.goto("https://www.bilibili.com/");
     await expect(extensionPage.locator("#app")).toHaveAttribute("data-e2e-hydrated", "true");
 
-    // Wait briefly to ensure merely rendering the card does not fetch segments.
-    await extensionPage.waitForTimeout(250);
+    // Add a non-cover title area to verify hovering outside the cover does not trigger preload.
+    await extensionPage.evaluate((bvid) => {
+        const cardEl = document.querySelector('[data-e2e-generation="ssr"]');
+        const title = document.createElement("a");
+        title.className = "e2e-card-title";
+        title.href = `https://www.bilibili.com/video/${bvid}`;
+        title.textContent = "Mock Video Title";
+        title.style.display = "block";
+        title.style.padding = "8px";
+        cardEl?.appendChild(title);
+    }, initialHomeBvid);
+
+    await extensionPage.locator(".e2e-card-title").hover();
+    await extensionPage.waitForTimeout(300);
     expect(segmentRequests).toHaveLength(0);
 
-    // Hovering the video card should trigger a background preload request after the dwell delay.
-    const card = extensionPage.locator('[data-e2e-generation="ssr"]');
-    await card.hover();
+    // Hovering the video cover should trigger a background preload request after the dwell delay.
+    const cover = extensionPage.locator('[data-e2e-generation="ssr"] .bili-video-card__image');
+    await cover.hover();
     await expect.poll(() => segmentRequests.length).toBe(1);
 
     // Navigating to the video page should load the segment directly from background cache with no extra network request.
@@ -99,7 +111,7 @@ test("does not preload segments on hover when preloadSegmentsOnHover is disabled
     await extensionPage.goto("https://www.bilibili.com/");
     await expect(extensionPage.locator("#app")).toHaveAttribute("data-e2e-hydrated", "true");
 
-    await extensionPage.locator('[data-e2e-generation="ssr"]').hover();
+    await extensionPage.locator('[data-e2e-generation="ssr"] .bili-video-card__image').hover();
     await extensionPage.waitForTimeout(400);
     expect(segmentRequests).toHaveLength(0);
 });
