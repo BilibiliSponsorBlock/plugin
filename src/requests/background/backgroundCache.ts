@@ -13,15 +13,18 @@ class ConfigAwareCacheWrapper<K extends string, V> {
         this.cache = cacheInstance;
     }
     async get(key: K, countAsHit = false): Promise<V | undefined> {
-        if (!Config.config.enableCache) return undefined;
+        await Config.ready;
+        if (!Config.config?.enableCache) return undefined;
         return this.cache.get(key, countAsHit);
     }
     async set(key: K, value: V): Promise<void> {
-        if (!Config.config.enableCache) return;
+        await Config.ready;
+        if (!Config.config?.enableCache) return;
         return this.cache.set(key, value);
     }
     async merge(key: K, mergeFn: (oldValue: V | undefined) => V): Promise<V> {
-        if (!Config.config.enableCache) return undefined;
+        await Config.ready;
+        if (!Config.config?.enableCache) return undefined;
         return this.cache.merge(key, mergeFn);
     }
     async delete(key: K): Promise<void> {
@@ -30,12 +33,13 @@ class ConfigAwareCacheWrapper<K extends string, V> {
     async clear(): Promise<void> {
         return this.cache.clear();
     }
-    getCacheStats(): {
+    async getCacheStats(): Promise<{
         entryCount: number;
         sizeBytes: number;
         maxEntries: number;
         maxSizeBytes: number;
-    } {
+    }> {
+        await this.cache.waitUntilLoaded();
         return this.cache.getCacheStats();
     }
 }

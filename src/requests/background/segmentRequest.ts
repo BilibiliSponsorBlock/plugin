@@ -91,6 +91,7 @@ export async function getSegmentsBackground(
     videoID: NewVideoID,
     ignoreCache: boolean = false
 ): Promise<SegmentResponse> {
+    await Config.ready;
     const { bvId } = parseBvidAndCidFromVideoId(videoID);
     if (!bvId) {
         return { segments: null, status: 404 };

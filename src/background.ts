@@ -309,8 +309,10 @@ function setupBackgroundRequestProxy() {
  * Get cache statistics for segments and video labels caches
  */
 async function getCacheStatsBackground(): Promise<{ segments: CacheStats; videoLabels: CacheStats }> {
-    const segmentStats = segmentsCache.getCacheStats();
-    const videoLabelStats = videoLabelCache.getCacheStats();
+    const [segmentStats, videoLabelStats] = await Promise.all([
+        segmentsCache.getCacheStats(),
+        videoLabelCache.getCacheStats(),
+    ]);
 
     return {
         segments: segmentStats,

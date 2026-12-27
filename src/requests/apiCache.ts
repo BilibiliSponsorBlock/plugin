@@ -40,7 +40,7 @@ export class PersistentTTLCache<K extends string, V> {
     };
 
     private maxPersistWaitTime = 30000;
-    private normalDelay = 5000;
+    private normalDelay = 1000;
 
     constructor(customKey: string, ttlMs: number, maxEntries = 2000, maxSizeBytes = 500 * 1024) {
         this.storageKey = "bsb_cache_" + customKey;
@@ -168,6 +168,7 @@ export class PersistentTTLCache<K extends string, V> {
         if (countAsHit) {
             this.dailyStats.hits++;
             this.dailyStats.sizeBytes += this.getEntrySize(entry);
+            void this.persist();
         }
 
         return entry.value;
@@ -315,6 +316,10 @@ export class PersistentTTLCache<K extends string, V> {
                 this.removeKey(key);
             }
         }
+    }
+
+    async waitUntilLoaded(): Promise<void> {
+        await this.ensureLoaded();
     }
 
     getCacheStats(): {
