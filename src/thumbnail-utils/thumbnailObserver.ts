@@ -65,6 +65,7 @@ export class ThumbnailObserver {
 
             if (nodesRemoved) this.removeDetachedCards();
             for (const card of changedCards) {
+                this.hoverPreloader.resetCard(card);
                 this.dirtyCards.add(card);
             }
             this.labelVisibleCards(changedCards);

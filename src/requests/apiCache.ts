@@ -41,7 +41,7 @@ export class PersistentTTLCache<K extends string, V> {
     };
 
     private maxPersistWaitTime = 30000;
-    private normalDelay = 1000;
+    private normalDelay = 5000;
 
     constructor(customKey: string, ttlMs: number, maxEntries = 2000, maxSizeBytes = 500 * 1024) {
         this.storageKey = "bsb_cache_" + customKey;
@@ -174,7 +174,6 @@ export class PersistentTTLCache<K extends string, V> {
             entry.lastAccessed = Date.now();
             this.dailyStats.hits++;
             this.dailyStats.sizeBytes += this.getEntrySize(entry);
-            void this.persist();
         }
 
         return entry.value;
@@ -235,6 +234,10 @@ export class PersistentTTLCache<K extends string, V> {
                 });
             });
             // Keep the cache and its statistics intact if storage removal fails.
+            if (this.persistTimer != null) clearTimeout(this.persistTimer);
+            this.persistTimer = null;
+            this.firstPersistTime = null;
+            this.persistWaiters.splice(0).forEach((resolve) => resolve());
             this.cache = {} as Record<K, TimestampedValue<V>>;
             this.totalSizeBytes = 0;
             this.resetDailyStats();

@@ -1,7 +1,7 @@
 import Config from "../config";
 import { preloadSegmentsByVideoID } from "../requests/segments";
 import { BVID, NewVideoID } from "../types";
-import { getLabelAnchorSelector } from "./thumbnail-selectors";
+import { getLabelAnchorSelector, getLinkAttribute, getLinkSelectors } from "./thumbnail-selectors";
 import { getThumbnailVideoId } from "./thumbnails";
 
 export const HOVER_PRELOAD_DELAY_MS = 150;
@@ -9,6 +9,7 @@ export const PRELOAD_COOLDOWN_MS = 60_000;
 const POINTER_MOVE_THROTTLE_MS = 50;
 const MAX_RECENT_PRELOADS = 500;
 const TEXT_ONLY_CONTAINER_TYPES = new Set(["playerListPod"]);
+const VIDEO_HREF_PATTERN = /(?:\/video\/|b23\.tv\/|BV[0-9A-Za-z]{10}|av\d+)/i;
 
 const recentPreloads = new Map<BVID, number>();
 
@@ -21,9 +22,9 @@ interface CardHoverBinding {
     onPointerOver: (event: PointerEvent) => void;
     onPointerMove: (event: PointerEvent) => void;
     onPointerOut: (event: PointerEvent) => void;
-    onPointerLeave: () => void;
+    onPointerLeave: (event: PointerEvent) => void;
     onPointerDown: (event: PointerEvent) => void;
-    onClick: () => void;
+    onClick: (event: MouseEvent) => void;
     onAuxClick: (event: MouseEvent) => void;
 }
 
@@ -80,9 +81,8 @@ function getCachedCoverTarget(card: HTMLElement, containerType: string, binding:
     return binding.cachedCover;
 }
 
-function isPointInElementRect(element: Element, event: PointerEvent): boolean {
+function isPointInRect(rect: DOMRect, event: MouseEvent): boolean {
     if (typeof event.clientX !== "number" || typeof event.clientY !== "number") return false;
-    const rect = element.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return false;
     return (
         event.clientX >= rect.left &&
@@ -92,29 +92,59 @@ function isPointInElementRect(element: Element, event: PointerEvent): boolean {
     );
 }
 
+function isPointInsideCover(
+    card: HTMLElement,
+    cover: Element,
+    event: MouseEvent
+): boolean {
+    const rect = cover.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+        return isPointInRect(rect, event);
+    }
+    // If the cover wrapper itself is hidden (e.g. hover preview replaces it), check its immediate non-card container.
+    const parent = cover.parentElement;
+    if (parent && parent !== card && card.contains(parent) && parent.tagName !== "A") {
+        return isPointInRect(parent.getBoundingClientRect(), event);
+    }
+    return false;
+}
+
 function isEventInsideCover(
     card: HTMLElement,
     containerType: string,
     binding: CardHoverBinding,
-    event: PointerEvent
+    event: MouseEvent
 ): boolean {
     const cover = getCachedCoverTarget(card, containerType, binding);
     if (!cover) return false;
     if (event.target instanceof Node && cover.contains(event.target)) {
         return true;
     }
-    if (isPointInElementRect(cover, event)) {
+    return isPointInsideCover(card, cover, event);
+}
+
+function isImmediatePreloadTarget(
+    card: HTMLElement,
+    containerType: string,
+    binding: CardHoverBinding,
+    event: MouseEvent
+): boolean {
+    if (TEXT_ONLY_CONTAINER_TYPES.has(containerType)) {
         return true;
     }
-    // If the cover wrapper itself is hidden (e.g. hover preview replaces it), check its immediate non-card container.
-    const rect = cover.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) {
-        const parent = cover.parentElement;
-        if (parent && parent !== card && card.contains(parent) && parent.tagName !== "A") {
-            return isPointInElementRect(parent, event);
-        }
+    if (isEventInsideCover(card, containerType, binding, event)) {
+        return true;
     }
-    return false;
+    if (!(event.target instanceof Element)) return false;
+
+    const link = event.target.closest(getLinkSelectors(containerType));
+    if (!link || !card.contains(link)) return false;
+
+    const attr = getLinkAttribute(containerType);
+    if (attr !== "href") return true;
+
+    const href = link.getAttribute("href") ?? "";
+    return VIDEO_HREF_PATTERN.test(href);
 }
 
 function pruneRecentPreloads(now: number): void {
@@ -218,25 +248,33 @@ export class ThumbnailHoverPreloader {
                     return;
                 }
                 const cover = getCachedCoverTarget(card, this.containerType, binding);
-                if (cover && (cover.contains(event.relatedTarget) || isPointInElementRect(cover, event))) {
+                if (cover && (cover.contains(event.relatedTarget) || isPointInsideCover(card, cover, event))) {
                     return;
                 }
                 updateHoverState(false);
             },
-            onPointerLeave: () => {
+            onPointerLeave: (event: PointerEvent) => {
+                // Ignore synthetic bubbling pointerleave events dispatched by .sponsorThumbnailLabel to suppress hover autoplay.
+                if (event.bubbles) return;
                 updateHoverState(false);
             },
             onPointerDown: (event: PointerEvent) => {
+                if (event.pointerType === "touch") return;
                 // Trigger immediately on primary (0) or middle-click (1) press for fastest navigation handoff.
-                if (event.button === 0 || event.button === 1) {
+                if (
+                    (event.button === 0 || event.button === 1) &&
+                    isImmediatePreloadTarget(card, this.containerType, binding, event)
+                ) {
                     triggerImmediatePreload();
                 }
             },
-            onClick: () => {
-                triggerImmediatePreload();
+            onClick: (event: MouseEvent) => {
+                if (isImmediatePreloadTarget(card, this.containerType, binding, event)) {
+                    triggerImmediatePreload();
+                }
             },
             onAuxClick: (event: MouseEvent) => {
-                if (event.button === 1) {
+                if (event.button === 1 && isImmediatePreloadTarget(card, this.containerType, binding, event)) {
                     triggerImmediatePreload();
                 }
             },
@@ -250,6 +288,17 @@ export class ThumbnailHoverPreloader {
         card.addEventListener("pointerdown", binding.onPointerDown);
         card.addEventListener("click", binding.onClick);
         card.addEventListener("auxclick", binding.onAuxClick);
+    }
+
+    resetCard(card: HTMLElement): void {
+        const binding = this.bindings.get(card);
+        if (!binding) return;
+
+        binding.hoveringCover = false;
+        binding.preloadedInCurrentHover = false;
+        binding.cachedCover = null;
+        binding.lastMoveCheckAt = 0;
+        this.clearTimer(binding);
     }
 
     detach(card: HTMLElement): void {

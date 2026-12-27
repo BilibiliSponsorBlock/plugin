@@ -1,5 +1,5 @@
 import Config from "../../config";
-import { Category } from "../../types";
+import { CacheStats, Category } from "../../types";
 import { logLocalStorageError } from "../../utils/storage";
 import { PersistentTTLCache } from "../apiCache";
 import { FetchResponse } from "../type/requestType";
@@ -33,12 +33,7 @@ class ConfigAwareCacheWrapper<K extends string, V> {
     async clear(): Promise<void> {
         return this.cache.clear();
     }
-    async getCacheStats(): Promise<{
-        entryCount: number;
-        sizeBytes: number;
-        maxEntries: number;
-        maxSizeBytes: number;
-    }> {
+    async getCacheStats(): Promise<CacheStats & { maxEntries: number; maxSizeBytes: number }> {
         await this.cache.waitUntilLoaded();
         return this.cache.getCacheStats();
     }

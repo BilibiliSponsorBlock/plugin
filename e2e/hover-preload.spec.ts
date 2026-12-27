@@ -59,7 +59,7 @@ test("preloads segments on card hover into background cache and reuses cache on 
     }, initialHomeBvid);
 
     await extensionPage.locator(".e2e-card-title").hover();
-    await extensionPage.waitForTimeout(300);
+    await extensionPage.waitForTimeout(400);
     expect(segmentRequests).toHaveLength(0);
 
     // Hovering the video cover should trigger a background preload request after the dwell delay.

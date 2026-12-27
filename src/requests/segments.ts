@@ -24,12 +24,12 @@ export async function preloadSegmentsByVideoID(videoID: NewVideoID): Promise<boo
         try {
             chrome.runtime.sendMessage(
                 { message: "preloadSegments", videoID },
-                (response?: { ok?: boolean }) => {
+                (response?: { ok?: boolean; skipped?: boolean }) => {
                     if (chrome.runtime.lastError) {
                         resolve(false);
                         return;
                     }
-                    resolve(Boolean(response?.ok));
+                    resolve(Boolean(response?.ok && !response?.skipped));
                 }
             );
         } catch {
