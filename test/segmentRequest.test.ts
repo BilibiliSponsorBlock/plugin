@@ -262,3 +262,36 @@ test("promotes a queued preload when getSegmentsBackground requests the same has
     pending.get("/api/skipSegments/bbbb")!({ ok: true, status: 404, responseText: "" });
     await Promise.all([p1, p2]);
 });
+
+test("skips queued preloads without network requests if enableCache is disabled before dequeue", async () => {
+    const hashMap: Record<string, string> = {
+        BV1000000001: "cccc1111",
+        BV1000000002: "dddd2222",
+        BV1000000003: "eeee3333",
+    };
+    mockedGetVideoIDHash.mockImplementation(async (id: string) => hashMap[id] ?? "abcd1234");
+
+    const pending = new Map<string, (res: FetchResponse) => void>();
+    mockedCallAPI.mockImplementation(
+        (_method: string, url: string) =>
+            new Promise<FetchResponse>((resolve) => {
+                pending.set(url, resolve);
+            })
+    );
+
+    const p1 = preloadSegmentsBackground("BV1000000001+" as NewVideoID);
+    const p2 = preloadSegmentsBackground("BV1000000002+" as NewVideoID);
+    const pQueued = preloadSegmentsBackground("BV1000000003+" as NewVideoID);
+
+    await flushQueue();
+    expect(pending.has("/api/skipSegments/eeee")).toBe(false);
+
+    // Disable cache before the queued task is dequeued.
+    Config.config.enableCache = false;
+    pending.get("/api/skipSegments/cccc")!({ ok: true, status: 404, responseText: "" });
+    pending.get("/api/skipSegments/dddd")!({ ok: true, status: 404, responseText: "" });
+
+    await expect(pQueued).resolves.toEqual({ ok: true, skipped: true });
+    expect(pending.has("/api/skipSegments/eeee")).toBe(false);
+    await Promise.all([p1, p2]);
+});

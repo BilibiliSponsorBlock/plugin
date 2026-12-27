@@ -32,6 +32,10 @@ function drainPreloadQueue(): void {
         // LIFO: prefer the most recently hovered video card over older ones.
         const task = preloadQueue.pop();
         if (!task) break;
+        if (!Config.config?.enableCache || !Config.config?.preloadSegmentsOnHover || isSaveDataEnabled()) {
+            task.resolve({ ok: true, skipped: true });
+            continue;
+        }
         activePreloadCount++;
         void fetchSegmentsByHash(task.hashPrefix, false, false)
             .then((response) => {
