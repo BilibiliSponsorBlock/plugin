@@ -3,6 +3,7 @@ import * as React from "react";
 import { Message } from "../messageTypes";
 import { PortVideo } from "../types";
 import { parseYoutubeID } from "../utils/parseYoutubeID";
+import { formatPortVideoError } from "../requests/portVideo";
 import { RefreshIcon } from "../components/icon/refresh";
 import Config from "../config";
 import { PopupMessageApi } from "./popupMessage";
@@ -59,7 +60,7 @@ export class PortVideoSection extends React.Component<PortVideoProps, PortVideoS
         }
         const ytbID = parseYoutubeID(YtbInput);
         if (!ytbID) {
-            this.props.messageApi.warning("YouTube视频ID有误");
+            this.props.messageApi.warning(chrome.i18n.getMessage("invalidYoutubeVideoId"));
             return;
         }
         this.setState({ loading: true });
@@ -71,11 +72,13 @@ export class PortVideoSection extends React.Component<PortVideoProps, PortVideoS
             })) as { ok?: boolean; error?: string } | undefined;
             if (!response?.ok) {
                 this.props.messageApi.error(
-                    response?.error || chrome.i18n.getMessage("portVideoSubmitFailed")
+                    formatPortVideoError(response?.error, chrome.i18n.getMessage("portVideoSubmitFailed"))
                 );
             }
         } catch (error) {
-            this.props.messageApi.error(error instanceof Error ? error.message : String(error));
+            this.props.messageApi.error(
+                formatPortVideoError(error, chrome.i18n.getMessage("portVideoSubmitFailed"))
+            );
         } finally {
             this.setState({ loading: false });
         }
@@ -93,10 +96,10 @@ export class PortVideoSection extends React.Component<PortVideoProps, PortVideoS
             if (response?.ok) {
                 this.props.messageApi.success(chrome.i18n.getMessage("voted"));
             } else {
-                this.props.messageApi.error(response?.error || "投票失败！");
+                this.props.messageApi.error(formatPortVideoError(response?.error, "投票失败！"));
             }
         } catch (error) {
-            this.props.messageApi.error(error instanceof Error ? error.message : String(error));
+            this.props.messageApi.error(formatPortVideoError(error, "投票失败！"));
         } finally {
             this.setState({ loading: false });
         }

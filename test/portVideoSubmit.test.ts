@@ -2,6 +2,8 @@
 describe("port video submission", () => {
     beforeEach(() => {
         jest.resetModules();
+        jest.dontMock("../src/utils/parseVideoID");
+        jest.dontMock("../src/render/MessageNotice");
         Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
         (global as unknown as { chrome: typeof chrome }).chrome = {
             runtime: {
@@ -130,6 +132,10 @@ describe("port video submission", () => {
             .fn()
             .mockResolvedValueOnce({ ok: false, error: "视频时长不一致" })
             .mockResolvedValueOnce({ ok: false })
+            .mockResolvedValueOnce({
+                ok: false,
+                error: JSON.stringify({ ok: false, error: "upstream_offline", survivalMode: true }),
+            })
             .mockRejectedValueOnce(new Error("network error"))
             .mockResolvedValueOnce({ ok: true });
 
@@ -174,6 +180,12 @@ describe("port video submission", () => {
         await testAct(async () => {
             button.click();
         });
+        expect(messageApi.error).toHaveBeenCalledWith("portVideoUpstreamOffline");
+        expect(ref.current.state.loading).toBe(false);
+
+        await testAct(async () => {
+            button.click();
+        });
         expect(messageApi.error).toHaveBeenCalledWith("network error");
         expect(ref.current.state.loading).toBe(false);
 
@@ -181,7 +193,58 @@ describe("port video submission", () => {
             button.click();
         });
         expect(ref.current.state.loading).toBe(false);
-        expect(messageApi.error).toHaveBeenCalledTimes(3);
+        expect(messageApi.error).toHaveBeenCalledTimes(4);
+
+        await testAct(async () => {
+            root.unmount();
+        });
+    });
+
+    test("DescriptionPortPillComponent rejects invalid YouTube IDs and formats upstream_offline errors", async () => {
+        const showMessage = jest.fn();
+        jest.doMock("../src/render/MessageNotice", () => ({ showMessage }));
+
+        const ReactMod = await import("react");
+        const { act: testAct } = ReactMod;
+        const { createRoot } = await import("react-dom/client");
+        const { DescriptionPortPillComponent } = await import("../src/components/DescriptionPortPillComponent");
+
+        const onSubmitPortVideo = jest
+            .fn()
+            .mockRejectedValueOnce(JSON.stringify({ ok: false, error: "upstream_offline", survivalMode: true }));
+
+        const container = document.createElement("div");
+        const root = createRoot(container);
+
+        await testAct(async () => {
+            root.render(
+                ReactMod.createElement(DescriptionPortPillComponent, {
+                    bvID: "BV1xx411c7mD" as never,
+                    ytbID: null as never,
+                    showYtbVideoButton: true,
+                    onSubmitPortVideo,
+                    onVote: jest.fn(),
+                    onRefresh: jest.fn(),
+                })
+            );
+        });
+
+        const input = container.querySelector<HTMLInputElement>("input");
+        const button = container.querySelector<HTMLButtonElement>("button.active");
+
+        input.value = "not-a-valid-youtube-link";
+        await testAct(async () => {
+            button.click();
+        });
+        expect(onSubmitPortVideo).not.toHaveBeenCalled();
+        expect(showMessage).toHaveBeenCalledWith("invalidYoutubeVideoId", "warning");
+
+        input.value = "https://www.youtube.com/watch?v=dQw4w9WgXcQ";
+        await testAct(async () => {
+            button.click();
+        });
+        expect(onSubmitPortVideo).toHaveBeenCalledWith("dQw4w9WgXcQ");
+        expect(showMessage).toHaveBeenCalledWith("portVideoUpstreamOffline", "error");
 
         await testAct(async () => {
             root.unmount();

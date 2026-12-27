@@ -1797,6 +1797,12 @@
     "portVideoSubmitFailed": {
         "message": "Failed to submit reposted video!"
     },
+    "invalidYoutubeVideoId": {
+        "message": "Invalid YouTube video ID"
+    },
+    "portVideoUpstreamOffline": {
+        "message": "The current server mirror cannot reach the primary server (survival mode). Please switch to the primary server or try again later."
+    },
     "bindPortVideo": {
         "message": "Sync Reposted Video"
     },

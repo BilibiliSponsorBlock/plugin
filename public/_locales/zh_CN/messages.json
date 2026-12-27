@@ -1797,6 +1797,12 @@
     "portVideoSubmitFailed": {
         "message": "视频提交失败！"
     },
+    "invalidYoutubeVideoId": {
+        "message": "YouTube 视频 ID 有误"
+    },
+    "portVideoUpstreamOffline": {
+        "message": "当前镜像节点暂时无法连接主站（本地生存模式），无法提交。请切换至主站节点或稍后重试。"
+    },
     "bindPortVideo": {
         "message": "同步搬运视频"
     },
