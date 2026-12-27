@@ -33,9 +33,10 @@ const label = (videoID: string, ...categories: string[]) => ({
         videoDuration: 100,
     })),
 });
-const bv = (id: string) => id as BVID;
+const bv = (id: number | string) =>
+    (typeof id === "string" && id.length === 12 ? id : `BV1${String(id).padStart(9, "0")}`) as BVID;
 const bvids = (count: number): BVID[] =>
-    Array.from({ length: count }, (_, i) => bv(`BV${String(i).padStart(3, "0")}`));
+    Array.from({ length: count }, (_, i) => bv(i));
 
 beforeEach(() => {
     api.mockReset().mockResolvedValue(reply([]));
@@ -49,47 +50,82 @@ beforeEach(() => {
 
 test("posts one batch request, dedupes bvids, aggregates categories and caches every result", async () => {
     api.mockResolvedValueOnce(reply([
-        label("BV1", "aigc_video"),
-        label("BV1", "sponsor"),
-        label("BV2", "aigc_video"),
-        label("BV3", "sponsor"),
+        label(bv(1), "aigc_video"),
+        label(bv(1), "sponsor"),
+        label(bv(2), "aigc_video"),
+        label(bv(3), "sponsor"),
     ]));
 
-    const result = await getVideoLabelsBackground([bv("BV1"), bv("BV1"), bv("BV2"), bv("BV3"), bv("BV4")], false);
+    const result = await getVideoLabelsBackground([bv(1), bv(1), bv(2), bv(3), bv(4)], false);
 
     expect(api).toHaveBeenCalledTimes(1);
     expect(api.mock.calls[0].slice(0, 3)).toEqual([
         "POST",
         "/api/videoLabels/batch",
-        { videoIDs: ["BV1", "BV2", "BV3", "BV4"] },
+        { videoIDs: [bv(1), bv(2), bv(3), bv(4)] },
     ]);
-    expect(result).toEqual({ BV1: "sponsor", BV2: null, BV3: "sponsor", BV4: null });
+    expect(result).toEqual({ [bv(1)]: "sponsor", [bv(2)]: null, [bv(3)]: "sponsor", [bv(4)]: null });
     expect(cache.set).toHaveBeenCalledTimes(4);
-    expect(cache.set).toHaveBeenCalledWith("BV2", "aigc_video");
+    expect(cache.set).toHaveBeenCalledWith(bv(2), "aigc_video");
+});
+
+test("coalesces concurrent label lookups into one batch request", async () => {
+    api.mockResolvedValueOnce(reply([
+        label(bv(1), "sponsor"),
+        label(bv(2), "sponsor"),
+    ]));
+
+    const [first, second, third] = await Promise.all([
+        getVideoLabelBackground(`${bv(1)}+123` as never, false),
+        getVideoLabelsBackground([bv(1), bv(2)], false),
+        getVideoLabelBackground(bv(3), false),
+    ]);
+
+    expect(api).toHaveBeenCalledTimes(1);
+    expect(api.mock.calls[0].slice(0, 3)).toEqual([
+        "POST",
+        "/api/videoLabels/batch",
+        { videoIDs: [bv(1), bv(2), bv(3)] },
+    ]);
+    expect(first).toBe("sponsor");
+    expect(second).toEqual({ [bv(1)]: "sponsor", [bv(2)]: "sponsor" });
+    expect(third).toBeNull();
+});
+
+test("filters invalid video IDs so one malformed ID cannot fail the batch", async () => {
+    api.mockResolvedValueOnce(reply([label(bv(1), "sponsor")]));
+
+    const result = await getVideoLabelsBackground(["BV1" as BVID, "invalid" as BVID, bv(1)], false);
+
+    expect(api).toHaveBeenCalledTimes(1);
+    expect(api.mock.calls[0][2]).toEqual({ videoIDs: [bv(1)] });
+    expect(result).toEqual({ [bv(1)]: "sponsor" });
+    expect(cache.set).toHaveBeenCalledTimes(1);
+    expect(cache.set).toHaveBeenCalledWith(bv(1), "sponsor");
 });
 
 test("cached videos are skipped and disabled categories are filtered before returning", async () => {
     (cache.get as jest.Mock).mockImplementation(async (bvId: string) =>
-        bvId === "BV1" ? "sponsor" : bvId === "BV2" ? "aigc_video" : undefined
+        bvId === bv(1) ? "sponsor" : bvId === bv(2) ? "aigc_video" : undefined
     );
 
-    const result = await getVideoLabelsBackground([bv("BV1"), bv("BV2"), bv("BV3")], false);
+    const result = await getVideoLabelsBackground([bv(1), bv(2), bv(3)], false);
 
-    expect(result).toEqual({ BV1: "sponsor", BV2: null, BV3: null });
+    expect(result).toEqual({ [bv(1)]: "sponsor", [bv(2)]: null, [bv(3)]: null });
     expect(api).toHaveBeenCalledTimes(1);
-    expect(api.mock.calls[0][2]).toEqual({ videoIDs: ["BV3"] });
+    expect(api.mock.calls[0][2]).toEqual({ videoIDs: [bv(3)] });
 });
 
-test("refreshCache bypasses cache and refreshes stored entries", async () => {
+test("refreshCache bypasses cache and coalescing queue and refreshes stored entries", async () => {
     (cache.get as jest.Mock).mockResolvedValue("sponsor");
-    api.mockResolvedValueOnce(reply([label("BV1", "sponsor")]));
+    api.mockResolvedValueOnce(reply([label(bv(1), "sponsor")]));
 
-    const result = await getVideoLabelsBackground([bv("BV1")], true);
+    const result = await getVideoLabelsBackground([bv(1)], true);
 
     expect(cache.get).not.toHaveBeenCalled();
     expect(api).toHaveBeenCalledTimes(1);
-    expect(result).toEqual({ BV1: "sponsor" });
-    expect(cache.set).toHaveBeenCalledWith("BV1", "sponsor");
+    expect(result).toEqual({ [bv(1)]: "sponsor" });
+    expect(cache.set).toHaveBeenCalledWith(bv(1), "sponsor");
 });
 
 test("splits more than 100 bvids into multiple batch requests", async () => {
@@ -106,24 +142,24 @@ test("splits more than 100 bvids into multiple batch requests", async () => {
 test("failed batch does not poison cache and returns null categories", async () => {
     api.mockResolvedValueOnce({ status: 500, ok: false, responseText: "" });
 
-    const result = await getVideoLabelsBackground([bv("BV1")], false);
+    const result = await getVideoLabelsBackground([bv(1)], false);
 
-    expect(result).toEqual({ BV1: null });
+    expect(result).toEqual({ [bv(1)]: null });
     expect(cache.set).not.toHaveBeenCalled();
 });
 
 test("malformed JSON is treated as a failed batch", async () => {
     api.mockResolvedValueOnce({ status: 200, ok: true, responseText: "not json" });
 
-    const result = await getVideoLabelsBackground([bv("BV1")], false);
+    const result = await getVideoLabelsBackground([bv(1)], false);
 
-    expect(result).toEqual({ BV1: null });
+    expect(result).toEqual({ [bv(1)]: null });
     expect(cache.set).not.toHaveBeenCalled();
 });
 
 test("single-video wrapper parses bvid and reuses the batch path", async () => {
-    api.mockResolvedValueOnce(reply([label("BV2", "sponsor")]));
+    api.mockResolvedValueOnce(reply([label(bv(2), "sponsor")]));
 
-    await expect(getVideoLabelBackground("BV2+123" as never, false)).resolves.toBe("sponsor");
-    expect(api.mock.calls[0][2]).toEqual({ videoIDs: ["BV2"] });
+    await expect(getVideoLabelBackground(`${bv(2)}+123` as never, false)).resolves.toBe("sponsor");
+    expect(api.mock.calls[0][2]).toEqual({ videoIDs: [bv(2)] });
 });

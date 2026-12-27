@@ -89,7 +89,7 @@ describe("submitVote background request", () => {
         expect(parsed.searchParams.get("category")).toBe("self promo/extra");
     });
 
-    test("invalidates both segment and label caches for the bvId hash prefix only on ok responses", async () => {
+    test("invalidates segment cache by hash prefix and label cache by bvId only on ok responses", async () => {
         mockConfig.config = { userID: "user-1" };
         resolveReady();
 
@@ -97,7 +97,7 @@ describe("submitVote background request", () => {
         await submitVote(0, "seg-1", undefined, "BV1abc123456+987654" as NewVideoID);
         expect(getVideoIDHash).toHaveBeenCalledWith("BV1abc123456");
         expect(deleteSegmentsCache).toHaveBeenCalledWith("abcd");
-        expect(deleteVideoLabelCache).toHaveBeenCalledWith("abcd");
+        expect(deleteVideoLabelCache).toHaveBeenCalledWith("BV1abc123456");
 
         deleteSegmentsCache.mockClear();
         deleteVideoLabelCache.mockClear();

@@ -32,10 +32,20 @@ export async function routeMockSponsorSegments(
 export async function routeMockVideoLabels(
     context: BrowserContext,
     labels: MockVideoLabel[],
-    onRequest?: (url: string) => void
+    onRequest?: (url: string, body?: unknown) => void
 ): Promise<void> {
     await context.route(sponsorBlockApiPattern("/api/videoLabels/**"), async (route) => {
-        onRequest?.(route.request().url());
+        const request = route.request();
+        let body: unknown;
+        const postData = request.postData();
+        if (postData) {
+            try {
+                body = JSON.parse(postData);
+            } catch {
+                body = postData;
+            }
+        }
+        onRequest?.(request.url(), body);
         await route.fulfill({
             status: 200,
             contentType: "application/json; charset=utf-8",

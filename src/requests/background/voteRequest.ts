@@ -36,7 +36,7 @@ export async function submitVote(type?: number | null, UUID?: string, category?:
                     const hashPrefix = (await getVideoIDHash(bvId)).slice(0, 4);
                     await Promise.all([
                         segmentsCache.delete(hashPrefix),
-                        videoLabelCache.delete(hashPrefix),
+                        videoLabelCache.delete(bvId),
                     ]).catch(() => undefined);
                 }
             }

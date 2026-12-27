@@ -1,5 +1,5 @@
 import { getLinkAttribute, getThumbnailSelectors } from "./thumbnail-selectors";
-import { labelThumbnail } from "./thumbnails";
+import { labelThumbnails } from "./thumbnails";
 
 /** Watch cards cheaply; only resolve IDs, request labels and touch their DOM while visible. */
 export class ThumbnailObserver {
@@ -18,16 +18,18 @@ export class ThumbnailObserver {
         this.selector = getThumbnailSelectors(containerType);
         // The viewport root also respects clipping by nested playlist scroll containers.
         this.visibilityObserver = new IntersectionObserver((entries) => {
+            const newlyVisible: HTMLElement[] = [];
             for (const entry of entries) {
                 const card = entry.target as HTMLElement;
                 if (!this.cards.has(card)) continue;
                 if (entry.isIntersecting && entry.boundingClientRect.width > 0 && entry.boundingClientRect.height > 0) {
                     this.visibleCards.add(card);
-                    this.labelVisibleCard(card);
+                    newlyVisible.push(card);
                 } else {
                     this.visibleCards.delete(card);
                 }
             }
+            this.labelVisibleCards(newlyVisible);
         });
 
         this.mutationObserver = new MutationObserver((mutations) => {
@@ -61,8 +63,8 @@ export class ThumbnailObserver {
             if (nodesRemoved) this.removeDetachedCards();
             for (const card of changedCards) {
                 this.dirtyCards.add(card);
-                this.labelVisibleCard(card);
             }
+            this.labelVisibleCards(changedCards);
         });
         this.mutationObserver.observe(container, {
             attributes: true,
@@ -80,7 +82,7 @@ export class ThumbnailObserver {
         if (invalidateLabels) {
             for (const card of this.cards) this.dirtyCards.add(card);
         }
-        for (const card of this.visibleCards) this.labelVisibleCard(card);
+        this.labelVisibleCards(this.visibleCards);
     }
 
     disconnect(): void {
@@ -115,14 +117,22 @@ export class ThumbnailObserver {
         }
     }
 
-    private labelVisibleCard(card: HTMLElement): void {
-        if (this.dirtyCards.has(card) && this.visibleCards.has(card) && card.isConnected && this.container.contains(card)) {
-            // Leaving the viewport retains the label, including a cached "no label" result.
-            // Only card mutations or an explicit settings refresh make it dirty again.
-            this.dirtyCards.delete(card);
-            void labelThumbnail(card, this.containerType).catch(() => {
-                if (this.cards.has(card)) this.dirtyCards.add(card);
-            });
+    private labelVisibleCards(cards: Iterable<HTMLElement>): void {
+        const batch: HTMLElement[] = [];
+        for (const card of cards) {
+            if (this.dirtyCards.has(card) && this.visibleCards.has(card) && card.isConnected && this.container.contains(card)) {
+                // Leaving the viewport retains the label, including a cached "no label" result.
+                // Only card mutations or an explicit settings refresh make it dirty again.
+                this.dirtyCards.delete(card);
+                batch.push(card);
+            }
         }
+        if (batch.length === 0) return;
+
+        void labelThumbnails(batch, this.containerType).catch(() => {
+            for (const card of batch) {
+                if (this.cards.has(card)) this.dirtyCards.add(card);
+            }
+        });
     }
 }

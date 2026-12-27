@@ -16,14 +16,17 @@ test("only fetches visible playlist labels and updates cards as the playlist cha
         fullVideoLabelsOnThumbnailsMode: 1,
         dynamicAndCommentSponsorBlocker: false,
     });
-    const requests: string[] = [];
+    const requests: Array<{ url: string; videoIDs: string[] }> = [];
     await routeMockVideoLabels(
         extensionContext,
         Array.from({ length: 992 }, (_, index) => ({
             videoID: bvid(index),
             category: index === 991 ? "selfpromo" : "sponsor",
         })),
-        (url) => requests.push(url)
+        (url, body) => {
+            const payload = body as { videoIDs?: string[] } | undefined;
+            requests.push({ url, videoIDs: payload?.videoIDs ?? [] });
+        }
     );
     const url = "https://www.bilibili.com/video/BV1hUvpewEYD/";
     await extensionPage.route(url, (route) => route.fulfill({
@@ -55,6 +58,9 @@ test("only fetches visible playlist labels and updates cards as the playlist cha
     expect(await playlist.locator("[data-bsb-bvid]").count()).toBeLessThanOrEqual(5);
     expect(requests.length).toBeGreaterThan(0);
     expect(requests.length).toBeLessThanOrEqual(5);
+    expect(requests[0].url).toMatch(/\/api\/videoLabels\/batch$/);
+    expect(requests[0].videoIDs).toEqual(expect.arrayContaining([bvid(0), bvid(1), bvid(2), bvid(3)]));
+    expect(requests.reduce((total, request) => total + request.videoIDs.length, 0)).toBeLessThanOrEqual(5);
     const initialRequestCount = requests.length;
 
     // Reusing a row outside the scroll viewport must not start a request.
