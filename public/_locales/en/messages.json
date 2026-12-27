@@ -1794,6 +1794,9 @@
     "refreshFailed": {
         "message": "Update failed!"
     },
+    "portVideoSubmitFailed": {
+        "message": "Failed to submit reposted video!"
+    },
     "bindPortVideo": {
         "message": "Sync Reposted Video"
     },

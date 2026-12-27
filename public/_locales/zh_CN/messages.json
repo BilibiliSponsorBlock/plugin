@@ -1794,6 +1794,9 @@
     "refreshFailed": {
         "message": "更新失败！"
     },
+    "portVideoSubmitFailed": {
+        "message": "视频提交失败！"
+    },
     "bindPortVideo": {
         "message": "同步搬运视频"
     },
