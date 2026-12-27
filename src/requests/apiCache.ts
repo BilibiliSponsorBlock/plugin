@@ -5,6 +5,7 @@ type TimestampedValue<V> = {
     maxAge: number;
     value: V;
     size?: number;
+    lastAccessed?: number;
 };
 
 type StoredData<K extends string, V> = {
@@ -136,10 +137,14 @@ export class PersistentTTLCache<K extends string, V> {
         return !entry.maxAge || Date.now() >= entry.maxAge;
     }
 
-    private getEntriesByCreationTime(): [K, TimestampedValue<V>][] {
+    private getEntriesByEvictionOrder(): [K, TimestampedValue<V>][] {
         return Object.entries(this.cache)
             .map(([key, value]) => [key as K, value as TimestampedValue<V>] as [K, TimestampedValue<V>])
-            .sort(([, a], [, b]) => a.maxAge - b.maxAge);
+            .sort(([, a], [, b]) => {
+                const aOrder = a.lastAccessed ?? a.maxAge - this.ttlMs;
+                const bOrder = b.lastAccessed ?? b.maxAge - this.ttlMs;
+                return aOrder - bOrder;
+            });
     }
 
     private removeKey(key: K): void {
@@ -166,6 +171,7 @@ export class PersistentTTLCache<K extends string, V> {
         }
 
         if (countAsHit) {
+            entry.lastAccessed = Date.now();
             this.dailyStats.hits++;
             this.dailyStats.sizeBytes += this.getEntrySize(entry);
             void this.persist();
@@ -177,9 +183,10 @@ export class PersistentTTLCache<K extends string, V> {
     async set(key: K, value: V): Promise<void> {
         return this.queueOperation(async () => {
             await this.ensureLoaded();
+            const now = Date.now();
             const newSize = this.calculateSize(value);
             this.removeKey(key);
-            this.cache[key] = { value, maxAge: Date.now() + this.ttlMs, size: newSize } as TimestampedValue<V>;
+            this.cache[key] = { value, maxAge: now + this.ttlMs, size: newSize, lastAccessed: now } as TimestampedValue<V>;
             this.totalSizeBytes += newSize;
             this.persist();
         });
@@ -188,10 +195,11 @@ export class PersistentTTLCache<K extends string, V> {
     async merge(key: K, mergeFn: (oldValue: V | undefined) => V): Promise<V> {
         return this.queueOperation(async () => {
             await this.ensureLoaded();
+            const now = Date.now();
             const next = mergeFn(this.cache[key]?.value);
             const newSize = this.calculateSize(next);
             this.removeKey(key);
-            this.cache[key] = { value: next, maxAge: Date.now() + this.ttlMs, size: newSize } as TimestampedValue<V>;
+            this.cache[key] = { value: next, maxAge: now + this.ttlMs, size: newSize, lastAccessed: now } as TimestampedValue<V>;
             this.totalSizeBytes += newSize;
             this.persist();
             return next;
@@ -301,7 +309,7 @@ export class PersistentTTLCache<K extends string, V> {
 
         if (!needsEviction) return;
 
-        const entriesByAge = this.getEntriesByCreationTime();
+        const entriesByAge = this.getEntriesByEvictionOrder();
 
         let entriesToRemove = Math.max(0, keys.length - this.maxEntries);
 

@@ -6,6 +6,7 @@ import { getThumbnailVideoId } from "./thumbnails";
 
 export const HOVER_PRELOAD_DELAY_MS = 150;
 export const PRELOAD_COOLDOWN_MS = 60_000;
+const POINTER_MOVE_THROTTLE_MS = 50;
 const MAX_RECENT_PRELOADS = 500;
 const TEXT_ONLY_CONTAINER_TYPES = new Set(["playerListPod"]);
 
@@ -14,15 +15,29 @@ const recentPreloads = new Map<BVID, number>();
 interface CardHoverBinding {
     timer: ReturnType<typeof setTimeout> | null;
     hoveringCover: boolean;
+    preloadedInCurrentHover: boolean;
+    cachedCover: Element | null;
+    lastMoveCheckAt: number;
     onPointerOver: (event: PointerEvent) => void;
     onPointerMove: (event: PointerEvent) => void;
     onPointerOut: (event: PointerEvent) => void;
     onPointerLeave: () => void;
+    onPointerDown: (event: PointerEvent) => void;
     onClick: () => void;
+    onAuxClick: (event: MouseEvent) => void;
+}
+
+function isSaveDataEnabled(): boolean {
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    return Boolean(connection?.saveData);
 }
 
 function shouldPreloadSegments(): boolean {
-    return Boolean(Config.config?.enableCache && Config.config?.preloadSegmentsOnHover);
+    return Boolean(
+        Config.config?.enableCache &&
+        Config.config?.preloadSegmentsOnHover &&
+        !isSaveDataEnabled()
+    );
 }
 
 /**
@@ -57,6 +72,14 @@ export function resolveCoverTarget(card: HTMLElement, containerType: string): El
     return target;
 }
 
+function getCachedCoverTarget(card: HTMLElement, containerType: string, binding: CardHoverBinding): Element | null {
+    if (binding.cachedCover && binding.cachedCover.isConnected && card.contains(binding.cachedCover)) {
+        return binding.cachedCover;
+    }
+    binding.cachedCover = resolveCoverTarget(card, containerType);
+    return binding.cachedCover;
+}
+
 function isPointInElementRect(element: Element, event: PointerEvent): boolean {
     if (typeof event.clientX !== "number" || typeof event.clientY !== "number") return false;
     const rect = element.getBoundingClientRect();
@@ -69,8 +92,13 @@ function isPointInElementRect(element: Element, event: PointerEvent): boolean {
     );
 }
 
-function isEventInsideCover(card: HTMLElement, containerType: string, event: PointerEvent): boolean {
-    const cover = resolveCoverTarget(card, containerType);
+function isEventInsideCover(
+    card: HTMLElement,
+    containerType: string,
+    binding: CardHoverBinding,
+    event: PointerEvent
+): boolean {
+    const cover = getCachedCoverTarget(card, containerType, binding);
     if (!cover) return false;
     if (event.target instanceof Node && cover.contains(event.target)) {
         return true;
@@ -123,6 +151,7 @@ export class ThumbnailHoverPreloader {
             if (!insideCover) {
                 if (binding.hoveringCover) {
                     binding.hoveringCover = false;
+                    binding.preloadedInCurrentHover = false;
                     this.clearTimer(binding);
                 }
                 return;
@@ -130,6 +159,7 @@ export class ThumbnailHoverPreloader {
 
             if (binding.hoveringCover) return;
             binding.hoveringCover = true;
+            binding.preloadedInCurrentHover = false;
             this.clearTimer(binding);
             binding.timer = setTimeout(() => {
                 binding.timer = null;
@@ -141,31 +171,53 @@ export class ThumbnailHoverPreloader {
                 ) {
                     return;
                 }
+                binding.preloadedInCurrentHover = true;
                 void this.triggerPreload(card);
             }, this.hoverDelayMs);
         };
 
-        const handlePointerPosition = (event: PointerEvent) => {
-            if (event.pointerType === "touch") return;
-            if (!shouldPreloadSegments()) {
-                updateHoverState(false);
-                return;
-            }
-            updateHoverState(isEventInsideCover(card, this.containerType, event));
+        const triggerImmediatePreload = () => {
+            this.clearTimer(binding);
+            if (!shouldPreloadSegments()) return;
+            binding.preloadedInCurrentHover = true;
+            void this.triggerPreload(card);
         };
 
         const binding: CardHoverBinding = {
             timer: null,
             hoveringCover: false,
-            onPointerOver: handlePointerPosition,
-            onPointerMove: handlePointerPosition,
+            preloadedInCurrentHover: false,
+            cachedCover: null,
+            lastMoveCheckAt: 0,
+            onPointerOver: (event: PointerEvent) => {
+                if (event.pointerType === "touch") return;
+                if (!shouldPreloadSegments()) {
+                    updateHoverState(false);
+                    return;
+                }
+                updateHoverState(isEventInsideCover(card, this.containerType, binding, event));
+            },
+            onPointerMove: (event: PointerEvent) => {
+                if (event.pointerType === "touch") return;
+                // Already triggered preload for this hover session; skip per-pixel layout checks until leave/out.
+                if (binding.hoveringCover && binding.preloadedInCurrentHover) return;
+                const now = Date.now();
+                if (now - binding.lastMoveCheckAt < POINTER_MOVE_THROTTLE_MS) return;
+                binding.lastMoveCheckAt = now;
+
+                if (!shouldPreloadSegments()) {
+                    updateHoverState(false);
+                    return;
+                }
+                updateHoverState(isEventInsideCover(card, this.containerType, binding, event));
+            },
             onPointerOut: (event: PointerEvent) => {
                 if (!binding.hoveringCover) return;
                 if (!(event.relatedTarget instanceof Node) || !card.contains(event.relatedTarget)) {
                     updateHoverState(false);
                     return;
                 }
-                const cover = resolveCoverTarget(card, this.containerType);
+                const cover = getCachedCoverTarget(card, this.containerType, binding);
                 if (cover && (cover.contains(event.relatedTarget) || isPointInElementRect(cover, event))) {
                     return;
                 }
@@ -174,10 +226,19 @@ export class ThumbnailHoverPreloader {
             onPointerLeave: () => {
                 updateHoverState(false);
             },
+            onPointerDown: (event: PointerEvent) => {
+                // Trigger immediately on primary (0) or middle-click (1) press for fastest navigation handoff.
+                if (event.button === 0 || event.button === 1) {
+                    triggerImmediatePreload();
+                }
+            },
             onClick: () => {
-                this.clearTimer(binding);
-                if (!shouldPreloadSegments()) return;
-                void this.triggerPreload(card);
+                triggerImmediatePreload();
+            },
+            onAuxClick: (event: MouseEvent) => {
+                if (event.button === 1) {
+                    triggerImmediatePreload();
+                }
             },
         };
 
@@ -186,7 +247,9 @@ export class ThumbnailHoverPreloader {
         card.addEventListener("pointermove", binding.onPointerMove);
         card.addEventListener("pointerout", binding.onPointerOut);
         card.addEventListener("pointerleave", binding.onPointerLeave);
+        card.addEventListener("pointerdown", binding.onPointerDown);
         card.addEventListener("click", binding.onClick);
+        card.addEventListener("auxclick", binding.onAuxClick);
     }
 
     detach(card: HTMLElement): void {
@@ -194,12 +257,16 @@ export class ThumbnailHoverPreloader {
         if (!binding) return;
 
         binding.hoveringCover = false;
+        binding.preloadedInCurrentHover = false;
+        binding.cachedCover = null;
         this.clearTimer(binding);
         card.removeEventListener("pointerover", binding.onPointerOver);
         card.removeEventListener("pointermove", binding.onPointerMove);
         card.removeEventListener("pointerout", binding.onPointerOut);
         card.removeEventListener("pointerleave", binding.onPointerLeave);
+        card.removeEventListener("pointerdown", binding.onPointerDown);
         card.removeEventListener("click", binding.onClick);
+        card.removeEventListener("auxclick", binding.onAuxClick);
         this.bindings.delete(card);
     }
 

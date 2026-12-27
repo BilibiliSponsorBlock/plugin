@@ -60,7 +60,7 @@ export const rawSegmentsCache = new PersistentTTLCache<string, FetchResponse>(
     SEGMENTS_RESPONSE_CACHE_KEY,
     HOUR_MS,
     1000,
-    500 * 1024
+    2 * 1024 * 1024
 );
 export const segmentsCache = new ConfigAwareCacheWrapper(rawSegmentsCache);
 
