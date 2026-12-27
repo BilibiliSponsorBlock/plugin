@@ -7,7 +7,7 @@ import { checkExtensionUpdate, setupExtensionUpdates } from "./requests/backgrou
 import { checkSponsorRegexConfigUpdate } from "./requests/background/sponsorRegexConfigUpdate";
 import { callAPI, serverRouter } from "./requests/background-request-proxy";
 import { clearAllCacheBackground, segmentsCache, videoLabelCache } from "./requests/background/backgroundCache";
-import { getSegmentsBackground } from "./requests/background/segmentRequest";
+import { getSegmentsBackground, preloadSegmentsBackground } from "./requests/background/segmentRequest";
 import { getVideoLabelBackground, getVideoLabelsBackground } from "./requests/background/videoLabelRequest";
 import { submitVote } from "./requests/background/voteRequest";
 import { BVID, CacheStats, NewVideoID } from "./types";
@@ -255,6 +255,13 @@ function setupBackgroundRequestProxy() {
             )
                 .then((response) => callback({ response }))
                 .catch(() => callback({ response: { segments: null, status: -1 } }));
+            return true;
+        }
+
+        if (request.message === "preloadSegments") {
+            preloadSegmentsBackground(request.videoID as NewVideoID)
+                .then((result) => callback(result))
+                .catch(() => callback({ ok: false }));
             return true;
         }
 

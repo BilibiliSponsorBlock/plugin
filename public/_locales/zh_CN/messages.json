@@ -975,6 +975,12 @@
     "enableCacheDescription": {
         "message": "启用缓存可以提高视频片段和标签的加载速度。关闭时会清除所有已存储的缓存数据。"
     },
+    "preloadSegmentsOnHover": {
+        "message": "悬停视频卡片时预载片段"
+    },
+    "preloadSegmentsOnHoverDescription": {
+        "message": "鼠标悬停在视频卡片上时，在后台提前获取该视频的空降片段并存入缓存，加快打开视频后的加载速度。"
+    },
     "cacheType": {
         "message": "缓存类型"
     },

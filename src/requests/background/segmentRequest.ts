@@ -8,6 +8,8 @@ import { callAPI } from "../background-request-proxy";
 import { FetchResponse, SegmentResponse } from "../type/requestType";
 import { segmentsCache } from "./backgroundCache";
 
+const inFlightHashRequests = new Map<string, Promise<FetchResponse>>();
+
 function getEnabledActionTypes(forceFullVideo = false): ActionType[] {
     const actionTypes = [ActionType.Skip, ActionType.Poi];
     if (Config.config.muteSegments) {
@@ -21,22 +23,68 @@ function getEnabledActionTypes(forceFullVideo = false): ActionType[] {
 
 async function fetchSegmentsByHash(
     hashPrefix: string,
-    ignoreCache: boolean
+    ignoreCache: boolean,
+    countAsHit = true
 ): Promise<FetchResponse> {
     if (ignoreCache) {
         await segmentsCache.delete(hashPrefix);
     } else {
-        const cachedData = await segmentsCache.get(hashPrefix, true);
+        const cachedData = await segmentsCache.get(hashPrefix, countAsHit);
         if (cachedData) {
             return cachedData;
         }
+        const inFlight = inFlightHashRequests.get(hashPrefix);
+        if (inFlight) {
+            return inFlight;
+        }
     }
 
-    const response = await callAPI("GET", `/api/skipSegments/${hashPrefix}`, {}, ignoreCache);
-    if (response.status == 200 || response.status == 404) {
-        await segmentsCache.set(hashPrefix, response);
+    const requestPromise = (async () => {
+        const response = await callAPI("GET", `/api/skipSegments/${hashPrefix}`, {}, ignoreCache);
+        if (response.status == 200 || response.status == 404) {
+            await segmentsCache.set(hashPrefix, response);
+        }
+        return response;
+    })();
+
+    inFlightHashRequests.set(hashPrefix, requestPromise);
+    try {
+        return await requestPromise;
+    } finally {
+        if (inFlightHashRequests.get(hashPrefix) === requestPromise) {
+            inFlightHashRequests.delete(hashPrefix);
+        }
     }
-    return response;
+}
+
+export interface PreloadSegmentsResult {
+    ok: boolean;
+    cached?: boolean;
+    skipped?: boolean;
+}
+
+export async function preloadSegmentsBackground(videoID: NewVideoID): Promise<PreloadSegmentsResult> {
+    await Config.ready;
+    if (!Config.config?.enableCache || !Config.config?.preloadSegmentsOnHover) {
+        return { ok: true, skipped: true };
+    }
+
+    const { bvId } = parseBvidAndCidFromVideoId(videoID);
+    if (!bvId) {
+        return { ok: false, skipped: true };
+    }
+
+    const hashPrefix = (await getVideoIDHash(bvId)).slice(0, 4);
+    const cachedData = await segmentsCache.get(hashPrefix, false);
+    if (cachedData) {
+        return { ok: true, cached: true };
+    }
+
+    const response = await fetchSegmentsByHash(hashPrefix, false, false);
+    return {
+        ok: response.ok || response.status === 404,
+        cached: false,
+    };
 }
 
 export async function getSegmentsBackground(

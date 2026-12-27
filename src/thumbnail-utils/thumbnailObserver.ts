@@ -1,3 +1,4 @@
+import { ThumbnailHoverPreloader } from "./hoverPreload";
 import { getLinkAttribute, getThumbnailSelectors } from "./thumbnail-selectors";
 import { labelThumbnails } from "./thumbnails";
 
@@ -8,6 +9,7 @@ export class ThumbnailObserver {
     private readonly dirtyCards = new Set<HTMLElement>();
     private readonly visibilityObserver: IntersectionObserver;
     private readonly mutationObserver: MutationObserver;
+    private readonly hoverPreloader: ThumbnailHoverPreloader;
     private readonly selector: string;
 
     constructor(
@@ -16,6 +18,7 @@ export class ThumbnailObserver {
         onContainerRemoved: () => void
     ) {
         this.selector = getThumbnailSelectors(containerType);
+        this.hoverPreloader = new ThumbnailHoverPreloader(container, containerType);
         // The viewport root also respects clipping by nested playlist scroll containers.
         this.visibilityObserver = new IntersectionObserver((entries) => {
             const newlyVisible: HTMLElement[] = [];
@@ -88,6 +91,7 @@ export class ThumbnailObserver {
     disconnect(): void {
         this.mutationObserver.disconnect();
         this.visibilityObserver.disconnect();
+        this.hoverPreloader.disconnect();
         this.cards.clear();
         this.visibleCards.clear();
         this.dirtyCards.clear();
@@ -104,12 +108,14 @@ export class ThumbnailObserver {
         this.cards.add(card);
         this.dirtyCards.add(card);
         this.visibilityObserver.observe(card);
+        this.hoverPreloader.attach(card);
     }
 
     private removeDetachedCards(): void {
         for (const card of this.cards) {
             if (!this.container.contains(card)) {
                 this.visibilityObserver.unobserve(card);
+                this.hoverPreloader.detach(card);
                 this.cards.delete(card);
                 this.visibleCards.delete(card);
                 this.dirtyCards.delete(card);

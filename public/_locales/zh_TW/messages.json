@@ -975,6 +975,12 @@
     "enableCacheDescription": {
         "message": "啟用快取可以提高影片片段和標籤的載入速度。關閉時會清除所有已儲存的快取資料。"
     },
+    "preloadSegmentsOnHover": {
+        "message": "懸停影片卡片時預載片段"
+    },
+    "preloadSegmentsOnHoverDescription": {
+        "message": "滑鼠懸停在影片卡片上時，在背景提前取得該影片的空降片段並存入快取，加快開啟影片後的載入速度。"
+    },
     "cacheType": {
         "message": "緩存類型"
     },

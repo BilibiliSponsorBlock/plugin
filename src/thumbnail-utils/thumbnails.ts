@@ -1,16 +1,14 @@
 import Config from "../config";
 import { getCategoryRecordKey } from "../config/categoryGroups";
-import { getSegmentsByVideoID } from "../requests/segments";
 import { getVideoLabel, getVideoLabels } from "../requests/videoLabels";
 import { LabelBlock } from "../requests/type/requestType";
-import { BVID, Category, NewVideoID } from "../types";
+import { BVID, Category, HideFullVideoLabels } from "../types";
 import { waitFor } from "../utils/";
 import { categoryDisplayName } from "../utils/categoryUtils";
 import { getBvIDFromURL } from "../utils/parseVideoID";
 import { getLabelAnchorSelector, getLinkAttribute, getLinkSelectors } from "./thumbnail-selectors";
-import { HideFullVideoLabels } from "../types";
 
-async function getThumbnailVideoId(thumbnail: HTMLElement, containerType: string): Promise<BVID | null> {
+export async function getThumbnailVideoId(thumbnail: HTMLElement, containerType: string): Promise<BVID | null> {
     const links: HTMLAnchorElement[] = thumbnail.matches(getLinkSelectors(containerType))
         ? [thumbnail as HTMLAnchorElement]
         : [];
@@ -158,17 +156,9 @@ async function hideThumbnailLabel(thumbnail: HTMLElement): Promise<void> {
     }
 }
 
-const preloadSegments = (e: MouseEvent) => {
-    const bvID = (e.currentTarget as HTMLElement).getAttribute("data-bsb-bvid") as BVID | null;
-    if (bvID) getSegmentsByVideoID((bvID + "+") as NewVideoID);
-};
-
 function bindThumbnailVideoId(thumbnail: HTMLElement, videoID: BVID): void {
-    // only add event listener once, preload segments when thumbnail is clicked
     if (thumbnail.getAttribute("data-bsb-bvid") !== videoID) {
         thumbnail.setAttribute("data-bsb-bvid", videoID);
-        thumbnail.removeEventListener("click", preloadSegments);
-        thumbnail.addEventListener("click", preloadSegments);
     }
 }
 
