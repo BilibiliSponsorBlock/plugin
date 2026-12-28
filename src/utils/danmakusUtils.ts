@@ -22,43 +22,115 @@ export function parseTargetTimeFromDanmaku(text: string, currentTime: number) {
     return null;
 }
 
+const NON_TIME_PREFIX_PATTERN =
+    /(?:评分|打分|豆瓣|售价|价格|原价|现价|特价|到手|只要|仅需|花费|花了|比分|战绩|胜负|版本号?|型号|规格|尺寸|距离|体重|身高|气温|温度|海拔|帧率|刷新率|分辨率|占比|误差|精度|第|满|减|[￥¥$]|(?<![A-Za-z])[vV])\s*[:：]?\s*$/;
+
+const NON_TIME_SUFFIX_PATTERN =
+    /^\s*(?:倍速|倍|[xX×]|元|块|毛|角|美元|刀|rmb|RMB|[￥¥%％]|折|斤|克|kg|KG|cm|mm|km|公里|厘米|英寸|寸|℃|°|度|万|亿|千|百|话|集|章|期|卷|楼|层|号|年|月|日|天|周|岁|级|阶|星|赞|币|[wWkK](?![A-Za-z])|fps|FPS|[hH]z|HZ|[GMKT]B|m[aA]h|瓦|伏|安|\/)/;
+
+const SCORE_UNIT_SUFFIX_PATTERN = /^\s*分(?![钟鐘\d整])/;
+
+const UNIT_TIME_PATTERN =
+    /(?<!\d)(?:(\d{1,2})\s*(?:小时|h|H)\s*)?(?:(\d{1,2})\s*(?:分钟|分|m|M)\s*)?(?:(\d{1,2}|整)\s*(秒|s|S)?)(?!\d)/g;
+
+const SYMBOL_TIME_PATTERN =
+    /(?<![\d.])(?:(\d{1,2})\s*([:：;；])\s*(\d{2})\s*([:：;；])\s*(\d{2})|(\d{1,2})\s*([:：;；.])\s*(\d{2}))(?![\d.])/g;
+
+function hasNonTimeContext(text: string, startIndex: number, endIndex: number, separator: string): boolean {
+    const before = text.slice(Math.max(0, startIndex - 12), startIndex);
+    const after = text.slice(endIndex, endIndex + 12);
+
+    if (NON_TIME_PREFIX_PATTERN.test(before)) return true;
+    if (NON_TIME_SUFFIX_PATTERN.test(after)) return true;
+    if (separator === "." && SCORE_UNIT_SUFFIX_PATTERN.test(after)) return true;
+
+    return false;
+}
+
 /**
  * 解析时间字符串并将其转换为总秒数。
  *
  * @param text - 包含需要解析的时间的输入字符串。
  * @returns 由时间字符串表示的总秒数，如果时间字符串无效则返回null。
  *
- * 该函数使用正则表达式来匹配和提取输入字符串中的小时、分钟和秒。
- * 如果匹配成功且有效，则返回总秒数；否则返回null。
+ * 优先匹配带明确时间单位（小时/分/秒）的表达；使用符号分隔（: / ： / ; / ； / .）时，
+ * 要求秒数为两位有效数字（00–59），并排除评分、价格、倍速、比分、版本号等常见非时间语境。
  */
 export function parseTime(text: string) {
-    const danmakuTimeMatchingRegex =
-        /(?:(\d{1,2})\s*(?:(小时|h|H)|(:|：|；|;|\.|-|—))\s*)?(?:(\d{1,2})\s*(分钟|分|:|：|；|;|\.|-|—|m|M)\s*)?(?:(\d{1,2}|整)\s*(秒|s|S)?)/g;
+    let bestMatch: { index: number; totalSeconds: number } | null = null;
 
+    UNIT_TIME_PATTERN.lastIndex = 0;
     let match: RegExpExecArray | null;
-    while ((match = danmakuTimeMatchingRegex.exec(text)) !== null) {
-        const [, hours, hourSpecificSuffix, , minutes, minuteSuffix, seconds, secondSuffix] = match;
+    while ((match = UNIT_TIME_PATTERN.exec(text)) !== null) {
+        const [raw, hours, minutes, seconds, secondSuffix] = match;
+        if (!raw) {
+            UNIT_TIME_PATTERN.lastIndex++;
+            continue;
+        }
+        const hasHours = hours !== undefined;
+        const hasMinutes = minutes !== undefined;
+        const hasSeconds = seconds !== undefined;
+        if (!hasSeconds || (!secondSuffix && !hasMinutes && !hasHours)) continue;
 
-        if (seconds !== undefined && (secondSuffix !== undefined || minutes !== undefined || hours !== undefined)) {
-            let hoursNum = hours ? parseInt(hours) : 0;
-            let minutesNum = minutes ? parseInt(minutes) : 0;
-            const secondsNum = seconds === "整" ? 0 : parseInt(seconds);
+        const hoursNum = hasHours ? parseInt(hours, 10) : 0;
+        const minutesNum = hasMinutes ? parseInt(minutes, 10) : 0;
+        const secondsNum = seconds === "整" ? 0 : parseInt(seconds, 10);
 
-            if (
-                hours !== undefined &&
-                hourSpecificSuffix === undefined &&
-                minutes === undefined &&
-                minuteSuffix === undefined
-            ) {
-                minutesNum = hoursNum;
-                hoursNum = 0;
+        if ((hasMinutes || hasHours) && secondsNum >= 60) continue;
+        if (hasHours && minutesNum >= 60) continue;
+        if (seconds === "整" && !hasMinutes && !hasHours) continue;
+
+        // Avoid matching "1.5倍速" or "评分8.9分" fragments when only a bare unit follows a decimal
+        const before = text.slice(Math.max(0, match.index - 2), match.index);
+        if (/\d\.$/.test(before)) continue;
+        if (
+            !secondSuffix &&
+            seconds !== "整" &&
+            NON_TIME_SUFFIX_PATTERN.test(text.slice(match.index + raw.length, match.index + raw.length + 12))
+        ) {
+            continue;
+        }
+
+        bestMatch = { index: match.index, totalSeconds: hoursNum * 3600 + minutesNum * 60 + secondsNum };
+        break;
+    }
+
+    SYMBOL_TIME_PATTERN.lastIndex = 0;
+    while ((match = SYMBOL_TIME_PATTERN.exec(text)) !== null) {
+        const [raw, h3, sep3a, m3, sep3b, s3, m2, sep2, s2] = match;
+        const startIndex = match.index;
+        const endIndex = startIndex + raw.length;
+
+        if (h3 !== undefined && m3 !== undefined && s3 !== undefined) {
+            void sep3b;
+            const hoursNum = parseInt(h3, 10);
+            const minutesNum = parseInt(m3, 10);
+            const secondsNum = parseInt(s3, 10);
+            if (minutesNum >= 60 || secondsNum >= 60) continue;
+            if (hasNonTimeContext(text, startIndex, endIndex, sep3a)) continue;
+
+            const totalSeconds = hoursNum * 3600 + minutesNum * 60 + secondsNum;
+            if (!bestMatch || startIndex < bestMatch.index) {
+                bestMatch = { index: startIndex, totalSeconds };
             }
+            break;
+        }
 
-            return hoursNum * 3600 + minutesNum * 60 + secondsNum;
+        if (m2 !== undefined && s2 !== undefined && sep2 !== undefined) {
+            const minutesNum = parseInt(m2, 10);
+            const secondsNum = parseInt(s2, 10);
+            if (secondsNum >= 60) continue;
+            if (hasNonTimeContext(text, startIndex, endIndex, sep2)) continue;
+
+            const totalSeconds = minutesNum * 60 + secondsNum;
+            if (!bestMatch || startIndex < bestMatch.index) {
+                bestMatch = { index: startIndex, totalSeconds };
+            }
+            break;
         }
     }
 
-    return null;
+    return bestMatch ? bestMatch.totalSeconds : null;
 }
 
 /**

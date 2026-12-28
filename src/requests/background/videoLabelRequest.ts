@@ -9,6 +9,20 @@ import { LabelBlock, VideoLabelBatchResponse } from "../type/requestType";
 import { videoLabelCache } from "./backgroundCache";
 
 const VIDEO_LABEL_BATCH_LIMIT = 100;
+const VIDEO_LABEL_BATCH_COALESCE_MS = 16;
+const VALID_BVID_PATTERN = /^BV[0-9A-Za-z]{10}$/;
+
+interface PendingBatchWaiter {
+    ids: BVID[];
+    resolve: (labels: LabelBlock) => void;
+}
+
+let pendingBatch: PendingBatchWaiter[] = [];
+let pendingBatchTimer: ReturnType<typeof setTimeout> | null = null;
+
+function isValidBvId(bvId: unknown): bvId is BVID {
+    return typeof bvId === "string" && VALID_BVID_PATTERN.test(bvId);
+}
 
 function isEnabledLabel(category: Category | null): boolean {
     if (!category) return false;
@@ -57,18 +71,20 @@ async function fetchVideoLabelsBatch(bvIds: BVID[], skipServerCache: boolean): P
     return block;
 }
 
-/**
- * 批量查询整片标签：命中本地缓存的视频不再请求，未命中的按 100 个一组走 batch 接口。
- */
-export async function getVideoLabelsBackground(bvIds: BVID[], refreshCache: boolean): Promise<LabelBlock> {
+function collectValidUniqueBvIds(bvIds: BVID[]): BVID[] {
+    if (!Array.isArray(bvIds)) return [];
     const uniqueBvIds: BVID[] = [];
     const seen = new Set<string>();
     for (const bvId of bvIds) {
-        if (bvId && !seen.has(bvId)) {
+        if (isValidBvId(bvId) && !seen.has(bvId)) {
             seen.add(bvId);
             uniqueBvIds.push(bvId);
         }
     }
+    return uniqueBvIds;
+}
+
+async function resolveVideoLabelsBatch(uniqueBvIds: BVID[], refreshCache: boolean): Promise<LabelBlock> {
     if (uniqueBvIds.length === 0) return {} as LabelBlock;
 
     const result: LabelBlock = {};
@@ -93,6 +109,51 @@ export async function getVideoLabelsBackground(bvIds: BVID[], refreshCache: bool
     }
 
     return result;
+}
+
+async function flushPendingBatch(): Promise<void> {
+    const waiters = pendingBatch;
+    pendingBatch = [];
+    pendingBatchTimer = null;
+    if (waiters.length === 0) return;
+
+    const mergedIds = collectValidUniqueBvIds(waiters.flatMap((waiter) => waiter.ids));
+    let resolved: LabelBlock = {};
+    try {
+        resolved = await resolveVideoLabelsBatch(mergedIds, false);
+    } catch {
+        resolved = {};
+    }
+
+    for (const waiter of waiters) {
+        const subset: LabelBlock = {};
+        for (const id of waiter.ids) {
+            subset[id] = resolved[id] ?? null;
+        }
+        waiter.resolve(subset);
+    }
+}
+
+/**
+ * 批量查询整片标签：对非强制刷新的并发请求做短暂合批，
+ * 过滤非法 BV 号后命中本地缓存的视频不再请求，未命中的按 100 个一组走 batch 接口。
+ */
+export async function getVideoLabelsBackground(bvIds: BVID[], refreshCache: boolean): Promise<LabelBlock> {
+    const uniqueBvIds = collectValidUniqueBvIds(bvIds);
+    if (uniqueBvIds.length === 0) return {} as LabelBlock;
+
+    if (refreshCache) {
+        return resolveVideoLabelsBatch(uniqueBvIds, true);
+    }
+
+    return new Promise<LabelBlock>((resolve) => {
+        pendingBatch.push({ ids: uniqueBvIds, resolve });
+        if (pendingBatchTimer === null) {
+            pendingBatchTimer = setTimeout(() => {
+                void flushPendingBatch();
+            }, VIDEO_LABEL_BATCH_COALESCE_MS);
+        }
+    });
 }
 
 /** 单视频查询入口，复用批量实现。 */

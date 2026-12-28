@@ -1,8 +1,9 @@
 import * as React from "react";
 import { showMessage } from "../render/MessageNotice";
+import { formatPortVideoError } from "../requests/portVideo";
 import { PortVideo, BVID } from "../types";
 import { AnimationUtils } from "../utils/animationUtils";
-import { parseYoutubeID } from "../utils/parseVideoID";
+import { parseYoutubeID } from "../utils/parseYoutubeID";
 import { RefreshIcon } from "./icon/refresh";
 import { Spin } from "./ui/Spin";
 
@@ -143,6 +144,10 @@ export class DescriptionPortPillComponent extends React.Component<DescriptionPor
             return;
         }
         const ytbID = parseYoutubeID(YtbInput);
+        if (!ytbID) {
+            showMessage(chrome.i18n.getMessage("invalidYoutubeVideoId"), "warning");
+            return;
+        }
         this.setState({ loading: true });
         this.props
             .onSubmitPortVideo(ytbID)
@@ -152,7 +157,7 @@ export class DescriptionPortPillComponent extends React.Component<DescriptionPor
                 }
             })
             .catch((e) => {
-                showMessage(e, "error");
+                showMessage(formatPortVideoError(e, chrome.i18n.getMessage("portVideoSubmitFailed")), "error");
             })
             .finally(() => {
                 this.setState({ loading: false });
@@ -164,7 +169,7 @@ export class DescriptionPortPillComponent extends React.Component<DescriptionPor
         await this.props
             .onVote(type)
             .then(() => showMessage(chrome.i18n.getMessage("voted"), "success"))
-            .catch((e) => showMessage(e, "error"));
+            .catch((e) => showMessage(formatPortVideoError(e, chrome.i18n.getMessage("portVideoSubmitFailed")), "error"));
         stopAnimation();
     }
 

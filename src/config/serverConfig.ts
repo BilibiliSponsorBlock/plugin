@@ -10,7 +10,7 @@ export const SERVER_ROUTER_CONFIG = {
 
 export const VIDEO_LABEL_BATCH_ENDPOINT_PATH = "/api/videoLabels/batch";
 const HASH_REQUEST_PATTERN = /^\/api\/(skipSegments|videoLabels)\/[^/?]+(?:\?.*)?$/;
-const VIDEO_LABEL_BATCH_PATTERN = /^\/api\/videoLabels\/batch(?:\?.*)?$/;
+const VIDEO_LABEL_BATCH_PATTERN = /^\/api\/videoLabels\/batch$/;
 const RETRYABLE_READ_REQUEST_PATTERNS = [
     /^\/api\/userInfo(?:\?.*)?$/,
     /^\/api\/userStats(?:\?.*)?$/,
@@ -46,8 +46,12 @@ export function isMergeableHashRequest(type: string, endpoint: string): boolean 
     return type === "GET" && HASH_REQUEST_PATTERN.test(endpoint);
 }
 
+export function isVideoLabelBatchRequest(type: string, endpoint: string): boolean {
+    return type.toUpperCase() === "POST" && VIDEO_LABEL_BATCH_PATTERN.test(endpoint);
+}
+
 export function isRetryableReadRequest(type: string, endpoint: string): boolean {
-    if (type === "POST" && VIDEO_LABEL_BATCH_PATTERN.test(endpoint)) return true;
+    if (isVideoLabelBatchRequest(type, endpoint)) return true;
     return (
         type === "GET" &&
         (HASH_REQUEST_PATTERN.test(endpoint) ||

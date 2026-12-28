@@ -921,4 +921,25 @@ describe("ServerRouter", () => {
             healthState: "open",
         });
     });
+
+    test("routes read-only videoLabels batch POST to read-only mirrors and switches active node on failure", async () => {
+        executeRequest
+            .mockResolvedValueOnce(response(503))
+            .mockResolvedValueOnce(response(200, "[]"));
+        const router = createRouter([PRIMARY, MIRROR], {
+            [PRIMARY]: "read-write",
+            [MIRROR]: "read-only",
+        });
+
+        const result = await router.request("POST", "/api/videoLabels/batch", {
+            videoIDs: ["BV1xx411c7mD", "BV1234567890"],
+        });
+
+        expect(result).toEqual(response(200, "[]"));
+        expect(executeRequest.mock.calls.map((call) => [call[0], call[1]])).toEqual([
+            ["POST", PRIMARY + "/api/videoLabels/batch"],
+            ["POST", MIRROR + "/api/videoLabels/batch"],
+        ]);
+        expect((await router.getStatus()).activeAddress).toBe(MIRROR);
+    });
 });

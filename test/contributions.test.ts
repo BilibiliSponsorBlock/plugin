@@ -113,3 +113,29 @@ test("validates optional lifetime and recent-feedback extensions", () => {
     expect(isContributionStats({...data,lifetime:{...data.lifetime,usedSegments:4}},"a".repeat(64),2026)).toBe(false);
     expect(isContributionStats({...data,recentSubmissions:[{}]},"a".repeat(64),2026)).toBe(false);
 });
+test("accepts responses without collectionStartedAt and rejects malformed values", () => {
+    const withoutStart = response();
+    delete withoutStart.collectionStartedAt;
+    expect(isContributionStats(withoutStart, "a".repeat(64), 2026)).toBe(true);
+    expect(isContributionStats({ ...response(), collectionStartedAt: null }, "a".repeat(64), 2026)).toBe(false);
+    expect(isContributionStats({ ...response(), collectionStartedAt: "" }, "a".repeat(64), 2026)).toBe(false);
+    expect(isContributionStats({ ...response(), collectionStartedAt: "not-a-date" }, "a".repeat(64), 2026)).toBe(false);
+    expect(isContributionStats({ ...response(), collectionStartedAt: 123 }, "a".repeat(64), 2026)).toBe(false);
+});
+test("trend falls back to the first available impact day when collectionStartedAt is omitted", () => {
+    const data = response();
+    delete data.collectionStartedAt;
+    data.impact = data.impact.map((point, i) =>
+        i < 87 ? { ...point, skips: null, savedMs: null, status: "unavailable" } : point
+    );
+    expect(contributionTrendPoints(data, 90).map((point) => point.date)).toEqual([
+        "2026-10-28",
+        "2026-10-29",
+        "2026-10-30",
+    ]);
+    const allUnavailable = {
+        ...data,
+        impact: data.impact.map((point) => ({ ...point, skips: null, savedMs: null, status: "unavailable" as const })),
+    };
+    expect(contributionTrendPoints(allUnavailable, 90)).toEqual([]);
+});

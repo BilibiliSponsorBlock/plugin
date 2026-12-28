@@ -33,8 +33,9 @@ describe("server address utilities", () => {
         expect(isRetryableReadRequest("GET", endpoint)).toBe(true);
     });
 
-    test("allows retrying the read-only video label batch POST", () => {
+    test("allows retrying the read-only video label batch POST without query params", () => {
         expect(isRetryableReadRequest("POST", "/api/videoLabels/batch")).toBe(true);
+        expect(isRetryableReadRequest("POST", "/api/videoLabels/batch?foo=1")).toBe(false);
     });
 
     test.each([

@@ -288,6 +288,63 @@ describe("loadContributionDashboard", () => {
         );
     });
 
+    test("accepts extended contributionStats when Go server omits collectionStartedAt", async () => {
+        const extPayload = {
+            apiVersion: 1,
+            publicUserID: PUBLIC_ID,
+            year: 2026,
+            userName: "GoServerUser",
+            todaySubmissions: 0,
+            today: "2026-12-05",
+            detailStart: "2026-11-29",
+            timezone: "Asia/Shanghai",
+            generatedAt: "2026-12-05T10:00:00Z",
+            submissionBasis: "existing_segments",
+            submissions: [],
+            categories: [],
+            topSegments: { bySkips: [], bySavedMs: [] },
+            impact: Array.from({ length: 90 }, (_, i) => ({
+                date: new Date(Date.parse("2026-12-05") - (89 - i) * 86400000).toISOString().slice(0, 10),
+                skips: i < 80 ? null : 0,
+                savedMs: i < 80 ? null : 0,
+                status: i < 80 ? "unavailable" : i === 89 ? "partial" : "complete",
+            })),
+        };
+
+        jest.mocked(asyncRequestToServer).mockImplementation(async (_method, endpoint) => {
+            if (endpoint === "/api/userInfo") {
+                return {
+                    status: 200,
+                    ok: true,
+                    responseText: JSON.stringify({
+                        userID: PUBLIC_ID,
+                        userName: "GoServerUser",
+                        minutesSaved: 10,
+                        segmentCount: 2,
+                        ignoredSegmentCount: 0,
+                        viewCount: 20,
+                        ignoredViewCount: 0,
+                        warnings: 0,
+                        warningReason: "",
+                        reputation: 1,
+                        vip: false,
+                        lastSegmentID: SEG_UUID,
+                        banned: false,
+                        permissions: { sponsor: true },
+                    }),
+                };
+            }
+            if (endpoint === "/api/contributionStats") {
+                return { status: 200, ok: true, responseText: JSON.stringify(extPayload) };
+            }
+            return { status: 404, ok: false, responseText: "" };
+        });
+
+        const data = await loadContributionDashboard(PUBLIC_ID, 2026, "https://example.invalid", false);
+        expect(data.extendedStatus).toBe("available");
+        expect(data.extended?.collectionStartedAt).toBeUndefined();
+    });
+
     test("throws descriptive error when userInfo returns 503 or 429", async () => {
         jest.mocked(asyncRequestToServer).mockResolvedValue({
             status: 429,

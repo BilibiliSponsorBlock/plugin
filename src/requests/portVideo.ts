@@ -59,6 +59,32 @@ export async function postPortVideoVote(UUID: string, bvID: NewVideoID, voteType
     }
 }
 
+export function formatPortVideoError(error: unknown, fallbackMessage: string): string {
+    const raw = (error instanceof Error ? error.message : typeof error === "string" ? error : String(error ?? "")).trim();
+    if (!raw) {
+        return fallbackMessage;
+    }
+
+    if (raw.startsWith("{")) {
+        try {
+            const parsed = JSON.parse(raw) as { error?: unknown; message?: unknown; survivalMode?: unknown };
+            if (parsed?.error === "upstream_offline" || parsed?.survivalMode === true) {
+                return chrome.i18n.getMessage("portVideoUpstreamOffline") || fallbackMessage;
+            }
+            if (typeof parsed?.message === "string" && parsed.message.trim()) {
+                return parsed.message.trim();
+            }
+            if (typeof parsed?.error === "string" && parsed.error.trim()) {
+                return parsed.error.trim();
+            }
+        } catch {
+            // Keep raw message when response is not valid JSON.
+        }
+    }
+
+    return raw;
+}
+
 export async function updatePortedSegments(videoID: NewVideoID, UUID: string): Promise<FetchResponse> {
     const { bvId, cid } = parseBvidAndCidFromVideoId(videoID);
     return asyncRequestToServer("POST", "/api/updatePortedSegments", { videoID: bvId, UUID: UUID, cid: cid });

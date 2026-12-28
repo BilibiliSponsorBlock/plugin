@@ -3,6 +3,7 @@ import type { RequestClientOptions } from "./type/requestType";
 import {
     isMergeableHashRequest,
     isRetryableReadRequest,
+    isVideoLabelBatchRequest,
     normalizeServerAddress,
     SERVER_ROUTER_CONFIG,
 } from "../config/serverConfig";
@@ -214,7 +215,11 @@ export class ServerRouter {
         }) : configuredAddresses;
         if (protocolAddresses.length === 0) return failedResponse();
 
-        const isWriteRequest = type !== "GET" && type !== "HEAD" && type !== "OPTIONS";
+        const isWriteRequest =
+            type !== "GET" &&
+            type !== "HEAD" &&
+            type !== "OPTIONS" &&
+            !isVideoLabelBatchRequest(type, endpoint);
         const addresses = isWriteRequest
             ? await this.filterWritableAddresses(protocolAddresses)
             : protocolAddresses;
