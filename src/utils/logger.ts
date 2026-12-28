@@ -24,7 +24,7 @@ function trimBuffer<T>(buffer: T[], maxEntries: number): void {
 export function shouldEmitConsoleLogs(): boolean {
     try {
         return Boolean(Config.config?.lifecycleDebug);
-    } catch (error) {
+    } catch {
         return false;
     }
 }

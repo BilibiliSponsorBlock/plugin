@@ -57,7 +57,7 @@ function buildContentStateSnapshot(): ContentAppState {
 export function syncContentStateStore(source = "content/state"): void {
     try {
         getContentApp().store.replaceState(buildContentStateSnapshot(), source);
-    } catch (error) {
+    } catch {
         // The app is not ready during early module evaluation.
     }
 }

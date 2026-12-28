@@ -29,7 +29,7 @@ export interface TooltipProps {
     positionRealtive?: boolean;
     containerAbsolute?: boolean;
     buttons?: ButtonListener[];
-    elements?: JSX.Element[];
+    elements?: React.JSX.Element[];
     buttonsAtBottom?: boolean;
     textBoxMaxHeight?: string;
 }
@@ -201,9 +201,9 @@ export class GenericTooltip {
         ));
     }
 
-    getButtons(buttons: ButtonListener[] | undefined, buttonsAtBottom: boolean): JSX.Element[] {
+    getButtons(buttons: ButtonListener[] | undefined, buttonsAtBottom: boolean): React.JSX.Element[] {
         if (buttons) {
-            const result: JSX.Element[] = [];
+            const result: React.JSX.Element[] = [];
 
             const style: React.CSSProperties = {};
             if (buttonsAtBottom) {

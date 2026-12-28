@@ -18,14 +18,14 @@ const formatTime = (time: number) => Number(time.toFixed(1)) + 's';
 function clockText(card: CardView): string {
     return (card.clock.kind === 'display' ? t('displayTime') : t(card.clock.boundary === 'start' ? 'mediaStart' : 'mediaEnd')) + ' · ' + t('seconds', String(card.seconds));
 }
-function Trace({ result, openRule }: { result: Result; openRule: (id: string) => void }): JSX.Element {
+function Trace({ result, openRule }: { result: Result; openRule: (id: string) => void }): React.JSX.Element {
     return <div className="rules-trace">{result.trace.map((trace, index) => <div key={index}>
         <button type="button" className="rules-link" onClick={() => openRule(trace.rule)}>{trace.id} · {ruleName(trace.rule)}</button>
         <span>{traceText(trace)}</span></div>)}{result.failed && <p role="alert">{t('failed')}</p>}</div>;
 }
 function ContextSettings({ result, update, openSetting }: {
     result: Result; update: React.ComponentProps<typeof RuleSetting>['update']; openSetting: (key: string) => void;
-}): JSX.Element {
+}): React.JSX.Element {
     const [open, setOpen] = React.useState(false);
     const keys = [...new Set([
         ...result.trace.flatMap(trace => ruleInfo(trace.rule)?.settings ?? []),
@@ -39,7 +39,7 @@ function ContextSettings({ result, update, openSetting }: {
             : <button key={key} type="button" className="rules-link" onClick={() => openSetting(key)}>{settingName(key)} →</button>)}</div>}
     </details>;
 }
-function Card({ card, action, hover }: { card: CardView; action?: (event: InputEvent) => void; hover?: (value: boolean) => void }): JSX.Element {
+function Card({ card, action, hover }: { card: CardView; action?: (event: InputEvent) => void; hover?: (value: boolean) => void }): React.JSX.Element {
     if (!card.visible) return null;
     // Match the runtime's completed/muted playback state; fast-forward is still pending.
     const presentation = noticePresentation(Config.config.noticeVisibilityMode, card.phase === 'preview',
@@ -59,7 +59,7 @@ function Card({ card, action, hover }: { card: CardView; action?: (event: InputE
         <div className="rules-card-detail">{clockText(card)}</div></div>;
 }
 
-function RulesPage({ container, category }: { container: HTMLElement; category: HTMLElement }): JSX.Element {
+function RulesPage({ container, category }: { container: HTMLElement; category: HTMLElement }): React.JSX.Element {
     const [revision, refresh] = React.useReducer(value => value + 1, 0);
     const isVisible = () => !container.closest('.option-group').classList.contains('hidden') && !container.parentElement.classList.contains('hidden');
     const [active, setActive] = React.useState(isVisible);

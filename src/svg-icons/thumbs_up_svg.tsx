@@ -5,7 +5,7 @@ const thumbsUpSvg = ({
   className = "",
   width = "18",
   height = "18"
-  }): JSX.Element => (
+  }): React.JSX.Element => (
     <svg
       xmlns="http://www.w3.org/2000/svg"
       fill={fill}

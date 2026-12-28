@@ -567,7 +567,7 @@ export async function lockedCategoriesLookup(): Promise<void> {
                 contentState.lockedCategories = categoriesResponse;
                 syncContentStateStore("segmentSubmission.lockedCategoriesLookup");
             }
-        } catch (e) { } //eslint-disable-line no-empty
+        } catch { } //eslint-disable-line no-empty
     }
 }
 
@@ -971,7 +971,7 @@ export async function sendSubmitMessage(): Promise<boolean> {
                     newSegments[i].source = SponsorSourceType.Server;
                 }
             }
-        } catch (e) { } // eslint-disable-line no-empty
+        } catch { } // eslint-disable-line no-empty
 
         contentState.sponsorTimes = (contentState.sponsorTimes || []).concat(newSegments).sort((a, b) => a.segment[0] - b.segment[0]);
 

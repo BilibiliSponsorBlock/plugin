@@ -5,12 +5,12 @@ import {
 } from "../config/extensionUpdate";
 import { currentUpdateSource, extensionUpdateCheckEnabled } from "../config/updateSource";
 
-export default function ExtensionUpdate(props: { compact?: boolean }): JSX.Element {
+export default function ExtensionUpdate(props: { compact?: boolean }): React.JSX.Element {
     if (!extensionUpdateCheckEnabled()) return null;
     return <ExtensionUpdateContent {...props} />;
 }
 
-function ExtensionUpdateContent({ compact = false }: { compact?: boolean }): JSX.Element {
+function ExtensionUpdateContent({ compact = false }: { compact?: boolean }): React.JSX.Element {
     const [, refresh] = React.useReducer(value => value + 1, 0);
     const [busy, setBusy] = React.useState(false);
     const [requestFailed, setRequestFailed] = React.useState(false);

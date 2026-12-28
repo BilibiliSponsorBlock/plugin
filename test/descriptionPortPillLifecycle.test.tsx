@@ -70,7 +70,7 @@ test("discards setup superseded while waiting for page hydration", async () => {
 });
 
 test("applies the latest binding if responses arrive before React commits, without polling", async () => {
-    jest.useFakeTimers();
+    jest.useFakeTimers({ doNotFake: ["queueMicrotask"] });
     try {
         await flush(async () => {
             await pill.setupDescription(videoID);

@@ -19,7 +19,7 @@ export interface SvgIconProps {
  * live in `public/shared.css` under the `sb-icon` prefix, so the icon renders
  * correctly even when no antd styles are injected into the page.
  */
-export function SvgIcon({ className, rotate, spin = false, style, children }: SvgIconProps): JSX.Element {
+export function SvgIcon({ className, rotate, spin = false, style, children }: SvgIconProps): React.JSX.Element {
     const classes = ["anticon", "sb-icon"];
     if (spin) classes.push("sb-icon-spin");
     if (className) classes.push(className);
@@ -37,7 +37,7 @@ export interface LoadingIconProps {
 }
 
 /** Spinning arc indicator, visually equivalent to antd's `LoadingOutlined`. */
-export function LoadingIcon({ className, style }: LoadingIconProps): JSX.Element {
+export function LoadingIcon({ className, style }: LoadingIconProps): React.JSX.Element {
     return (
         <SvgIcon className={className ? `sb-icon-loading ${className}` : "sb-icon-loading"} spin style={style}>
             <svg viewBox="0 0 1024 1024" focusable="false" width="1em" height="1em" fill="currentColor">

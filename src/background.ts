@@ -92,7 +92,7 @@ chrome.runtime.onMessage.addListener(function (request, sender, callback) {
             if (sender.tab) {
                 try {
                     popupPort[sender.tab.id]?.postMessage(request);
-                } catch (e) {
+                } catch {
                     // This can happen if the popup is closed
                 }
             }

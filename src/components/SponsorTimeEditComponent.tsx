@@ -127,7 +127,7 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
         }
 
         // Create time display
-        let timeDisplay: JSX.Element;
+        let timeDisplay: React.JSX.Element;
         const timeDisplayStyle: React.CSSProperties = {};
         const sponsorTime = this.props.contentContainer().sponsorTimesSubmitting[this.props.index];
         const segment = sponsorTime.segment;
@@ -872,7 +872,7 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
                         label: n.description,
                     })),
                 });
-            } catch (e) {} //eslint-disable-line no-empty
+            } catch {} //eslint-disable-line no-empty
         }
 
         this.fetchingSuggestions = false;

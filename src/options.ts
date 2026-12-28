@@ -681,7 +681,7 @@ async function setTextOption(option: string, element: HTMLElement, value: string
                     }
 
                     setTimeout(() => window.location.reload(), 200);
-                } catch (e) {
+                } catch {
                     showMessage(chrome.i18n.getMessage("incorrectlyFormattedOptions", "error"));
                 }
 

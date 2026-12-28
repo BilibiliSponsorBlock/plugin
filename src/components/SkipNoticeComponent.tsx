@@ -197,7 +197,7 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
         this.clearConfigListener();
     }
 
-    getBottomRow(): JSX.Element[] {
+    getBottomRow(): React.JSX.Element[] {
         return [
             /* Bottom Row */
             <tr id={"sponsorSkipNoticeSecondRow" + this.idSuffix} key={0}>
@@ -428,7 +428,7 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
         ];
     }
 
-    getSkipButton(buttonIndex: number): JSX.Element {
+    getSkipButton(buttonIndex: number): React.JSX.Element {
         if (this.segments.length > 1 || this.segments[0].actionType !== ActionType.Poi) {
             const forceSeek = buttonIndex === 1 && this.segments[0].actionType === ActionType.Mute;
 
@@ -467,7 +467,7 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
         return this.props.ruleCard.phase === "speeding";
     }
 
-    getSpeedUpControlButton(): JSX.Element {
+    getSpeedUpControlButton(): React.JSX.Element {
         const isPaused = this.speedUpPaused;
         return (
             <span className="sponsorSkipNoticeUnskipSection" style={{ marginLeft: "4px" }}>
@@ -491,8 +491,8 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
         getRuleRuntime().action({ kind: "resume-speed", id: this.segments[0].UUID });
     }
 
-    getSubmissionChooser(): JSX.Element[] {
-        const elements: JSX.Element[] = [];
+    getSubmissionChooser(): React.JSX.Element[] {
+        const elements: React.JSX.Element[] = [];
         for (let i = 0; i < this.segments.length; i++) {
             elements.push(
                 <button
@@ -565,7 +565,7 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
         }
     }
 
-    getMessageBoxes(): JSX.Element[] {
+    getMessageBoxes(): React.JSX.Element[] {
         if (this.state.messages.length === 0) {
             // Add a spacer if there is no text
             return [
@@ -577,7 +577,7 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
             ];
         }
 
-        const elements: JSX.Element[] = [];
+        const elements: React.JSX.Element[] = [];
 
         for (let i = 0; i < this.state.messages.length; i++) {
             elements.push(

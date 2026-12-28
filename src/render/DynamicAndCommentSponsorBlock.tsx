@@ -200,13 +200,13 @@ function hideSponsorContent(content: HTMLElement, button: HTMLElement, inShadeRo
     toggleButton.textContent = chrome.i18n.getMessage('dynamicSponsorShow');
     toggleButton.insertBefore(getIcon(), toggleButton.firstChild);
     toggleButton.addEventListener('click', () => {
-        const isHidden = content.style.display === 'none' || !content.style.height === null;
+        const isHidden = content.style.display === 'none';
 
         if (isHidden) {
             content.style.display = 'block';
             content.style.overflow = 'hidden';
             content.style.height = '0px';
-            content.offsetHeight;
+            void content.offsetHeight;
 
             const targetHeight = content.scrollHeight;
             content.style.transition = 'height 0.5s ease-in-out';
@@ -214,7 +214,7 @@ function hideSponsorContent(content: HTMLElement, button: HTMLElement, inShadeRo
         } else {
             const targetHeight = content.scrollHeight;
             content.style.height = `${targetHeight}px`;
-            content.offsetHeight;
+            void content.offsetHeight;
 
             content.style.transition = 'height 0.5s ease-in-out';
             content.style.height = '0px';

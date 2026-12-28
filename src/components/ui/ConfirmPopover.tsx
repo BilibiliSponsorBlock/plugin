@@ -21,7 +21,7 @@ interface Position {
  * Rendered next to the player so it also shows in fullscreen; closes on
  * outside clicks and Escape.
  */
-export function ConfirmPopover({ title, description, okText, cancelText, onConfirm, children }: ConfirmPopoverProps): JSX.Element {
+export function ConfirmPopover({ title, description, okText, cancelText, onConfirm, children }: ConfirmPopoverProps): React.JSX.Element {
     const anchor = React.useRef<HTMLButtonElement>(null);
     const popup = React.useRef<HTMLDivElement>(null);
     const [position, setPosition] = React.useState<Position | null>(null);

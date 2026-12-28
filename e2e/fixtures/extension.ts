@@ -105,7 +105,13 @@ export const test = base.extend<ExtensionFixtures>({
 
             const serviceWorker =
                 context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
-            await expect.poll(() => serviceWorker.evaluate(() => Boolean(globalThis.chrome?.storage?.local))).toBe(true);
+            // A fresh profile writes serverPreferences during migration.
+            // Wait for that write so it can't overwrite a test's server settings.
+            await expect.poll(() => serviceWorker.evaluate(async () => {
+                if (!globalThis.chrome?.storage?.sync) return false;
+                const { serverPreferences } = await chrome.storage.sync.get("serverPreferences");
+                return Boolean(serverPreferences);
+            })).toBe(true);
             await serviceWorker.evaluate(
                 async ({ liveApi, seededOfficialServers }) => {
                     const chromeApi = (globalThis as { chrome: typeof chrome }).chrome;
@@ -122,10 +128,12 @@ export const test = base.extend<ExtensionFixtures>({
                 },
                 { liveApi: process.env.BSB_E2E_LIVE_API === "1", seededOfficialServers: e2eOfficialServers }
             );
-            await expect.poll(() =>
-                serviceWorker.evaluate(() => /[\u4e00-\u9fff]/.test(chrome.i18n.getMessage("officialPrimaryServer")))
-            ).toBe(true);
-            await new Promise((resolve) => setTimeout(resolve, 1800));
+            // The first navigation needs both localization and the registered MAIN-world script.
+            await expect.poll(() => serviceWorker.evaluate(async () => {
+                if (!/[\u4e00-\u9fff]/.test(chrome.i18n.getMessage("officialPrimaryServer"))) return false;
+                const scripts = await chrome.scripting.getRegisteredContentScripts({ ids: ["bsb-document-main"] });
+                return scripts.length === 1;
+            })).toBe(true);
             await Promise.all(
                 context
                     .pages()

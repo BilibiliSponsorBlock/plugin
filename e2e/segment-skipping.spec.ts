@@ -60,6 +60,7 @@ test("automatically skips a configured sponsor segment and supports undo/redo", 
     await setMockVideoTime(extensionPage, 6, true);
     const notice = extensionPage.locator("[id^='sponsorSkipNoticeContainer']");
     await expect(notice).toHaveCount(1);
+    await expect.poll(() => getMockVideoTime(extensionPage)).toBeGreaterThanOrEqual(20);
     await pauseMockVideo(extensionPage);
     expect(await getMockVideoTime(extensionPage)).toBeGreaterThanOrEqual(20);
     expect(await getMockVideoTime(extensionPage)).toBeLessThan(22);
@@ -380,11 +381,14 @@ test("uses the configured notice duration after switching to a mini player", asy
     await writeSyncStorage(extensionServiceWorker, { skipNoticeDuration: 60 });
     await loadVideoWithSegment(extensionContext, extensionPage, sendContentMessage, "sponsor");
     await setMockVideoTime(extensionPage, 6, true);
+    await expect.poll(() => getMockVideoTime(extensionPage)).toBeGreaterThanOrEqual(20);
     await pauseMockVideo(extensionPage);
     const notice = extensionPage.locator(".sponsorSkipNoticeParent");
     await expect(notice).toHaveCount(1);
     await extensionPage.locator("#bilibili-player").evaluate((e) => { e.style.width = "320px"; e.style.height = "180px"; });
     await expect(notice).toHaveClass(/sponsorSkipNoticeCompact/);
+    await extensionPage.bringToFront();
+    await expect.poll(() => extensionPage.evaluate(() => document.hasFocus())).toBe(true);
     await writeSyncStorage(extensionServiceWorker, { skipNoticeDuration: 1 });
     await expect(notice).toHaveCount(0, { timeout: 4000 });
 });

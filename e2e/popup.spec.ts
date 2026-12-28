@@ -224,14 +224,17 @@ test("marks exiting popup inert, closes immediately under reduced motion, and ha
 }) => {
     const popup = await openEmbeddedPopup(extensionPage);
     const container = extensionPage.locator("#sponsorBlockPopupContainer");
+    const firstFrame = await container.locator("iframe").elementHandle();
 
     await popup.locator(".sbCloseButton").click();
     await extensionPage.locator("#infoButton").click();
+    await expect.poll(() => firstFrame.evaluate(frame => frame.isConnected)).toBe(false);
     await expect(container).toHaveCount(1);
     await expect(container).toHaveJSProperty("inert", false);
     await expect(popup.locator("#mainControls")).toBeVisible();
 
     await extensionPage.emulateMedia({ reducedMotion: "reduce" });
+    await expect.poll(() => extensionPage.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(true);
     await popup.locator(".sbCloseButton").click();
     await expect(container).toHaveCount(0);
     await expect(extensionPage.locator("#infoButton")).toBeVisible();

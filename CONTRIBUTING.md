@@ -5,7 +5,7 @@
 本插件是在 [SponsorBlock](https://github.com/ajayyy/SponsorBlock) v5.4 版本基础上开发而来，从 SponsorBlock v5.5.9 版本开始不再进行功能同步，部分原项目中有价值的功能会手动添加到本项目中。
 
 ## 环境和准备
-1. 安装 Node.js 20 或以上版本。
+1. 安装 Node.js 26 或以上版本。
 1. 了解 Git，Node.js，npm 和命令行工具的基本使用方法
 1. 安装主流浏览器（Chrome以及Chromium内核的浏览器、Edge、Firefox、Safari……）
 
@@ -26,6 +26,8 @@
 
 1. 在项目目录下执行 `npm run build:dev` (Chrome) 或 `npm run build:dev:firefox` (Firefox)，打包开发版插件。
 
+    构建使用 Vite。`npm run typecheck` 可单独检查 TypeScript，`npm run test:build` 可检查各浏览器的 manifest、页面入口和独立脚本。
+
     也可以执行 `npm run build`、`npm run build:firefox` 或 `npm run build:safari` 打包发行版插件。
     如果要生成 macOS Safari 可直接用的 Xcode 工程，执行 `npm run build:safari:macos`；若要打包为 macOS 通用 `.dmg` 安装镜像（需 macOS + Xcode），执行 `npm run build:safari:app`。
 
@@ -35,6 +37,8 @@
 ## 开发和测试
 
 执行 `npm run dev` (Chrome) 或者 `npm run dev:firefox` (火狐)，npm 会打开一个安装好测试版插件的浏览器窗口，并且支持代码修改热加载。这里使用了[`web-ext run`](https://extensionworkshop.com/documentation/develop/web-ext-command-reference/#commands)。
+
+可用 `npm run build:firefox && npm run web-lint` 检查 Firefox 扩展产物。`web-lint` 会加载项目的 HTML 检查器兼容层。
 
 规则引擎的运行机制、代码分工、扩展步骤和回归测试见[跳过规则引擎技术设计与开发](docs/skip-rules-implementation.md)。
 

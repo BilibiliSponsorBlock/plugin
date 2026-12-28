@@ -21,7 +21,6 @@ concurrency:
 jobs:
   test:
     name: Run tests
-    # Playwright 1.60 does not support Ubuntu 26.04.
     runs-on: ubuntu-24.04
 
     steps:
@@ -31,7 +30,7 @@ jobs:
           submodules: recursive
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '26'
           cache: npm
       - run: npm ci
 

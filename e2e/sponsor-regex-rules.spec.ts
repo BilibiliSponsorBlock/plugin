@@ -296,6 +296,10 @@ test("applies OTA regex config updates without shipping a new version", async ({
 }) => {
     await openBehaviorOptions(extensionPage, extensionId, extensionServiceWorker);
 
+    // The background joins an in-progress startup check. Drain it before
+    // installing this test's response and resetting the manual cooldown.
+    await extensionPage.evaluate(() => chrome.runtime.sendMessage({ message: "checkSponsorRegexConfigUpdate" }));
+
     let remoteConfig: RulesConfig = {
         rules: [
             {

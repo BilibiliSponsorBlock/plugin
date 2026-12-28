@@ -1,4 +1,4 @@
-import { minifyCss } from "../webpack/minifyCss";
+import { minifyCss } from "../build/minifyCss";
 
 describe("minifyCss", () => {
     test("strips comments outside strings and removes trailing semicolons before }", () => {

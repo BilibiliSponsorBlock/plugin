@@ -91,7 +91,7 @@ export default class GenericNotice {
         );
     }
 
-    getMessageBoxes(idSuffix: string, textBoxes: TextBox[]): JSX.Element[] {
+    getMessageBoxes(idSuffix: string, textBoxes: TextBox[]): React.JSX.Element[] {
         if (textBoxes) {
             const result = [];
             for (let i = 0; i < textBoxes.length; i++) {
@@ -111,9 +111,9 @@ export default class GenericNotice {
         }
     }
 
-    getButtons(buttons?: ButtonListener[]): JSX.Element[] {
+    getButtons(buttons?: ButtonListener[]): React.JSX.Element[] {
         if (buttons) {
-            const result: JSX.Element[] = [];
+            const result: React.JSX.Element[] = [];
 
             for (const button of buttons) {
                 result.push(

@@ -38,7 +38,7 @@ jobs:
           submodules: recursive
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '26'
           cache: npm
       - name: Validate release version
         run: node scripts/publish-extension-update.mjs --validate-version
@@ -110,7 +110,7 @@ jobs:
           submodules: recursive
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '26'
           cache: npm
       - name: Check Xcode
         run: xcodebuild -version

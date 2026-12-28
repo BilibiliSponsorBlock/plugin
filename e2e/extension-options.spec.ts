@@ -396,6 +396,7 @@ test("updates the primary server state bar while checking", async ({
 
     const primaryRow = extensionPage.locator("#primaryServerRow");
     const health = primaryRow.locator("#primaryServerHealth");
+    await expect(primaryRow.locator(".server-address-input")).toHaveValue(address);
     let releaseReadyRequest: () => void;
     const readyRequestGate = new Promise<void>((resolve) => {
         releaseReadyRequest = resolve;
@@ -407,12 +408,14 @@ test("updates the primary server state bar while checking", async ({
         await route.fulfill({ status: 503, body: "Unavailable" });
     });
 
-    await primaryRow.locator("#refreshPrimaryServerStatus").click();
-    await expect(health).toHaveText("检测中");
-    await expect(primaryRow).toHaveCSS("border-left-color", "rgb(245, 166, 35)");
-    await expect(primaryRow).toHaveCSS("border-image-source", "none");
-
-    releaseReadyRequest();
+    try {
+        await primaryRow.locator("#refreshPrimaryServerStatus").click();
+        await expect(health).toHaveText("检测中");
+        await expect(primaryRow).toHaveCSS("border-left-color", "rgb(245, 166, 35)");
+        await expect(primaryRow).toHaveCSS("border-image-source", "none");
+    } finally {
+        releaseReadyRequest();
+    }
     await expect(health).toHaveText("不可用");
     await expect(primaryRow).toHaveCSS("border-left-color", "rgb(244, 91, 105)");
     await expect(primaryRow).toHaveCSS("border-image-source", "none");

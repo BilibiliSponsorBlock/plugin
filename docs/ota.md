@@ -24,7 +24,7 @@
 提交前运行：
 
 ```sh
-npx ts-node scripts/validate-ota.ts
+npm run validate:ota
 ```
 
 CI 同样执行该检查。后端从固定仓库 `BilibiliSponsorBlock/plugin` 的 `master` 分支读取 `ota/`，文件按同一份 Git tree 的对象 SHA 下载。合并配置目录改动后，无需为已有类型单独发布扩展。
