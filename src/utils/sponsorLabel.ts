@@ -66,21 +66,31 @@ function getContentStylesheetUrl(): string | undefined {
 
 function canUseAdoptedStyleSheets(root: ShadowRoot): boolean {
     return (
+        root.ownerDocument === document &&
         typeof CSSStyleSheet !== "undefined" &&
         typeof CSSStyleSheet.prototype.replaceSync === "function" &&
         "adoptedStyleSheets" in root
     );
 }
 
-function loadSharedStyleSheet(): Promise<CSSStyleSheet | null> {
+function waitForStylesheetLink(link: HTMLLinkElement): Promise<void> {
+    return new Promise<void>((resolve) => {
+        link.addEventListener("load", () => resolve(), { once: true });
+        link.addEventListener("error", () => resolve(), { once: true });
+    });
+}
+
+function loadSharedStyleSheet(href: string): Promise<CSSStyleSheet | null> {
     if (sharedStyleSheet) return Promise.resolve(sharedStyleSheet);
     if (!sharedStyleSheetPromise) {
-        const href = getContentStylesheetUrl();
-        if (!href || typeof fetch !== "function" || typeof CSSStyleSheet === "undefined") {
+        if (typeof fetch !== "function" || typeof CSSStyleSheet === "undefined") {
             return Promise.resolve(null);
         }
         sharedStyleSheetPromise = fetch(href)
-            .then((res) => res.text())
+            .then((res) => {
+                if (!res.ok) throw new Error(`Failed to fetch stylesheet: ${res.status}`);
+                return res.text();
+            })
             .then((css) => {
                 const sheet = new CSSStyleSheet();
                 sheet.replaceSync(css);
@@ -101,8 +111,6 @@ function adoptStyleSheet(root: ShadowRoot, sheet: CSSStyleSheet): void {
     }
 }
 
-void loadSharedStyleSheet();
-
 function findExistingStylesheetLink(root: ShadowRoot, href?: string): HTMLLinkElement | undefined {
     const links = root.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]');
     for (const link of links) {
@@ -115,23 +123,20 @@ function findExistingStylesheetLink(root: ShadowRoot, href?: string): HTMLLinkEl
 function ensureShadowRootLabelStyle(root: ShadowRoot): Promise<void> | null {
     const href = getContentStylesheetUrl();
     const existingLink = findExistingStylesheetLink(root, href);
-    if (existingLink?.sheet) return null;
+    if (existingLink) {
+        return existingLink.sheet ? null : waitForStylesheetLink(existingLink);
+    }
 
     if (canUseAdoptedStyleSheets(root)) {
         if (sharedStyleSheet) {
             adoptStyleSheet(root, sharedStyleSheet);
             return null;
         }
-        return loadSharedStyleSheet().then((sheet) => {
-            if (sheet) adoptStyleSheet(root, sheet);
-        });
-    }
-
-    if (existingLink) {
-        return new Promise<void>((resolve) => {
-            existingLink.addEventListener("load", () => resolve(), { once: true });
-            existingLink.addEventListener("error", () => resolve(), { once: true });
-        });
+        if (href && typeof fetch === "function") {
+            return loadSharedStyleSheet(href).then((sheet) => {
+                if (sheet) adoptStyleSheet(root, sheet);
+            });
+        }
     }
 
     if (!href) return null;
@@ -139,10 +144,7 @@ function ensureShadowRootLabelStyle(root: ShadowRoot): Promise<void> | null {
     stylesheet.rel = "stylesheet";
     stylesheet.href = href;
     stylesheet.setAttribute(SHADOW_LABEL_STYLE_ATTR, "");
-    const ready = new Promise<void>((resolve) => {
-        stylesheet.addEventListener("load", () => resolve(), { once: true });
-        stylesheet.addEventListener("error", () => resolve(), { once: true });
-    });
+    const ready = waitForStylesheetLink(stylesheet);
     root.appendChild(stylesheet);
     return ready;
 }
@@ -153,7 +155,7 @@ function ensureLabelAssets(referenceNode: HTMLElement): Promise<void> | null {
         insertSBIconDefinition(root);
         return ensureShadowRootLabelStyle(root);
     }
-    insertSBIconDefinition();
+    insertSBIconDefinition(referenceNode.ownerDocument?.body ?? document.body);
     return null;
 }
 
@@ -190,7 +192,11 @@ function ensureTextGroup(label: HTMLElement): { group: HTMLElement; title: HTMLE
 }
 
 export function isValidSponsorLabel(element: Element | null | undefined): boolean {
-    return Boolean(element instanceof HTMLElement && element.querySelector(".Text-Group .Label"));
+    return Boolean(
+        element instanceof HTMLElement &&
+        element.querySelector("svg") &&
+        element.querySelector(".Text-Group .Label")
+    );
 }
 
 export function labelSponsorStyle(options: SponsorLabelOptions): HTMLElement | null {
@@ -216,6 +222,9 @@ export function labelSponsorStyle(options: SponsorLabelOptions): HTMLElement | n
 
     if (existingLabel) {
         label = existingLabel;
+        if (!label.querySelector("svg")) {
+            label.prepend(createSBIconElement());
+        }
     } else {
         if (!anchor?.parentNode) return null;
         styleReady = ensureLabelAssets(anchor);
