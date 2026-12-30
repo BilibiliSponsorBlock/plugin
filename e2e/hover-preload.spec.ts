@@ -59,7 +59,7 @@ test("preloads segments on card hover into background cache and reuses cache on 
     }, initialHomeBvid);
 
     await extensionPage.locator(".e2e-card-title").hover();
-    await extensionPage.waitForTimeout(400);
+    await extensionPage.waitForTimeout(500);
     expect(segmentRequests).toHaveLength(0);
 
     // Hovering the video cover should trigger a background preload request after the dwell delay.
@@ -112,6 +112,13 @@ test("does not preload segments on hover when preloadSegmentsOnHover is disabled
     await expect(extensionPage.locator("#app")).toHaveAttribute("data-e2e-hydrated", "true");
 
     await extensionPage.locator('[data-e2e-generation="ssr"] .bili-video-card__image').hover();
-    await extensionPage.waitForTimeout(400);
+    await extensionPage.waitForTimeout(500);
     expect(segmentRequests).toHaveLength(0);
+
+    // Click/press on the card should still preload segments into cache even when hover preload is disabled.
+    await extensionPage.locator('[data-e2e-generation="ssr"] a').evaluate((link) => {
+        link.addEventListener("click", (event) => event.preventDefault());
+    });
+    await extensionPage.locator('[data-e2e-generation="ssr"] .bili-video-card__image').click();
+    await expect.poll(() => segmentRequests.length).toBe(1);
 });

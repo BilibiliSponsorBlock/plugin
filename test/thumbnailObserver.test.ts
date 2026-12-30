@@ -1,4 +1,5 @@
 /** @jest-environment jsdom */
+import { ThumbnailHoverPreloader } from "../src/thumbnail-utils/hoverPreload";
 import { ThumbnailObserver } from "../src/thumbnail-utils/thumbnailObserver";
 import { labelThumbnails } from "../src/thumbnail-utils/thumbnails";
 
@@ -126,4 +127,27 @@ test("releases removed cards and ignores stale visibility notifications", async 
     expect(unobserve).toHaveBeenCalledWith(card);
     setVisible(true);
     expect(labelThumbnails).toHaveBeenCalledTimes(1);
+});
+
+test("only invalidates cover cache on non-link DOM mutations and resets hover state on link changes", async () => {
+    const resetSpy = jest.spyOn(ThumbnailHoverPreloader.prototype, "resetCard");
+    const invalidateSpy = jest.spyOn(ThumbnailHoverPreloader.prototype, "invalidateCoverCache");
+    try {
+        // Non-link child mutation (e.g. hover preview overlay) should not reset hover timer.
+        const preview = document.createElement("div");
+        preview.className = "hover-preview";
+        card.querySelector(".single-p").appendChild(preview);
+        await Promise.resolve();
+        expect(invalidateSpy).toHaveBeenCalledWith(card);
+        expect(resetSpy).not.toHaveBeenCalled();
+
+        // Changing the card link attribute should perform a full hover state reset.
+        invalidateSpy.mockClear();
+        card.dataset.key = "BV1TiuZ6TEQw";
+        await Promise.resolve();
+        expect(resetSpy).toHaveBeenCalledWith(card);
+    } finally {
+        resetSpy.mockRestore();
+        invalidateSpy.mockRestore();
+    }
 });

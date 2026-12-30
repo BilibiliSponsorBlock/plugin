@@ -101,6 +101,7 @@ afterEach(() => {
 });
 
 test("preloads segments after hovering the cover for the dwell delay even when thumbnail labels are disabled", async () => {
+    expect(HOVER_PRELOAD_DELAY_MS).toBe(300);
     dispatchPointer(coverImg, "pointerover");
     jest.advanceTimersByTime(HOVER_PRELOAD_DELAY_MS - 1);
     await flushMicrotasks();
@@ -109,7 +110,7 @@ test("preloads segments after hovering the cover for the dwell delay even when t
     jest.advanceTimersByTime(1);
     await flushMicrotasks();
     expect(mockedPreload).toHaveBeenCalledTimes(1);
-    expect(mockedPreload).toHaveBeenCalledWith("BV1JfLg6qEtf+");
+    expect(mockedPreload).toHaveBeenCalledWith("BV1JfLg6qEtf+", false);
 });
 
 test("does not preload when hovering non-cover areas such as title", async () => {
@@ -150,17 +151,26 @@ test("ignores touch pointerover events", async () => {
     expect(mockedPreload).not.toHaveBeenCalled();
 });
 
-test("skips preload when cache or hover preload setting is disabled", async () => {
+test("skips hover preload when hover setting is off, keeps click preload enabled when cache is on, and skips both when cache is off", async () => {
     Config.config.preloadSegmentsOnHover = false;
     dispatchPointer(coverImg, "pointerover");
     jest.advanceTimersByTime(HOVER_PRELOAD_DELAY_MS);
     await flushMicrotasks();
     expect(mockedPreload).not.toHaveBeenCalled();
 
+    // Click preload should remain active even when hover preload is disabled.
+    titleLink.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await flushMicrotasks();
+    expect(mockedPreload).toHaveBeenCalledTimes(1);
+    expect(mockedPreload).toHaveBeenCalledWith("BV1JfLg6qEtf+", true);
+
+    resetRecentPreloadsForTest();
+    mockedPreload.mockClear();
     Config.config.preloadSegmentsOnHover = true;
     Config.config.enableCache = false;
     dispatchPointer(coverImg, "pointerover");
     jest.advanceTimersByTime(HOVER_PRELOAD_DELAY_MS);
+    titleLink.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await flushMicrotasks();
     expect(mockedPreload).not.toHaveBeenCalled();
 });
@@ -190,11 +200,53 @@ test("preloads immediately on click anywhere on the card and shares cooldown wit
     titleLink.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await flushMicrotasks();
     expect(mockedPreload).toHaveBeenCalledTimes(1);
-    expect(mockedPreload).toHaveBeenCalledWith("BV1JfLg6qEtf+");
+    expect(mockedPreload).toHaveBeenCalledWith("BV1JfLg6qEtf+", true);
 
     jest.advanceTimersByTime(HOVER_PRELOAD_DELAY_MS);
     await flushMicrotasks();
     expect(mockedPreload).toHaveBeenCalledTimes(1);
+});
+
+test("promotes a pending hover preload on click, but shares cooldown once hover preload completes", async () => {
+    let resolveHover!: (value: boolean) => void;
+    mockedPreload.mockImplementationOnce(
+        () =>
+            new Promise<boolean>((resolve) => {
+                resolveHover = resolve;
+            })
+    );
+
+    dispatchPointer(coverImg, "pointerover");
+    jest.advanceTimersByTime(HOVER_PRELOAD_DELAY_MS);
+    await flushMicrotasks();
+    expect(mockedPreload).toHaveBeenCalledTimes(1);
+    expect(mockedPreload).toHaveBeenLastCalledWith("BV1JfLg6qEtf+", false);
+
+    // Click while hover preload is still pending should send an immediate preload to promote it.
+    titleLink.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await flushMicrotasks();
+    expect(mockedPreload).toHaveBeenCalledTimes(2);
+    expect(mockedPreload).toHaveBeenLastCalledWith("BV1JfLg6qEtf+", true);
+
+    resolveHover(true);
+    await flushMicrotasks();
+
+    // Once completed, another click within cooldown should not re-trigger.
+    titleLink.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await flushMicrotasks();
+    expect(mockedPreload).toHaveBeenCalledTimes(2);
+});
+
+test("invalidateCoverCache preserves an active hover timer across non-link DOM updates", async () => {
+    dispatchPointer(coverImg, "pointerover");
+    jest.advanceTimersByTime(HOVER_PRELOAD_DELAY_MS - 50);
+
+    preloader.invalidateCoverCache(card);
+    jest.advanceTimersByTime(50);
+    await flushMicrotasks();
+
+    expect(mockedPreload).toHaveBeenCalledTimes(1);
+    expect(mockedPreload).toHaveBeenCalledWith("BV1JfLg6qEtf+", false);
 });
 
 test("falls back to whole card for text-only playlist items (playerListPod)", async () => {
@@ -210,7 +262,7 @@ test("falls back to whole card for text-only playlist items (playerListPod)", as
     await flushMicrotasks();
 
     expect(mockedPreload).toHaveBeenCalledTimes(1);
-    expect(mockedPreload).toHaveBeenCalledWith("BV1JfLg6qEtf+");
+    expect(mockedPreload).toHaveBeenCalledWith("BV1JfLg6qEtf+", false);
     podPreloader.disconnect();
 });
 
@@ -238,7 +290,7 @@ test("ignores touch pointerdown and non-video card controls on click/pointerdown
     dispatchPointer(titleLink, "pointerdown", { pointerType: "mouse", button: 1 });
     await flushMicrotasks();
     expect(mockedPreload).toHaveBeenCalledTimes(1);
-    expect(mockedPreload).toHaveBeenCalledWith("BV1JfLg6qEtf+");
+    expect(mockedPreload).toHaveBeenCalledWith("BV1JfLg6qEtf+", true);
 });
 
 test("ignores synthetic bubbling pointerleave from thumbnail label overlay", async () => {
@@ -284,5 +336,5 @@ test("resetCard clears hover state when a card DOM node is reused for a new vide
     jest.advanceTimersByTime(HOVER_PRELOAD_DELAY_MS);
     await flushMicrotasks();
     expect(mockedPreload).toHaveBeenCalledTimes(2);
-    expect(mockedPreload).toHaveBeenLastCalledWith("BV1xx411c7mD+");
+    expect(mockedPreload).toHaveBeenLastCalledWith("BV1xx411c7mD+", false);
 });

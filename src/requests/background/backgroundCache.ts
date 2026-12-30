@@ -13,17 +13,17 @@ class ConfigAwareCacheWrapper<K extends string, V> {
         this.cache = cacheInstance;
     }
     async get(key: K, countAsHit = false): Promise<V | undefined> {
-        await Config.ready;
+        if (!Config.isReady?.()) await Config.ready;
         if (!Config.config?.enableCache) return undefined;
         return this.cache.get(key, countAsHit);
     }
     async set(key: K, value: V): Promise<void> {
-        await Config.ready;
+        if (!Config.isReady?.()) await Config.ready;
         if (!Config.config?.enableCache) return;
         return this.cache.set(key, value);
     }
     async merge(key: K, mergeFn: (oldValue: V | undefined) => V): Promise<V> {
-        await Config.ready;
+        if (!Config.isReady?.()) await Config.ready;
         if (!Config.config?.enableCache) return undefined;
         return this.cache.merge(key, mergeFn);
     }

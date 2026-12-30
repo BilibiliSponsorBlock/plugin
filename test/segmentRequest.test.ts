@@ -1,7 +1,12 @@
 import Config from "../src/config";
 import { callAPI } from "../src/requests/background-request-proxy";
 import { segmentsCache } from "../src/requests/background/backgroundCache";
-import { getSegmentsBackground, preloadSegmentsBackground } from "../src/requests/background/segmentRequest";
+import {
+    getSegmentsBackground,
+    invalidateAllSegmentHashes,
+    invalidateSegmentHash,
+    preloadSegmentsBackground,
+} from "../src/requests/background/segmentRequest";
 import { FetchResponse } from "../src/requests/type/requestType";
 import { ActionType, Category, CategorySkipOption, NewVideoID } from "../src/types";
 import { getVideoIDHash } from "../src/utils/hash";
@@ -294,4 +299,159 @@ test("skips queued preloads without network requests if enableCache is disabled 
     await expect(pQueued).resolves.toEqual({ ok: true, skipped: true });
     expect(pending.has("/api/skipSegments/eeee")).toBe(false);
     await Promise.all([p1, p2]);
+});
+
+test("immediate click preload works when preloadSegmentsOnHover is false and bypasses hover queue cap", async () => {
+    const hashMap: Record<string, string> = {
+        BV1000000001: "1111aaaa",
+        BV1000000002: "2222bbbb",
+        BV1JfLg6qEtf: "abcd1234",
+    };
+    mockedGetVideoIDHash.mockImplementation(async (id: string) => hashMap[id] ?? "abcd1234");
+
+    const pending = new Map<string, (res: FetchResponse) => void>();
+    mockedCallAPI.mockImplementation(
+        (_method: string, url: string) =>
+            new Promise<FetchResponse>((resolve) => {
+                pending.set(url, resolve);
+            })
+    );
+
+    const p1 = preloadSegmentsBackground("BV1000000001+" as NewVideoID);
+    const p2 = preloadSegmentsBackground("BV1000000002+" as NewVideoID);
+    await flushQueue();
+
+    Config.config.preloadSegmentsOnHover = false;
+    // Hover preload is skipped when hover setting is disabled.
+    await expect(preloadSegmentsBackground("BV1JfLg6qEtf+" as NewVideoID, false)).resolves.toEqual({
+        ok: true,
+        skipped: true,
+    });
+    expect(pending.has("/api/skipSegments/abcd")).toBe(false);
+
+    // Immediate click preload runs immediately even with hover disabled and 2 hover slots busy.
+    const clickPreload = preloadSegmentsBackground("BV1JfLg6qEtf+" as NewVideoID, true);
+    await flushQueue();
+    expect(pending.has("/api/skipSegments/abcd")).toBe(true);
+
+    pending.get("/api/skipSegments/abcd")!({ ok: true, status: 200, responseText: samplePayload });
+    await expect(clickPreload).resolves.toEqual({ ok: true, cached: false });
+
+    // Still skipped if cache itself is disabled.
+    Config.config.enableCache = false;
+    await expect(preloadSegmentsBackground("BV1JfLg6qEtf+" as NewVideoID, true)).resolves.toEqual({
+        ok: true,
+        skipped: true,
+    });
+
+    pending.get("/api/skipSegments/1111")!({ ok: true, status: 404, responseText: "" });
+    pending.get("/api/skipSegments/2222")!({ ok: true, status: 404, responseText: "" });
+    await Promise.all([p1, p2]);
+});
+
+test("stale in-flight preload does not overwrite cache after ignoreCache refresh", async () => {
+    const freshPayload = JSON.stringify([
+        {
+            videoID: "BV1JfLg6qEtf",
+            hash: "abcd1234567890",
+            segments: [
+                {
+                    UUID: "seg-fresh",
+                    segment: [40, 60],
+                    category: "sponsor" as Category,
+                    actionType: ActionType.Skip,
+                    videoDuration: 120,
+                },
+            ],
+        },
+    ]);
+
+    const resolvers: Array<(value: FetchResponse) => void> = [];
+    mockedCallAPI.mockImplementation(
+        () =>
+            new Promise<FetchResponse>((resolve) => {
+                resolvers.push(resolve);
+            })
+    );
+
+    const stalePreload = preloadSegmentsBackground("BV1JfLg6qEtf+" as NewVideoID);
+    await flushQueue();
+    expect(resolvers).toHaveLength(1);
+
+    // Trigger ignoreCache=true refresh while preload is still in flight.
+    const freshLookup = getSegmentsBackground("BV1JfLg6qEtf+123" as NewVideoID, true);
+    await flushQueue();
+    expect(resolvers).toHaveLength(2);
+
+    // Newer refresh finishes first and caches freshPayload.
+    resolvers[1]({ ok: true, status: 200, responseText: freshPayload });
+    const freshResult = await freshLookup;
+    expect(freshResult.segments?.[0].UUID).toBe("seg-fresh");
+
+    // Earlier preload resolves later with stale payload; cache must NOT be overwritten.
+    resolvers[0]({ ok: true, status: 200, responseText: samplePayload });
+    await stalePreload;
+
+    const cachedLookup = await getSegmentsBackground("BV1JfLg6qEtf+123" as NewVideoID, false);
+    expect(mockedCallAPI).toHaveBeenCalledTimes(2);
+    expect(cachedLookup.segments?.[0].UUID).toBe("seg-fresh");
+});
+
+test("stale in-flight preload resolving before ignoreCache refresh completes does not pollute cache", async () => {
+    const resolvers: Array<(value: FetchResponse) => void> = [];
+    mockedCallAPI.mockImplementation(
+        () =>
+            new Promise<FetchResponse>((resolve) => {
+                resolvers.push(resolve);
+            })
+    );
+
+    const stalePreload = preloadSegmentsBackground("BV1JfLg6qEtf+" as NewVideoID);
+    await flushQueue();
+
+    const refreshLookup = getSegmentsBackground("BV1JfLg6qEtf+123" as NewVideoID, true);
+    await flushQueue();
+
+    // Stale preload resolves while refresh is still pending.
+    resolvers[0]({ ok: true, status: 200, responseText: samplePayload });
+    await stalePreload;
+    expect(await mockedCache.get("abcd")).toBeUndefined();
+
+    // Refresh fails (500): stale preload must not have been written to cache.
+    resolvers[1]({ ok: false, status: 500, responseText: "" });
+    const refreshResult = await refreshLookup;
+    expect(refreshResult.status).toBe(500);
+    expect(await mockedCache.get("abcd")).toBeUndefined();
+});
+
+test("invalidateSegmentHash and invalidateAllSegmentHashes prevent in-flight requests from writing stale cache", async () => {
+    let resolveFirst!: (value: FetchResponse) => void;
+    mockedCallAPI.mockImplementationOnce(
+        () =>
+            new Promise<FetchResponse>((resolve) => {
+                resolveFirst = resolve;
+            })
+    );
+
+    const firstPreload = preloadSegmentsBackground("BV1JfLg6qEtf+" as NewVideoID);
+    await flushQueue();
+    invalidateSegmentHash("abcd");
+    resolveFirst({ ok: true, status: 200, responseText: samplePayload });
+    await firstPreload;
+    expect(await mockedCache.get("abcd")).toBeUndefined();
+
+    let resolveSecond!: (value: FetchResponse) => void;
+    mockedCallAPI.mockImplementationOnce(
+        () =>
+            new Promise<FetchResponse>((resolve) => {
+                resolveSecond = resolve;
+            })
+    );
+
+    const secondPreload = preloadSegmentsBackground("BV1JfLg6qEtf+" as NewVideoID);
+    await flushQueue();
+    invalidateAllSegmentHashes();
+    resolveSecond({ ok: true, status: 200, responseText: samplePayload });
+    await secondPreload;
+    expect(await mockedCache.get("abcd")).toBeUndefined();
 });

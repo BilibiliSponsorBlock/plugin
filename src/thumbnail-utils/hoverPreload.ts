@@ -4,14 +4,20 @@ import { BVID, NewVideoID } from "../types";
 import { getLabelAnchorSelector, getLinkAttribute, getLinkSelectors } from "./thumbnail-selectors";
 import { getThumbnailVideoId } from "./thumbnails";
 
-export const HOVER_PRELOAD_DELAY_MS = 150;
+export const HOVER_PRELOAD_DELAY_MS = 300;
 export const PRELOAD_COOLDOWN_MS = 60_000;
 const POINTER_MOVE_THROTTLE_MS = 50;
 const MAX_RECENT_PRELOADS = 500;
 const TEXT_ONLY_CONTAINER_TYPES = new Set(["playerListPod"]);
 const VIDEO_HREF_PATTERN = /(?:\/video\/|b23\.tv\/|BV[0-9A-Za-z]{10}|av\d+)/i;
 
-const recentPreloads = new Map<BVID, number>();
+interface RecentPreloadEntry {
+    timestamp: number;
+    immediate: boolean;
+    completed: boolean;
+}
+
+const recentPreloads = new Map<BVID, RecentPreloadEntry>();
 
 interface CardHoverBinding {
     timer: ReturnType<typeof setTimeout> | null;
@@ -33,12 +39,16 @@ function isSaveDataEnabled(): boolean {
     return Boolean(connection?.saveData);
 }
 
-function shouldPreloadSegments(): boolean {
+function shouldPreloadOnHover(): boolean {
     return Boolean(
         Config.config?.enableCache &&
         Config.config?.preloadSegmentsOnHover &&
         !isSaveDataEnabled()
     );
+}
+
+function shouldPreloadOnClick(): boolean {
+    return Boolean(Config.config?.enableCache);
 }
 
 /**
@@ -149,8 +159,8 @@ function isImmediatePreloadTarget(
 
 function pruneRecentPreloads(now: number): void {
     if (recentPreloads.size < MAX_RECENT_PRELOADS) return;
-    for (const [bvId, timestamp] of recentPreloads) {
-        if (now - timestamp >= PRELOAD_COOLDOWN_MS) {
+    for (const [bvId, entry] of recentPreloads) {
+        if (now - entry.timestamp >= PRELOAD_COOLDOWN_MS) {
             recentPreloads.delete(bvId);
         }
     }
@@ -197,20 +207,20 @@ export class ThumbnailHoverPreloader {
                     !binding.hoveringCover ||
                     !card.isConnected ||
                     !this.container.contains(card) ||
-                    !shouldPreloadSegments()
+                    !shouldPreloadOnHover()
                 ) {
                     return;
                 }
                 binding.preloadedInCurrentHover = true;
-                void this.triggerPreload(card);
+                void this.triggerPreload(card, false);
             }, this.hoverDelayMs);
         };
 
         const triggerImmediatePreload = () => {
             this.clearTimer(binding);
-            if (!shouldPreloadSegments()) return;
+            if (!shouldPreloadOnClick()) return;
             binding.preloadedInCurrentHover = true;
-            void this.triggerPreload(card);
+            void this.triggerPreload(card, true);
         };
 
         const binding: CardHoverBinding = {
@@ -221,7 +231,7 @@ export class ThumbnailHoverPreloader {
             lastMoveCheckAt: 0,
             onPointerOver: (event: PointerEvent) => {
                 if (event.pointerType === "touch") return;
-                if (!shouldPreloadSegments()) {
+                if (!shouldPreloadOnHover()) {
                     updateHoverState(false);
                     return;
                 }
@@ -231,14 +241,14 @@ export class ThumbnailHoverPreloader {
                 if (event.pointerType === "touch") return;
                 // Already triggered preload for this hover session; skip per-pixel layout checks until leave/out.
                 if (binding.hoveringCover && binding.preloadedInCurrentHover) return;
+                if (!shouldPreloadOnHover()) {
+                    updateHoverState(false);
+                    return;
+                }
                 const now = Date.now();
                 if (now - binding.lastMoveCheckAt < POINTER_MOVE_THROTTLE_MS) return;
                 binding.lastMoveCheckAt = now;
 
-                if (!shouldPreloadSegments()) {
-                    updateHoverState(false);
-                    return;
-                }
                 updateHoverState(isEventInsideCover(card, this.containerType, binding, event));
             },
             onPointerOut: (event: PointerEvent) => {
@@ -290,6 +300,12 @@ export class ThumbnailHoverPreloader {
         card.addEventListener("auxclick", binding.onAuxClick);
     }
 
+    invalidateCoverCache(card: HTMLElement): void {
+        const binding = this.bindings.get(card);
+        if (!binding) return;
+        binding.cachedCover = null;
+    }
+
     resetCard(card: HTMLElement): void {
         const binding = this.bindings.get(card);
         if (!binding) return;
@@ -332,22 +348,30 @@ export class ThumbnailHoverPreloader {
         }
     }
 
-    private async triggerPreload(card: HTMLElement): Promise<void> {
+    private async triggerPreload(card: HTMLElement, immediate: boolean): Promise<void> {
         const bvId = await getThumbnailVideoId(card, this.containerType).catch(() => null);
         if (!bvId || !card.isConnected || !this.container.contains(card)) return;
 
         const now = Date.now();
         const lastPreload = recentPreloads.get(bvId);
-        if (lastPreload !== undefined && now - lastPreload < PRELOAD_COOLDOWN_MS) {
-            return;
+        if (lastPreload !== undefined && now - lastPreload.timestamp < PRELOAD_COOLDOWN_MS) {
+            // Allow an immediate click preload to promote a hover preload that has not completed yet.
+            if (!immediate || lastPreload.completed || lastPreload.immediate) {
+                return;
+            }
         }
 
         pruneRecentPreloads(now);
-        recentPreloads.set(bvId, now);
+        const entry: RecentPreloadEntry = { timestamp: now, immediate, completed: false };
+        recentPreloads.set(bvId, entry);
 
-        const ok = await preloadSegmentsByVideoID((bvId + "+") as NewVideoID);
-        if (!ok && recentPreloads.get(bvId) === now) {
-            recentPreloads.delete(bvId);
+        const ok = await preloadSegmentsByVideoID((bvId + "+") as NewVideoID, immediate);
+        if (recentPreloads.get(bvId) === entry) {
+            if (ok) {
+                entry.completed = true;
+            } else {
+                recentPreloads.delete(bvId);
+            }
         }
     }
 }

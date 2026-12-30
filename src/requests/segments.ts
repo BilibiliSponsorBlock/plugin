@@ -19,11 +19,11 @@ export async function getSegmentsByVideoID(
 /**
  * Ask the background service worker to prefetch segments into cache without returning segment payloads.
  */
-export async function preloadSegmentsByVideoID(videoID: NewVideoID): Promise<boolean> {
+export async function preloadSegmentsByVideoID(videoID: NewVideoID, immediate = false): Promise<boolean> {
     return await new Promise<boolean>((resolve) => {
         try {
             chrome.runtime.sendMessage(
-                { message: "preloadSegments", videoID },
+                { message: "preloadSegments", videoID, immediate },
                 (response?: { ok?: boolean; skipped?: boolean }) => {
                     if (chrome.runtime.lastError) {
                         resolve(false);

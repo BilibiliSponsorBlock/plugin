@@ -9,8 +9,35 @@ import { FetchResponse, SegmentResponse } from "../type/requestType";
 import { segmentsCache } from "./backgroundCache";
 
 const inFlightHashRequests = new Map<string, Promise<FetchResponse>>();
+const hashGenerations = new Map<string, number>();
+let globalGeneration = 0;
 const MAX_CONCURRENT_PRELOADS = 2;
 const MAX_QUEUED_PRELOADS = 3;
+
+function getHashGeneration(hashPrefix: string): number {
+    return hashGenerations.get(hashPrefix) ?? globalGeneration;
+}
+
+function bumpHashGeneration(hashPrefix: string): number {
+    const next = Math.max(getHashGeneration(hashPrefix), globalGeneration) + 1;
+    hashGenerations.set(hashPrefix, next);
+    return next;
+}
+
+export function invalidateSegmentHash(hashPrefix: string): void {
+    bumpHashGeneration(hashPrefix);
+    inFlightHashRequests.delete(hashPrefix);
+}
+
+export function invalidateAllSegmentHashes(): void {
+    let maxGen = globalGeneration;
+    for (const gen of hashGenerations.values()) {
+        if (gen > maxGen) maxGen = gen;
+    }
+    globalGeneration = maxGen + 1;
+    hashGenerations.clear();
+    inFlightHashRequests.clear();
+}
 
 interface QueuedPreloadTask {
     hashPrefix: string;
@@ -102,22 +129,35 @@ async function fetchSegmentsByHash(
     ignoreCache: boolean,
     countAsHit = true
 ): Promise<FetchResponse> {
+    let requestGeneration: number;
     if (ignoreCache) {
-        await segmentsCache.delete(hashPrefix);
+        requestGeneration = bumpHashGeneration(hashPrefix);
+        inFlightHashRequests.delete(hashPrefix);
     } else {
-        const cachedData = await segmentsCache.get(hashPrefix, countAsHit);
-        if (cachedData) {
-            return cachedData;
-        }
         const inFlight = inFlightHashRequests.get(hashPrefix);
         if (inFlight) {
             return inFlight;
         }
+        const cachedData = await segmentsCache.get(hashPrefix, countAsHit);
+        if (cachedData) {
+            return cachedData;
+        }
+        const inFlightAfterCache = inFlightHashRequests.get(hashPrefix);
+        if (inFlightAfterCache) {
+            return inFlightAfterCache;
+        }
+        requestGeneration = getHashGeneration(hashPrefix);
     }
 
     const requestPromise = (async () => {
+        if (ignoreCache) {
+            await segmentsCache.delete(hashPrefix);
+        }
         const response = await callAPI("GET", `/api/skipSegments/${hashPrefix}`, {}, ignoreCache);
-        if (response.status == 200 || response.status == 404) {
+        if (
+            (response.status == 200 || response.status == 404) &&
+            getHashGeneration(hashPrefix) === requestGeneration
+        ) {
             await segmentsCache.set(hashPrefix, response);
         }
         return response;
@@ -150,9 +190,15 @@ export interface PreloadSegmentsResult {
     skipped?: boolean;
 }
 
-export async function preloadSegmentsBackground(videoID: NewVideoID): Promise<PreloadSegmentsResult> {
+export async function preloadSegmentsBackground(
+    videoID: NewVideoID,
+    immediate = false
+): Promise<PreloadSegmentsResult> {
     await Config.ready;
-    if (!Config.config?.enableCache || !Config.config?.preloadSegmentsOnHover || isSaveDataEnabled()) {
+    if (!Config.config?.enableCache) {
+        return { ok: true, skipped: true };
+    }
+    if (!immediate && (!Config.config?.preloadSegmentsOnHover || isSaveDataEnabled())) {
         return { ok: true, skipped: true };
     }
 
@@ -162,9 +208,26 @@ export async function preloadSegmentsBackground(videoID: NewVideoID): Promise<Pr
     }
 
     const hashPrefix = (await getVideoIDHash(bvId)).slice(0, 4);
+    const inFlight = inFlightHashRequests.get(hashPrefix);
+    if (inFlight) {
+        return inFlight.then(
+            (response) => ({ ok: response.ok || response.status === 404, cached: false }),
+            () => ({ ok: false, cached: false })
+        );
+    }
+
     const cachedData = await segmentsCache.get(hashPrefix, false);
     if (cachedData) {
         return { ok: true, cached: true };
+    }
+
+    if (immediate) {
+        try {
+            const response = await fetchSegmentsByHash(hashPrefix, false, false);
+            return { ok: response.ok || response.status === 404, cached: false };
+        } catch {
+            return { ok: false, cached: false };
+        }
     }
 
     return await enqueuePreloadHash(hashPrefix);

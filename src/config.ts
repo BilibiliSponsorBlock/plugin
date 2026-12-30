@@ -507,7 +507,7 @@ const syncDefaults = {
     cleanPopup: false,
     hideSegmentCreationInPopup: false,
     enableCache: true,
-    preloadSegmentsOnHover: true,
+    preloadSegmentsOnHover: false,
     lifecycleDebug: false,
     language: "auto" as LanguageSetting,
 

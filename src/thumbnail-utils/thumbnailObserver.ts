@@ -1,6 +1,10 @@
 import { ThumbnailHoverPreloader } from "./hoverPreload";
-import { getLinkAttribute, getThumbnailSelectors } from "./thumbnail-selectors";
+import { getLinkAttribute, getLinkSelectors, getThumbnailSelectors } from "./thumbnail-selectors";
 import { labelThumbnails } from "./thumbnails";
+
+function nodeContainsLink(node: Node, linkSelector: string): boolean {
+    return node instanceof Element && (node.matches(linkSelector) || Boolean(node.querySelector(linkSelector)));
+}
 
 /** Watch cards cheaply; only resolve IDs, request labels and touch their DOM while visible. */
 export class ThumbnailObserver {
@@ -11,6 +15,7 @@ export class ThumbnailObserver {
     private readonly mutationObserver: MutationObserver;
     private readonly hoverPreloader: ThumbnailHoverPreloader;
     private readonly selector: string;
+    private readonly linkSelector: string;
 
     constructor(
         readonly container: Element,
@@ -18,6 +23,7 @@ export class ThumbnailObserver {
         onContainerRemoved: () => void
     ) {
         this.selector = getThumbnailSelectors(containerType);
+        this.linkSelector = getLinkSelectors(containerType);
         this.hoverPreloader = new ThumbnailHoverPreloader(container, containerType);
         // The viewport root also respects clipping by nested playlist scroll containers.
         this.visibilityObserver = new IntersectionObserver((entries) => {
@@ -43,11 +49,13 @@ export class ThumbnailObserver {
             }
 
             const changedCards = new Set<HTMLElement>();
+            const linkChangedCards = new Set<HTMLElement>();
             let nodesRemoved = false;
             for (const mutation of mutations) {
                 const target = mutation.target instanceof Element ? mutation.target : mutation.target.parentElement;
                 // Our label text/icon updates must not trigger another pass over the playlist.
                 if (target?.closest(".sponsorThumbnailLabel")) continue;
+                let linkMutated = mutation.type === "attributes";
                 if (mutation.type === "childList") {
                     nodesRemoved ||= mutation.removedNodes.length > 0;
                     if (!mutation.removedNodes.length && [...mutation.addedNodes].every(
@@ -56,16 +64,32 @@ export class ThumbnailObserver {
 
                     for (const node of mutation.addedNodes) {
                         if (node instanceof HTMLElement) this.observeCards(node);
+                        if (!linkMutated && nodeContainsLink(node, this.linkSelector)) linkMutated = true;
+                    }
+                    if (!linkMutated) {
+                        for (const node of mutation.removedNodes) {
+                            if (nodeContainsLink(node, this.linkSelector)) {
+                                linkMutated = true;
+                                break;
+                            }
+                        }
                     }
                 }
 
                 const card = target?.closest<HTMLElement>(this.selector);
-                if (card && this.cards.has(card)) changedCards.add(card);
+                if (card && this.cards.has(card)) {
+                    changedCards.add(card);
+                    if (linkMutated) linkChangedCards.add(card);
+                }
             }
 
             if (nodesRemoved) this.removeDetachedCards();
             for (const card of changedCards) {
-                this.hoverPreloader.resetCard(card);
+                if (linkChangedCards.has(card)) {
+                    this.hoverPreloader.resetCard(card);
+                } else {
+                    this.hoverPreloader.invalidateCoverCache(card);
+                }
                 this.dirtyCards.add(card);
             }
             this.labelVisibleCards(changedCards);
