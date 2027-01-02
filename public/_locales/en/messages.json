@@ -975,6 +975,12 @@
     "enableCacheDescription": {
         "message": "Enabling cache speeds up loading of video segments and labels. Disabling it clears all stored cache data."
     },
+    "preloadSegmentsOnHover": {
+        "message": "Preload Segments on Card Hover"
+    },
+    "preloadSegmentsOnHoverDescription": {
+        "message": "When hovering over a video card, prefetch its SponsorBlock segments in the background into the cache for faster loading when you open the video."
+    },
     "cacheType": {
         "message": "Cache Type"
     },

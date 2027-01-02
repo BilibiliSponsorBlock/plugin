@@ -5,6 +5,7 @@ import { generateUserID } from "../../utils/setup";
 import { parseBvidAndCidFromVideoId } from "../../utils/videoIdUtils";
 import { callAPI } from "../background-request-proxy";
 import { segmentsCache, videoLabelCache } from "./backgroundCache";
+import { invalidateSegmentHash } from "./segmentRequest";
 
 export async function submitVote(type?: number | null, UUID?: string, category?: string, videoID?: NewVideoID) {
     try {
@@ -34,6 +35,7 @@ export async function submitVote(type?: number | null, UUID?: string, category?:
                 const { bvId } = parseBvidAndCidFromVideoId(videoID);
                 if (bvId) {
                     const hashPrefix = (await getVideoIDHash(bvId)).slice(0, 4);
+                    invalidateSegmentHash(hashPrefix);
                     await Promise.all([
                         segmentsCache.delete(hashPrefix),
                         videoLabelCache.delete(bvId),

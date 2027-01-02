@@ -122,6 +122,7 @@ interface SBConfig {
     cleanPopup: boolean;
     hideSegmentCreationInPopup: boolean;
     enableCache: boolean;
+    preloadSegmentsOnHover: boolean;
     lifecycleDebug: boolean;
     language: LanguageSetting;
 
@@ -506,6 +507,7 @@ const syncDefaults = {
     cleanPopup: false,
     hideSegmentCreationInPopup: false,
     enableCache: true,
+    preloadSegmentsOnHover: false,
     lifecycleDebug: false,
     language: "auto" as LanguageSetting,
 

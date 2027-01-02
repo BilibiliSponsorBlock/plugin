@@ -85,6 +85,7 @@ function collectValidUniqueBvIds(bvIds: BVID[]): BVID[] {
 }
 
 async function resolveVideoLabelsBatch(uniqueBvIds: BVID[], refreshCache: boolean): Promise<LabelBlock> {
+    await Config.ready;
     if (uniqueBvIds.length === 0) return {} as LabelBlock;
 
     const result: LabelBlock = {};

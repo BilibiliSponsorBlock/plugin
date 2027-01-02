@@ -1,5 +1,5 @@
 import Config from "../../config";
-import { Category } from "../../types";
+import { CacheStats, Category } from "../../types";
 import { logLocalStorageError } from "../../utils/storage";
 import { PersistentTTLCache } from "../apiCache";
 import { FetchResponse } from "../type/requestType";
@@ -13,15 +13,18 @@ class ConfigAwareCacheWrapper<K extends string, V> {
         this.cache = cacheInstance;
     }
     async get(key: K, countAsHit = false): Promise<V | undefined> {
-        if (!Config.config.enableCache) return undefined;
+        if (!Config.isReady?.()) await Config.ready;
+        if (!Config.config?.enableCache) return undefined;
         return this.cache.get(key, countAsHit);
     }
     async set(key: K, value: V): Promise<void> {
-        if (!Config.config.enableCache) return;
+        if (!Config.isReady?.()) await Config.ready;
+        if (!Config.config?.enableCache) return;
         return this.cache.set(key, value);
     }
     async merge(key: K, mergeFn: (oldValue: V | undefined) => V): Promise<V> {
-        if (!Config.config.enableCache) return undefined;
+        if (!Config.isReady?.()) await Config.ready;
+        if (!Config.config?.enableCache) return undefined;
         return this.cache.merge(key, mergeFn);
     }
     async delete(key: K): Promise<void> {
@@ -30,12 +33,8 @@ class ConfigAwareCacheWrapper<K extends string, V> {
     async clear(): Promise<void> {
         return this.cache.clear();
     }
-    getCacheStats(): {
-        entryCount: number;
-        sizeBytes: number;
-        maxEntries: number;
-        maxSizeBytes: number;
-    } {
+    async getCacheStats(): Promise<CacheStats & { maxEntries: number; maxSizeBytes: number }> {
+        await this.cache.waitUntilLoaded();
         return this.cache.getCacheStats();
     }
 }
@@ -56,7 +55,7 @@ export const rawSegmentsCache = new PersistentTTLCache<string, FetchResponse>(
     SEGMENTS_RESPONSE_CACHE_KEY,
     HOUR_MS,
     1000,
-    500 * 1024
+    2 * 1024 * 1024
 );
 export const segmentsCache = new ConfigAwareCacheWrapper(rawSegmentsCache);
 
